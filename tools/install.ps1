@@ -40,6 +40,12 @@ Copy-Item -Path (Join-Path $sd "*") -Destination $bak -Recurse -Force
 $copied = (Get-ChildItem $bak -Recurse -File -Force | Measure-Object).Count
 if ($copied -lt $files) { throw "Backup has $copied of $files files. Install stopped; the card is untouched." }
 Write-Host "Backup OK: $copied files."
+# keep the earliest backup (the card before QuadDeck) and this one; older install backups go to the Recycle Bin
+Add-Type -AssemblyName Microsoft.VisualBasic
+$all = @(Get-ChildItem (Join-Path $root "backup") -Directory -Filter "sd-*" | Sort-Object Name)
+$all | Where-Object { $_.Name -ne $all[0].Name -and $_.FullName -ne $bak } | ForEach-Object {
+  [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($_.FullName, 'OnlyErrorDialogs', 'SendToRecycleBin')
+}
 
 # 2. install: widget files only; stale compiled .luac removed so the radio uses the new code
 $was = Join-Path $sd "WIDGETS\TXLauncher"               # the old name: its crafts, logs and settings come along, then
