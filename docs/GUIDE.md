@@ -226,6 +226,8 @@ Rates looks like Betaflight's Rates page: **Rates Type: Actual ›** on top, Rol
 
 LINK → **Find my quad**, or SYS → Tools → **QD Find my quad** on any radio. You see the **path loss** (lower = closer), **warmer / colder**, the best so far and 30 s of history. The TX power goes up by itself when the signal is weak and down when it is very strong, each time with a reason line, and the tone gets faster as you get closer. Before the first change, the ELRS power, Dynamic power and packet rate are saved; leaving Find puts them back exactly (after a power-off, LINK offers **Put ELRS back**). With the quad's link lost, FLY shows a **Find my quad** chip.
 
+**Which way first?** Hold the radio against your chest and turn slowly on the spot. Your body blocks part of the signal, so it is weakest with the quad behind you; when you face the strongest way, Find says **Strongest this way: walk**. Walking and the reading stays the same? You are going across, not towards it: Find says **Not closer: change direction**.
+
 ### ELRS presets
 
 LINK shows the module in two tiles: **Settings now** (packet rate / power / telemetry, tap to change any one) and **Presets**. Race, Freestyle, Long range and Custom are for all quads; **This quad** belongs to the quad that is connected. Tap one to see exactly what it changes, then Apply: the settings are written one at a time, each read back. Arming, failsafe or the ARM switch stop it.

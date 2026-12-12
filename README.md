@@ -91,7 +91,7 @@ It puts a few numbers together and tells you what they mean. It only suggests; n
 | **Pack health** | After landing, from rest voltage, sag under load and the lowest cell: *"Flown deep: 3.45 V/cell at rest"*. |
 | **Failsafe or landing** | A link drop while armed is a failsafe, not a landing. The summary records when and how good the link was; on a GPS quad the last fix and its distance stay on screen. |
 | **Changed in Betaflight** | On every connect it compares rates, PIDs, modes, battery, VTX and firmware with last time, so an edit made on a computer shows up. |
-| **Find my quad** | Path loss, warmer or colder, and a beep that speeds up as you close in. It raises the radio's power when the link is weak and lowers it when you are close. |
+| **Find my quad** | Turn on the spot with the radio at your chest: your body blocks the signal, so *"Strongest this way: walk"* shows when you face the quad. Then warmer or colder, and a beep that speeds up as you close in. It raises the radio's power when the link is weak and lowers it when you are close. |
 
 ## Safety
 

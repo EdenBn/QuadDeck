@@ -105,7 +105,19 @@ F, w = newFind(), world(5)
 run(F, w, 0, 1000, const(100), { div = 10 })
 ok(w.st.diversity and w.st.hint == "Try stepping sideways", "antennas 10 dB apart: step sideways")
 run(F, w, 1100, 2000, const(100), { div = 5 })
-ok(not w.st.diversity and not w.st.hint, "antennas close: no hint")
+ok(not w.st.diversity and w.st.hint == "Turn slowly, radio to chest", "antennas close: the turn-on-the-spot hint")
+
+-- walking across the line to the quad: same distance, so change direction
+F, w = newFind(), world(5)
+run(F, w, 0, 20000, const(100))
+ok(w.st.hint == "Not closer: change direction" and not w.st.peak, "level: change direction (" .. tostring(w.st.hint) .. ")")
+-- turning on the spot, radio at the chest: the body blocks ~10 dB with the quad behind; strongest = facing it
+F, w = newFind(), world(5)
+local turn = function(t) return 100 + 5 * math.cos(2 * math.pi * t / 20000) end
+run(F, w, 0, 50000, turn)
+ok(w.st.peak and w.st.hint == "Strongest this way: walk", "turning: facing the quad (" .. tostring(w.st.hint) .. ")")
+run(F, w, 50100, 60000, turn)
+ok(not w.st.peak, "turning: quad behind you, no peak")
 
 -- backup / restore / file round trip
 F = newFind()

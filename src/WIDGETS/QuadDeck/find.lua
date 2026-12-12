@@ -5,7 +5,7 @@
       rss1 / rss2 dBm (nil if absent), tpwr = mW in use, powers = mW per ELRS power choice (1-based list),
       powerIdx = 1-based index into powers, armed = FC flight mode says armed.
     st = { stage = "finding" | "closing" | "pinpointing", pathLoss, best, trend = "warmer" | "colder" | nil,
-           spark (≤ 30 path-loss samples, 1 per s, oldest first), why, hint, diversity, tone = { freq, len, pause }
+           spark (≤ 30 path-loss samples, 1 per s, oldest first), why, hint, peak (facing the strongest way), diversity, tone = { freq, len, pause }
            or nil, want = power index to apply now or nil, canLower, mode, paused, rssi, lq, snr, ant, gps, sats }
   Path loss = TX dBm − best antenna RSSI, smoothed ~1 s. TX dBm per power level is learned from the RSSI step
   (2 s before vs after each change), so the reading stays continuous across power changes.
@@ -133,8 +133,19 @@ return function()
 
     local stage = not s.link and "finding" or (sat and idx == 1) and "pinpointing" or "closing"
     local diversity = s.rss1 and s.rss2 and abs(s.rss1 - s.rss2) > 8 or false
+    -- body block: turning on the spot with the radio at your chest, the signal is weakest with the quad behind
+    -- you and strongest facing it. Strongest of the last 15 s (and it varied 4 dB+) = facing the quad.
+    local peak, level = false, s.link and pl and sl and abs(sl * 5000) <= 1
+    if s.link and pl and #spark >= 8 then
+      local lo, hi = pl, pl
+      for j = max(1, #spark - 14), #spark do lo, hi = min(lo, spark[j]), max(hi, spark[j]) end
+      peak = hi - lo >= 4 and pl <= lo + 1
+    end
     local hint = stage == "pinpointing" and "Very close: turn on the beeper"
-      or (s.link and diversity) and "Try stepping sideways" or nil
+      or peak and "Strongest this way: walk"
+      or level and "Not closer: change direction"
+      or (s.link and diversity) and "Try stepping sideways"
+      or (s.link and #spark < 8) and "Turn slowly, radio to chest" or nil
 
     -- vario beep: higher and faster when closer; at min power the SNR takes over
     local tone
@@ -149,7 +160,7 @@ return function()
     end
 
     last = { idx = idx, P = P, canLower = canLower, now = now }
-    return { stage = stage, pathLoss = pl, best = best, trend = trend, spark = spark, why = why, hint = hint,
+    return { stage = stage, pathLoss = pl, best = best, trend = trend, spark = spark, why = why, hint = hint, peak = peak,
       diversity = diversity, tone = tone, want = want, canLower = canLower, mode = Fd.mode, paused = Fd.paused,
       rssi = rssi, lq = s.lq, snr = s.snr, ant = s.ant, gps = s.gps, sats = s.sats }
   end

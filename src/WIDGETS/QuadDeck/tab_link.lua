@@ -369,7 +369,7 @@ local function pageFind(wgt, W, H)
     return "TX power " .. (p and (floor(p) .. " mW") or "-") .. (Fd.paused and " (manual)" or Fd.mode == "max" and " (max)" or " (auto)")
   end, F_B, C.text)
   text(rx + 8, 70, rw - 16, function() return S().why or "Power follows the signal by itself." end, F_S, C.muted)
-  text(rx + 8, 106, rw - 16, function() return S().hint or "" end, F_S, C.warn)
+  text(rx + 8, 106, rw - 16, function() return S().hint or "" end, F_S, function() return S().peak and C.accent or C.text end)
   text(rx + 8, 142, rw - 16, function()
     local i = wgt.inp
     return "LQ " .. (i.lq and floor(i.lq) or "-") .. "   RSSI " .. (i.rss1 and floor(i.rss1) or "-") .. " / " .. (i.rss2 and floor(i.rss2) or "-")
