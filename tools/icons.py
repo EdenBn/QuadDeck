@@ -1,7 +1,7 @@
 """Draws the widget's small icons (the EdgeTX font has no ✕ ▲ ● ✓ › →). Run: python tools_icons.py"""
 from PIL import Image, ImageDraw
 import pathlib
-OUT = pathlib.Path(__file__).parent / 'src/WIDGETS/TXLauncher/img/i'
+OUT = pathlib.Path(__file__).parent / 'src/WIDGETS/QuadDeck/img/i'
 COL = {'w': (255, 255, 255), 'd': (28, 28, 28), 'o': (255, 140, 26), 'g': (46, 180, 90), 'm': (168, 168, 168),
        'r': (255, 122, 138), 'a': (243, 191, 45), 'k': (13, 36, 22)}
 S = 8  # draw at 8x, then downscale (anti-aliasing)

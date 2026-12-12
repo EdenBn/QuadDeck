@@ -1,5 +1,5 @@
 --[[
-  TXLauncher · packet rate and TX power on the ELRS module, over the CRSF parameter messages
+  QuadDeck · packet rate and TX power on the ELRS module, over the CRSF parameter messages
   (the same ones the ELRS Lua uses; only one script talks to the module at a time).
   Settings are found by name and their choices read from the module every time, so a new ELRS
   version keeps working; a name we cannot find stays read-only. Pure logic, tested on the PC.
@@ -13,7 +13,7 @@
 local MODULE, RADIO = 0xEE, 0xEA
 local PING, INFO, ENTRY, READ, WRITE = 0x28, 0x29, 0x2B, 0x2C, 0x2D
 local SELECT, COMMAND = 9, 13                        -- CRSF parameter types
-local NAMES = { ["Packet Rate"] = "rate", ["Max Power"] = "power", ["TX Power"] = "power",
+local NAMES = { ["Packet Rate"] = "rate", ["Max Power"] = "power", ["TX Power"] = "power", ["Dynamic"] = "dyn", ["Telem Ratio"] = "tlm",
                 ["Enable WiFi"] = "wifi", ["BLE Joystick"] = "ble" }
 local CLICK, RUNNING, ASK, CONFIRM, CANCEL = 1, 2, 3, 4, 5   -- command steps
 
@@ -39,6 +39,7 @@ end
 return function(push)
   local E = { state = "idle", f = {} }
   local count, nextId, buf, chunk, sentAt, tries, want, wrote = 0, 1, {}, 0, 0, 0, nil, nil
+  local left                                         -- chunks still to come, from the first chunk of an entry
 
   local function send(now, cmd, bytes) push(cmd, bytes); sentAt, tries = now, tries + 1 end
   local function readField(now) send(now, READ, { MODULE, RADIO, nextId, chunk }) end
@@ -60,10 +61,15 @@ return function(push)
       return
     end
     if cmd == INFO and E.state == "ping" then
-      local _, i = cstr(d, 3)
+      local name, i = cstr(d, 3)
       count = d[i + 12] or 0                         -- after serial, hardware and software ids
+      E.dev = name                                   -- shown in CRAFT > Settings with the version
+      if d[i + 11] then E.ver = d[i + 9] .. "." .. d[i + 10] .. "." .. d[i + 11] end
       E.state, tries, sentAt = count > 0 and "read" or "done", 0, -1e9
     elseif cmd == ENTRY and (E.state == "read" or E.state == "verify") and d[3] == nextId then
+      -- a repeated or out-of-order chunk (a resend crossing a late reply) is dropped, never joined twice
+      if chunk > 0 and (d[4] or 0) ~= left - chunk then return end
+      if chunk == 0 then left = d[4] or 0 end
       for k = 5, #d do buf[#buf + 1] = d[k] end
       if (d[4] or 0) > 0 then chunk = chunk + 1; tries, sentAt = 0, -1e9; return end
       local p = parse(nextId, buf)
@@ -74,7 +80,7 @@ return function(push)
       if E.state == "verify" then
         E.state = "done"
         E.result = p.value == wrote and "ok" or "failed"
-      elseif (E.f.rate and E.f.power and E.f.wifi and E.f.ble) or nextId >= count then
+      elseif (E.f.rate and E.f.power and E.f.dyn and E.f.tlm and E.f.wifi and E.f.ble) or nextId >= count then
         E.state = E.cmd and "running" or "done"
       else
         nextId = nextId + 1
@@ -91,6 +97,10 @@ return function(push)
       send(now, WRITE, { MODULE, RADIO, E.f[E.cmd].id, CLICK })
       return
     end
+    if E.pend then                                    -- the radio's telemetry queue was full: send the write again
+      if push(WRITE, E.pend) ~= false then E.pend, sentAt = nil, now end
+      return
+    end
     if E.state == "wait" then                         -- module applies the change, then we read it back
       if now - sentAt > 500 then E.state, tries = "verify", 0; readField(now) end
       return
@@ -105,7 +115,8 @@ return function(push)
     local p = E.f[key]
     if not p or not p.options[index + 1] or p.options[index + 1] == "" then return false end
     wrote, nextId, buf, chunk, tries, E.result = index, p.id, {}, 0, 0, nil
-    push(WRITE, { MODULE, RADIO, p.id, index })
+    local w = { MODULE, RADIO, p.id, index }
+    if push(WRITE, w) == false then E.pend = w end   -- queue full: tick sends it (never lost, then "failed")
     E.state, sentAt = "wait", now
     return true
   end

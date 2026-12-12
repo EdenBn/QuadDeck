@@ -1,5 +1,5 @@
 --[[
-  TXLauncher · pack recorder and pack summary (see the guide, "Pack summary" and "Smart features"). Pure logic, tested on the PC.
+  QuadDeck · pack recorder and pack summary (see the guide, "Pack summary" and "Smart features"). Pure logic, tested on the PC.
   F.step(nowMs, s) every refresh; s = { link, armed, v (pack V), cells, a (A), mah, lq, margin,
   thr, ail, ele, rud (-1024..1024) }.
   Session = every arm on one pack. A new pack = first link, or the link came back with the voltage up
@@ -63,22 +63,32 @@ return function()
     return k > 0 and k < 0.1 and k or nil
   end
 
-  function R.close() R.open = false; if R.pack then R.pack.shown = true end end
+  function R.close()
+    R.open = false; if R.pack then R.pack.shown = true end
+    if R.swap then R.swap = nil; newPack(R.lastT or 0) end   -- the flown pack's summary was shown: now the new one
+  end
 
   function R.step(now, s)
     local pc = s.v and s.cells and s.cells > 0 and s.v > 0 and s.v / s.cells or nil
     -- pack change: first link, or link back with the voltage up
     if s.link and not R.wasLink then
-      if not R.pack or (pc and R.lastV and pc > R.lastV + 0.1) then newPack(now) end
+      if not R.pack then newPack(now)
+      elseif pc and R.lastV and pc > R.lastV + 0.1 then
+        -- swapped while the link was gone (a failsafe, then a fresh pack): the flown pack gets its summary first
+        if R.pack.armedMs >= 10000 and not R.pack.shown and not R.open then R.swap, R.open = true, true else newPack(now) end
+      end
     end
     -- link dropped: opens the summary only if last known state was disarmed; while armed it is a failsafe
     if not s.link and R.wasLink then
       local p = R.pack
-      if p and p.arms > 0 and not R.wasArmed and not p.shown then R.open = true end
+      if p and p.armedMs >= 10000 and not R.wasArmed and not p.shown then R.open = true end   -- < 10 s armed: a bench arm
       if p and R.wasArmed and #p.fs < 5 then p.fs[#p.fs + 1] = { math.floor(p.armedMs / 1000), R.lastLq } end
     end
     if s.link and s.lq then R.lastLq = s.lq end
     R.wasLink = s.link
+    if R.swap then                                       -- the flown pack stays as it was until its summary closes
+      if s.armed then R.swap = nil; newPack(now) else R.lastT = now return end
+    end
     if not s.link or not R.pack then return end
     local p = R.pack
     if pc then R.lastV = pc end
@@ -132,20 +142,28 @@ return function()
         if v then local b = math.min(20, math.floor(math.abs(v) / 1024 * 20 + 0.5)); p.stick[k][b] = p.stick[k][b] + 1 end
       end
       p.stickN = p.stickN + 1
-      -- timeline, one point per 2 s (≤ 300 points)
-      if now >= p.lineDue and #p.line < 300 then
-        p.lineDue = now + 2000
+      -- timeline, one point per 2 s; at 300 points every other one goes and the step doubles (long flights
+      -- keep their whole shape). Lows kept as it records, so the summary never scans the line.
+      if now >= p.lineDue then
+        if #p.line >= 300 then
+          local t = {}
+          for k = 1, #p.line, 2 do t[#t + 1] = p.line[k] end
+          p.line, p.lineStep = t, (p.lineStep or 2000) * 2
+        end
+        p.lineDue = now + (p.lineStep or 2000)
         p.line[#p.line + 1] = { math.floor(p.armedMs / 1000), pc, s.lq }
+        if pc and (not p.lo2 or pc < p.lo2) then p.lo2 = pc end
+        if s.lq and (not p.lo3 or s.lq < p.lo3) then p.lo3 = s.lq end
       end
     else
       if R.wasArmed then p.lastDisarm = now; p.line[#p.line + 1] = { math.floor(p.armedMs / 1000), false } end
       if p.arms == 0 and pc and (not s.a or s.a < 1) then   -- resting before the first arm
-        p.restBefore = pc; p.hv = pc > 4.22
+        p.restBefore = pc; p.hv = s.hv or pc > 4.22   -- the craft says LiHV, or a full one shows it
       end
       if p.lastDisarm then
         local since = now - p.lastDisarm
         if since >= 10000 and since <= 30000 and pc then p.restAfter = pc end
-        if since >= 30000 and p.arms > 0 and not p.shown then R.open = true end
+        if since >= 30000 and p.armedMs >= 10000 and not p.shown then R.open = true end
       end
     end
     R.wasArmed = s.armed
@@ -175,7 +193,7 @@ return function()
       punch = p.punch, above80 = p.armedMs > 0 and math.floor(p.above80 / p.armedMs * 100 + 0.5) or 0,
       hover = p.hoverN >= 5 and math.floor(p.hoverSum / p.hoverN + 0.5) or nil,
       stick = p.stickN > 20 and { p99(p.stick[1], p.stickN), p99(p.stick[2], p.stickN), p99(p.stick[3], p.stickN) } or nil,
-      minMargin = p.minMargin, line = p.line, lowLoadMs = p.lowLoadMs }
+      minMargin = p.minMargin, line = p.line, lineLo = { nil, p.lo2, p.lo3 }, lowLoadMs = p.lowLoadMs }
     -- capacity estimate: mAh ÷ SOC used, only with a real sensor and > 30 % of the pack used
     if real and p.restBefore and p.restAfter and p.mah > 0 then
       local d = (F.soc(p.restBefore, p.hv) - F.soc(p.restAfter, p.hv)) / 100

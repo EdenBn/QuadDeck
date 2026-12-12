@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="TXLauncher - your quad's dashboard and Betaflight remote, on the radio in your hands">
+  <img src="docs/banner.png" alt="QuadDeck - your quad's dashboard and Betaflight remote, on the radio in your hands">
 </p>
 
 <p align="center">
@@ -14,15 +14,18 @@
 
 ---
 
-## Why I built it
+## What it is
 
-I fly a 1S whoop, a 5" freestyle quad and a lot of sim. At the field I kept hitting the same small
-walls: the quad won't arm and the OSD only says "THROTTLE" or "RXLOSS", I want the rates a touch lower
-and the laptop is in the car, or I just want to know how much of the pack that flight took. And for the
-sim, getting the ELRS WiFi joystick going meant sitting inside the ELRS Lua menu the whole session.
+One screen for the things you do at the field, one or two taps away instead of deep in the menus:
 
-My radio has a big touch screen, so I put all of that on it. TXLauncher reads the quad over the
-ELRS link you already fly on, explains what it finds, and lets you change things safely.
+- **Dashboard:** link, battery, sticks, switches and arm state on one screen.
+- **Shortcuts to EdgeTX and ELRS settings:** packet rate, TX power, VTX. The deep setup (mixes,
+  outputs, model setup) stays in EdgeTX's own menus.
+- **Simulator in two taps:** USB cable, WiFi or Bluetooth. Stop puts the radio back the way it was.
+- **Betaflight settings without a computer:** rates, simplified PIDs and profiles, written to the
+  flight controller over the radio link. Useful when the laptop stayed home.
+- **A record of your quads and packs:** it keeps your flights and packs and sums them up: how long
+  packs last, how they age, what changed since last time and why the quad won't arm.
 
 ## See it work
 
@@ -60,7 +63,8 @@ too: turn to move, ENTER to press.</td>
 
 Rates, simplified PIDs, rate and PID profiles, ELRS packet rate and power, analog VTX band, channel and
 power: change them at the field, from the radio. Every change is checked against the quad's own settings
-layout, confirmed, backed up, written, read back and verified, and **Restore previous** is one tap away.
+layout, confirmed, backed up, written, read back and verified. Rates and PIDs have **Restore previous** one tap
+away, and a PIT Mode setup has **Undo**.
 
 ## What it works out for you
 
@@ -89,8 +93,8 @@ Everything works by touch, and the radio's own keys keep working too:
 | Key | Does |
 |---|---|
 | **PAGE >** / **PAGE <** | Next / previous page. The fastest way around, even with gloves. |
-| **Wheel** | Moves a ring over the buttons; **ENTER** presses. On a TUNE cell, ENTER starts editing: turn to change, ENTER to finish. |
-| **RTN** | Cancels the open dialog (never writes). Long RTN leaves full screen. |
+| **Wheel** | Moves a ring over the page's buttons (never the tabs: **PAGE** changes the page); **ENTER** presses. On a value (a TUNE cell, TXled's Bright, 6POS, Feedback, In sim), ENTER starts editing: turn to change, ENTER to finish. |
+| **RTN** | Back: closes the open dialog or picker, a sub-page goes up to its tiles, a tab returns to the one before (never writes). Long RTN leaves full screen. |
 | **MDL**, **SYS**, **TELE** | A short press leaves full screen; press again (short or long) for EdgeTX's own menus. A long press inside full screen does nothing, so it never fires the wrong thing. |
 
 ## What's on each page
@@ -98,10 +102,10 @@ Everything works by touch, and the radio's own keys keep working too:
 | Page | What you get |
 |---|---|
 | **FLY** | Link quality and margin, sticks, battery per cell with time left, the arm block with the reason in plain words, each switch with its mode and position. |
-| **TUNE** | Rates in a grid like Betaflight's Rates tab, with the curve; simplified PID sliders; rate and PID profiles. |
-| **LINK** | Link margin and range left; ELRS packet rate and TX power; analog VTX band, channel and power from the quad's own VTX table; the simulator (USB, WiFi or Bluetooth). |
-| **SWITCHES** | Every Betaflight mode, its switch, range and state. With no quad: the radio's own switches and their AUX channels. |
-| **CRAFT** | Today's packs and air time, worst link, frame and prop direction, trends, blackbox space, sensor calibration and quiet suggestions. |
+| **TUNE** | Rates in a grid like Betaflight's Rates tab, with the curve and a Betaflight ⇄ Actual switch; simplified PID sliders with the PIDs they give; profiles; dated backups. **Try** runs new values without saving them. |
+| **LINK** | Link margin and range left; ELRS packet rate and TX power, saved as favorites; analog VTX band, channel and power from the quad's own VTX table; **Find my quad**; the simulator (USB, WiFi or Bluetooth). |
+| **SWITCHES** | Every Betaflight mode, its switch, range and state; move a switch and its rows light up. The radio's own switches and AUX channels. After a sim session: live channels and each quad's rates for the sim. |
+| **CRAFT** | Tiles: the quad (frame, props, trends, calibration, suggestions), Packs, Logs (every pack by day), Lights, Digital PIT Mode (when the FC has it) and Settings. |
 | **Pack summary** | After landing: time, mAh, sag, min cell, link dips and a short health read. |
 
 
@@ -116,13 +120,16 @@ The widget can change settings on a flight controller, so it follows strict rule
 4. **Nothing changes the screen by itself in flight.** In-flight warnings are EdgeTX's own voice alarms plus
    a battery buzz.
 5. **It only writes files in its own folder** on the SD card. The installer backs up the whole card first.
+6. **It hands back what it borrows.** Find, the USB simulator and Lights save the module's or the model's settings
+   before changing them and put them back, even after a power-off. (ELRS favorites are your own settings: applying one
+   is a change you confirm, not a borrow.)
 
 ## How it talks to the quad
 
 ```mermaid
 flowchart LR
   subgraph Radio["EdgeTX radio"]
-    W["TXLauncher widget"]
+    W["QuadDeck widget"]
     M["ELRS TX module"]
   end
   Q["Receiver"] --- FC["Betaflight FC"]
@@ -136,37 +143,42 @@ the same way the Betaflight TX Lua works.
 
 ## Requirements
 
-- An EdgeTX **2.11 or newer** colour touch radio, 480 × 320 (RadioMaster TX15, …) or 480 × 272 (TX16S, …).
+- An EdgeTX **2.12 or newer** (2.12.6+ recommended) colour touch radio, 480 × 320 (RadioMaster TX15, …) or 480 × 272 (TX16S, …).
   Built and tested first on the **RadioMaster TX15 Max**.
 - An **ExpressLRS** (CRSF) link with telemetry on.
-- **Betaflight** on the quad. Tuning writes are enabled only for MSP layouts the widget knows;
-  any other version stays read-only.
+- **Betaflight 4.3, 4.4, 4.5, 2025.12 or 2026.12** on the quad (each MSP layout checked against that
+  version's source). Any other version stays read-only.
 
 ## Install
 
-Download **TXLauncher-0.5.zip** from [Releases](../../releases), then:
+Download **QuadDeck-0.11.1.zip** from [Releases](../../releases), then:
 
 **Automatic (Windows):** plug the radio in by USB, choose *USB Storage (SD)*, run **`install.cmd`** and type
 the radio's drive letter. It shows the plan, asks, backs up the whole SD card, installs the widget and adds a
-new model **TXLauncher** copied from the model you use now (your models are not changed).
+new model **QuadDeck** copied from the model you use now (your models are not changed).
 
 **Manual (any computer):** back up the SD card, copy the package's `SD/` folders to the card, then on the
-radio add a full-screen, one-zone screen to your ELRS model and pick **TXLauncher**.
+radio add a full-screen, one-zone screen to your ELRS model and pick **QuadDeck**.
 
 On the radio: touch and hold the widget to open it full screen (PAGE keys flip pages; a short MDL, SYS or TELE goes back to EdgeTX). Try every screen with no quad:
 widget settings → **Demo**.
 
-Full guide with screenshots: [`docs/guide.html`](docs/guide.html).
+Full guide with screenshots and diagrams: [`docs/GUIDE.md`](docs/GUIDE.md) (the same guide as one offline page: `docs/guide.html`, also in the download).
 
 ## Project layout
 
 ```
-src/WIDGETS/TXLauncher/   the widget (Lua, EdgeTX LVGL API)
-  main.lua                pages, layout, touch
+src/WIDGETS/QuadDeck/   the widget (Lua, EdgeTX LVGL API)
+  main.lua                FLY, pack summary, tab bar, touch, the shared screen kit
+  tab_*.lua               TUNE, LINK, SWITCHES, CRAFT: loaded when the tab opens, freed when left
   msp.lua  parse.lua      MSP over CRSF, reply parsers with layout checks
   state.lua flight.lua    connection / arm state, flight and pack records
-  tune.lua                the checked write path
+  tune.lua                the checked write path, rates conversion
   elrs.lua                ELRS module parameters and wireless joystick
+  find.lua  lights.lua    Find my quad, gimbal / button lights
+  logs.lua  heat.lua  pit.lua   flight logs, heat heads-up, Digital PIT Mode
+src/SCRIPTS/TOOLS/        QD_Find.lua: Find my quad from the Tools menu
+src/SCRIPTS/TELEMETRY/    qd.lua: the lite screen for mono radios
 src/IMAGES/               model picture
 tests/                    self-tests, plain Lua
 tools/                    installer, model creator, package builder
@@ -177,14 +189,18 @@ Run the tests with Lua 5.3+: `for t in tests/test_*.lua; do lua $t; done`
 
 ## Status
 
-Version 0.5. Every screen runs in the EdgeTX 2.12 simulator; bench tests with real quads are under way.
-Planned: a Lite version for black-and-white radios.
+Version 0.12.0. Every screen runs in the EdgeTX 2.12 simulator; bench tests with real quads are under way.
+A lite version for black-and-white radios (128×64, 212×64) is in the same download, in its Mono folder. How it is built: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Author
 
-**Eden Banim** · [edan107@gmail.com](mailto:edan107@gmail.com)
+**Eden Banim** · questions and bugs: [GitHub issues](../../issues)
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
 
 ---
 
-<sub>Betaflight, ExpressLRS and EdgeTX are the work of their communities. TXLauncher is an independent project
+<sub>Betaflight, ExpressLRS and EdgeTX are the work of their communities. QuadDeck is an independent project
 and talks to them only through their published protocols.</sub>

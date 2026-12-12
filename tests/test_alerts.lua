@@ -1,5 +1,5 @@
 -- Self-tests for alerts.lua:  lua tests/test_alerts.lua
-local new = dofile("src/WIDGETS/TXLauncher/alerts.lua")
+local new = dofile("src/WIDGETS/QuadDeck/alerts.lua")
 local fails = 0
 local function ok(c, what) if not c then fails = fails + 1; print("FAIL " .. what) end end
 

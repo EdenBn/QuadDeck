@@ -1,0 +1,443 @@
+--[[
+  QuadDeck · Lights engine: gimbal rings + SW1–SW6 buttons. Pure logic, tested on the PC; no screen code.
+    local Lt = newLights(out, layout)
+  out.set(i, r, g, b) colours one LED; out.set(i) with no colour hands a button back to the radio (model colours);
+  out.apply() shows the frame. On the radio: setRGBLedColor(i, r, g, b) + applyRGBLedColors(); a button whose
+  switch is not "NONE" needs setCFSLedColor(name, r, g, b) / setCFSLedColor(name) – that mapping lives in `out`.
+  layout = { left = {ids}, right = {ids}, buttons = {6 ids}, leftAt = {startDeg, dir}, rightAt = {...} }
+  (angles as EdgeTX getRGBLedInfo(): 0° = right, 90° = up, dir -1 = clockwise). Default: TX15.
+    Lt.config(cfg) -> clean cfg   cfg = { on, sim, maxBright, disarmed = look, armed = look,
+                                          switches = { { sw = "SA", look = look }, ... }, overlays = { heat = true } }
+    look = { effect = solid|stick|breathe|gradient|rainbow|police|off, color = {r,g,b}, color2, bright = 0..1 }
+    cfg.buttons = auto | radio | all (SW1-SW6: a button set as a switch keeps the model's ON / OFF colours and the
+      free ones follow the rings / never touched / all six driven, the one that is on bright, the rest dim)
+    cfg.fb = feedback lights (hello, page sweep, write progress and result); failsafe is not part of it
+    Lt.step(nowMs, s) -> true when it ran (≤ 15 Hz). s = { armed, prearm, link, failsafe, thr, ail, ele, rud, btn = {6 bools}
+      (-1024..1024), pack (0..1), lq (0..100), sats, switches = { SA = true }, sim, inUse = {6 bools: set as a switch} }
+    Lt.loading(f 0..1 | nil = busy | false = done), Lt.flash(ok): buttons. Lt.hello(r, g, b): a sweep around both rings
+      + a button fade. Lt.nav(page, dir): page = a sweep left ring > SW1-SW6 > right ring (dir -1 = back), else a
+      button blink. All disarmed only.
+    Lt.find(level 0..1 | nil): Geiger pulse on both rings. Lt.preview(look | nil): show a look being edited (disarmed).
+    Lt.serialize(cfg) -> "v=1\n..."; Lt.parse(text) -> clean cfg | nil. Lt.themes: holiday looks, shown on a tap (Lt.preview), never saved or flown.
+  Layers, top first: failsafe > feedback (disarmed) > overlays > switch looks (newest first) > Armed / Disarmed look.
+  Nothing flashes faster than 3 / s; armed: 2 / s and police becomes solid.
+]]
+local floor, min, max, cos, sin, sqrt, pi = math.floor, math.min, math.max, math.cos, math.sin, math.sqrt, math.pi
+local EFFECTS = { solid = 1, stick = 1, breathe = 1, gradient = 1, rainbow = 1, police = 1, off = 1 }
+local OVERLAYS = { "find", "arm", "gauge", "gps", "heat" }   -- top first
+local OV_DEF = { find = true, heat = true }
+local BTN = { auto = 1, radio = 1, all = 1 }
+local OLD_BTN = { look = "auto", ind = "auto", pos = "all" }    -- 0.11 names
+local WHITE, GREEN, AMBER, RED = { 200, 200, 200 }, { 0, 220, 60 }, { 255, 140, 0 }, { 255, 0, 0 }
+local BLUE, YELLOW = { 0, 80, 255 }, { 255, 200, 0 }                -- Find: blue = colder (colour language 21.13)
+local DEF = { disarmed = { effect = "solid", color = WHITE, color2 = { 0, 0, 0 }, bright = 0.15 },
+              armed = { effect = "solid", color = GREEN, color2 = { 0, 0, 0 }, bright = 0.3 } }
+-- TX15 (EdgeTX hw_defs tx15.json): Lua ids 0-9 right ring, 10-19 left ring, 20-25 SW1-SW6.
+local TX15 = { right = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 }, left = { 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 },
+               buttons = { 20, 21, 22, 23, 24, 25 }, rightAt = { 190, -1 }, leftAt = { 10, -1 } }
+
+local function lk(effect, c1, c2, bright) return { effect = effect, color = c1, color2 = c2, bright = bright } end
+-- Armed looks stay calm: no police / rainbow.
+local THEMES = {
+  { name = "xmas", label = "Christmas", disarmed = lk("gradient", { 255, 0, 0 }, { 0, 200, 0 }, 0.4),
+    armed = lk("gradient", { 255, 0, 0 }, { 0, 200, 0 }, 0.3) },
+  { name = "hanukkah", label = "Hanukkah", disarmed = lk("gradient", { 0, 60, 255 }, { 220, 220, 255 }, 0.4),
+    armed = lk("solid", { 0, 60, 255 }, { 0, 0, 0 }, 0.3) },
+  { name = "birthday", label = "Birthday", disarmed = lk("rainbow", WHITE, WHITE, 0.4),
+    armed = lk("breathe", { 255, 0, 160 }, { 0, 0, 0 }, 0.3) },
+  { name = "halloween", label = "Halloween", disarmed = lk("gradient", { 255, 90, 0 }, { 120, 0, 200 }, 0.4),
+    armed = lk("solid", { 255, 90, 0 }, { 0, 0, 0 }, 0.3) },
+}
+
+local function num(v, lo, hi, d)
+  if type(v) ~= "number" or v ~= v then return d end
+  return min(hi, max(lo, v))
+end
+local function colour(c, d)
+  if type(c) ~= "table" then return d end
+  local o = {}
+  for i = 1, 3 do
+    if type(c[i]) ~= "number" then return d end
+    o[i] = floor(num(c[i], 0, 255, 0) + 0.5)
+  end
+  return o
+end
+local function cleanLook(l, d)
+  if type(l) ~= "table" then l = {} end
+  return { effect = EFFECTS[l.effect] and l.effect or d.effect, color = colour(l.color, d.color),
+           color2 = colour(l.color2, d.color2), bright = floor(num(l.bright, 0, 1, d.bright) * 100 + 0.5) / 100 }
+end
+-- Bad or missing values fall back to safe defaults; unknown fields are dropped.
+local function clean(cfg)
+  if type(cfg) ~= "table" then cfg = {} end
+  local c = { on = cfg.on == true, sim = cfg.sim == true, maxBright = floor(num(cfg.maxBright, 0.05, 1, 0.5) * 100 + 0.5) / 100,
+              disarmed = cleanLook(cfg.disarmed, DEF.disarmed),
+              armed = cleanLook(cfg.armed, DEF.armed), switches = {}, overlays = {},
+              buttons = BTN[cfg.buttons] and cfg.buttons or OLD_BTN[cfg.buttons] or "auto", fb = cfg.fb ~= false }
+  local ov = type(cfg.overlays) == "table" and cfg.overlays or {}
+  for _, n in ipairs(OVERLAYS) do
+    if type(ov[n]) == "boolean" then c.overlays[n] = ov[n] else c.overlays[n] = OV_DEF[n] == true end
+  end
+  for _, e in ipairs(type(cfg.switches) == "table" and cfg.switches or {}) do
+    if type(e) == "table" and type(e.sw) == "string" and string.find(e.sw, "^%w+$") and #c.switches < 8 then
+      c.switches[#c.switches + 1] = { sw = e.sw, look = cleanLook(e.look, DEF.disarmed) }
+    end
+  end
+  return c
+end
+
+local function hue(h)   -- full-saturation hue 0..1 -> r, g, b 0..1
+  local i, f = floor(h * 6) % 6, h * 6 % 1
+  if i == 0 then return 1, f, 0 elseif i == 1 then return 1 - f, 1, 0 elseif i == 2 then return 0, 1, f
+  elseif i == 3 then return 0, 1 - f, 1 elseif i == 4 then return f, 0, 1 end
+  return 1, 0, 1 - f
+end
+local function mix(a, b, f) return a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f end
+local function ring(ids, at, left)
+  local R = { ids = ids, n = #ids, left = left, x = {}, y = {}, X = {} }
+  at = type(at) == "table" and at or { 90, -1 }
+  for k = 1, R.n do
+    local a = (at[1] + at[2] * (k - 1) * 360 / R.n) * pi / 180
+    R.x[k], R.y[k] = cos(a), sin(a)
+    R.X[k] = (left and 0 or 0.75) + (R.x[k] + 1) / 8     -- across the radio, for the page sweep
+  end
+  return R
+end
+-- Left stick = rudder / throttle, right = aileron / elevator (mode 2). Returns x, y (-1..1), deflection.
+local function stick(s, R)
+  if R.cs ~= s then                            -- once a step per ring, not per LED (CPU)
+    local x = (R.left and s.rud or s.ail or 0) / 1024
+    local y = (R.left and s.thr or s.ele or 0) / 1024
+    R.cs, R.cx, R.cy, R.cm = s, x, y, min(1, sqrt(x * x + y * y))
+  end
+  return R.cx, R.cy, R.cm
+end
+-- Liquid level: lit when the LED's height (0 bottom .. 1 top) is below the level.
+local function below(R, k, lv) return (R.y[k] + 1) / 2 < lv end
+
+-- Overlays: full-brightness r, g, b, or nil to show the layer below.
+local OV = {}
+function OV.find(t, s, R, k, calm, Lt)
+  local lv = Lt.lv
+  if not lv then return end
+  local p = max(calm and 500 or 350, 1500 - 1150 * lv)   -- faster ticks when warmer, never over 3 / s
+  if t % p >= 100 then return 0, 0, 0 end
+  return mix(BLUE, YELLOW, lv)
+end
+function OV.arm(t, s, R, k, calm, Lt)
+  if s.armed then
+    if Lt.armedAt and t - Lt.armedAt < 2000 then return GREEN[1], GREEN[2], GREEN[3] end
+  elseif s.prearm then
+    local w = 0.2 + 0.8 * (0.5 - 0.5 * cos(2 * pi * t / 2000))
+    return AMBER[1] * w, AMBER[2] * w, AMBER[3] * w
+  end
+end
+local function level(v, warn, crit, R, k)
+  if not below(R, k, v) then return 0, 0, 0 end
+  local c = v <= crit and RED or v <= warn and AMBER or WHITE   -- neutral when normal (21.13)
+  return c[1], c[2], c[3]
+end
+function OV.gauge(t, s, R, k)
+  if R.left and s.pack then return level(num(s.pack, 0, 1, 0), 0.3, 0.15, R, k) end
+  if not R.left and s.lq then return level(num(s.lq, 0, 100, 0) / 100, 0.7, 0.5, R, k) end
+end
+function OV.gps(t, s, R, k)
+  if R.left or not s.sats then return end
+  if not below(R, k, min(1, s.sats / 12)) then return 0, 0, 0 end
+  local c = s.sats >= 8 and GREEN or WHITE    -- green = ready (confirmed)
+  return c[1], c[2], c[3]
+end
+function OV.heat(t, s, R, k)
+  if not R.left or not s.armed then return end   -- in flight only: on the bench the throttle means nothing
+  if not below(R, k, ((s.thr or -1024) + 1024) / 2048) then return end
+  local h = (R.y[k] + 1) / 2                 -- red at the bottom, white-hot at the top
+  return 255, 40 + 200 * h, h > 0.7 and (h - 0.7) * 600 or 0
+end
+
+local gT, gC, gS = -1, 1, 0                       -- the gradient's angle, worked out once a frame (CPU)
+local function look(L, t, s, R, k, calm, cap)
+  local e, c, b = L.effect, L.color, min(L.bright, cap)
+  if e == "off" then return 0, 0, 0 end
+  if e == "police" and not calm then
+    local g                                  -- two light-bar patterns, swapped every 4 s
+    if floor(t / 4000) % 2 == 0 then g = R.left else g = R.y[k] > 0 end
+    if (floor(t / 334) % 2 == 0) ~= g then return 0, 0, 0 end
+    if g then return 255 * b, 0, 0 end
+    return 0, 0, 255 * b
+  end
+  local w = b
+  if e == "breathe" then w = b * (0.15 + 0.85 * (0.5 - 0.5 * cos(2 * pi * t / 4000)))
+  elseif e == "gradient" then
+    if t ~= gT then gT = t; gC, gS = cos(2 * pi * t / 8000), sin(2 * pi * t / 8000) end
+    local r, g, bl = mix(c, L.color2, 0.5 + 0.5 * (R.x[k] * gC + R.y[k] * gS))
+    return r * b, g * b, bl * b
+  elseif e == "rainbow" then
+    local r, g, bl = hue(((k - 1) / R.n + t / 10000) % 1)
+    return 255 * r * b, 255 * g * b, 255 * bl * b
+  elseif e == "stick" then
+    local x, y, m = stick(s, R)
+    local d = m > 0.05 and max(0, (x * R.x[k] + y * R.y[k]) / m) or 0
+    w = b * (0.12 + 0.88 * m * d ^ 4)
+  end
+  return c[1] * w, c[2] * w, c[3] * w
+end
+
+local function button(Lt, t, j, cap)
+  local f, h, l = Lt.fl, Lt.he, Lt.ld
+  if f then
+    if t - f.t < 400 then local c = f.ok and GREEN or RED; return c[1] * cap, c[2] * cap, c[3] * cap end
+    return 0, 0, 0
+  end
+  if h then
+    local w = cap * (1 - math.abs((t - h.t) / 750 - 1))   -- fade in, fade out
+    return h.c[1] * w, h.c[2] * w, h.c[3] * w
+  end
+  if l then
+    local on
+    if l.f then on = j <= floor(l.f * 6 + 0.5) else on = j == floor(t / 200) % 6 + 1 end
+    if on then return WHITE[1] * cap, WHITE[2] * cap, WHITE[3] * cap end
+    return 0, 0, 0
+  end
+  local n = Lt.nv
+  if n and not n.page then                       -- sub-page: one soft blink
+    if t - n.t >= 150 then return end
+    local w = cap * 0.4
+    return WHITE[1] * w, WHITE[2] * w, WHITE[3] * w
+  end
+end
+-- Page sweep over the whole row, left ring (0..0.25) > SW1-SW6 (0.3..0.7) > right ring (0.75..1): a soft head
+-- of light at X, r, g, b or nil where it is not
+local function sweep(Lt, t, X, cap)
+  local n = Lt.nv
+  if not (n and n.page) then return end
+  local p = (t - n.t) / 400
+  if n.dir < 0 then p = 1 - p end
+  local w = max(0, 1 - math.abs(X - p) / 0.12) * cap * 0.3
+  if w > 0.01 then return WHITE[1] * w, WHITE[2] * w, WHITE[3] * w end
+end
+-- Hello: one soft head of light once around each ring in 1.5 s, with a tail
+local function hello(Lt, t, R, k, cap)
+  local h = Lt.he
+  if not h then return end
+  local d = ((t - h.t) / 1500 * R.n - (k - 1)) % R.n          -- LEDs behind the head
+  if d > 3 then return end
+  local w = cap * 0.5 * (1 - d / 3)
+  return h.c[1] * w, h.c[2] * w, h.c[3] * w
+end
+
+-- which LED is where: EdgeTX 3.0 tells (getRGBLedInfo); 2.12: 26 LEDs is the TX15 (2 rings of 10 + SW1-SW6),
+-- anything else one ring of all its LEDs
+local function detect()
+  local info = getRGBLedInfo and getRGBLedInfo()
+  local function add(t, first, n) for i = 0, n - 1 do t[#t + 1] = first + i end end
+  if info then
+    local L, g = { left = {}, right = {}, buttons = {} }, info.groups or {}
+    for side, gr in pairs({ left = g.gimbal_left, right = g.gimbal_right }) do
+      if gr then
+        add(L[side], gr.first, gr.count)
+        if gr.startAngle then L[side .. "At"] = { gr.startAngle, gr.direction } end
+      end
+    end
+    if #L.left + #L.right == 0 then add(L.left, 0, info.bling or 0) end
+    local c = info.cfs
+    if c then for i = 0, math.min(6, floor(c.count / (c.perSwitch or 1))) - 1 do L.buttons[#L.buttons + 1] = c.first + i * (c.perSwitch or 1) end end
+    return L
+  end
+  local n = BLING_LED_STRIP_LENGTH or LED_STRIP_LENGTH
+  if not n or n == 26 then return TX15 end
+  local L = { left = {}, right = {}, buttons = {} }
+  add(L.left, 0, n)
+  return L
+end
+
+return function(out, layout)
+  layout = layout or detect()
+  local rings = { ring(layout.left or {}, layout.leftAt, true), ring(layout.right or {}, layout.rightAt, false) }
+  local Lt = { themes = THEMES, layout = layout, last = {} }
+  local row = { n = #(layout.buttons or {}), x = {}, y = {} }      -- SW1-SW6 in a line, for the looks
+  for j = 1, row.n do row.x[j], row.y[j] = row.n > 1 and (j - 1) / (row.n - 1) * 2 - 1 or 0, 0 end
+  local C = clean()
+
+  local still                                    -- every look solid / off: nothing to animate
+  function Lt.config(cfg)
+    C = clean(cfg)
+    local function st(l) return l.effect == "solid" or l.effect == "off" end
+    still = st(C.disarmed) and st(C.armed)
+    for _, e in ipairs(C.switches) do still = still and st(e.look) end
+    Lt.at = nil                                  -- a new setting shows at once
+    return C
+  end
+  -- feedback lights: dropped at once when that setting is off
+  function Lt.loading(f) if f == false or not C.fb then Lt.ld = nil else Lt.ld = { f = type(f) == "number" and num(f, 0, 1, 0) or nil } end end
+  function Lt.flash(ok) Lt.fl = C.fb and { ok = ok and true or false } or nil end
+  function Lt.nav(page, dir) Lt.nv = C.fb and { page = page and true or false, dir = dir == -1 and -1 or 1 } or nil end
+  function Lt.hello(r, g, b) Lt.he = C.fb and { c = colour({ r, g, b }, WHITE) } or nil end
+  function Lt.find(lv) Lt.lv = type(lv) == "number" and num(lv, 0, 1, 0) or nil end
+  function Lt.preview(l) Lt.pv = l and cleanLook(l, DEF.disarmed) or nil end   -- the look being edited, disarmed only
+
+  -- Only changed LEDs go out; -1 marks a button handed back to the radio.
+  local function push(i, r, g, b)
+    local v = -1
+    if r then                                  -- clamp and round inline: this runs for every LED, 20 times a second
+      r = r > 255 and 255 or r < 0 and 0 or floor(r + 0.5)
+      g = g > 255 and 255 or g < 0 and 0 or floor(g + 0.5)
+      b = b > 255 and 255 or b < 0 and 0 or floor(b + 0.5)
+      v = r * 65536 + g * 256 + b
+    end
+    if Lt.last[i] == v then return 0 end
+    Lt.last[i] = v
+    if r then out.set(i, r, g, b) else out.set(i) end
+    return 1
+  end
+
+  function Lt.step(now, s)
+    if Lt.at and now >= Lt.at and now - Lt.at < 66 then return false end   -- ≤ 15 Hz (CPU: the radio UI shares it)
+    s = s or {}
+    -- nothing moving (solid looks; no feedback, Find, PREARM, arm flash or heat): twice a second is enough;
+    -- any change of state, a switch or a button shows at once (sig), and the frame after an animation ends
+    local sig, bit = (s.armed and 1 or 0) + (s.failsafe and 2 or 0) + (s.link and 4 or 0) + (s.sim and 8 or 0), 16
+    for _, e in ipairs(C.switches) do if s.switches and s.switches[e.sw] then sig = sig + bit end; bit = bit * 2 end
+    for j = 1, 6 do if s.btn and s.btn[j] then sig = sig + bit end; bit = bit * 2 end
+    local anim = not still or Lt.fl or Lt.he or Lt.ld or Lt.nv or Lt.pv or Lt.lv or s.prearm
+      or (Lt.armedAt and now - Lt.armedAt < 2100) or (s.armed and C.overlays.heat)
+    if not anim and not Lt.anim and sig == Lt.sig and Lt.at and now >= Lt.at and now - Lt.at < 500 then return false end
+    Lt.at, Lt.sig, Lt.anim = now, sig, anim and true or false
+    if not C.on or (s.sim and not C.sim) then
+      local n = 0                            -- not the LED owner: give overridden buttons back once
+      for _, i in ipairs(layout.buttons or {}) do
+        if Lt.last[i] and Lt.last[i] ~= -1 then out.set(i); n = n + 1 end
+      end
+      Lt.last = {}
+      if n > 0 then out.apply() end
+      return false
+    end
+    local calm, cap = s.armed, C.maxBright
+    if s.armed and not Lt.was then Lt.armedAt = now end
+    Lt.was = s.armed
+    if now - (Lt.reB or -1e9) >= 5000 then             -- a button's switch type can change in the radio menu:
+      Lt.reB = now                                     -- send the six again now and then, so a refusal is seen
+      for _, i in ipairs(layout.buttons or {}) do Lt.last[i] = nil end
+    end
+    if s.armed or s.prearm then Lt.fl, Lt.he, Lt.ld, Lt.nv = nil, nil, nil, nil end   -- system layer: disarmed only
+    if Lt.nv then Lt.nv.t = Lt.nv.t or now; if now - Lt.nv.t >= 450 then Lt.nv = nil end end
+    if Lt.fl then Lt.fl.t = Lt.fl.t or now end   -- timed from the first frame that shows it
+    if Lt.he then Lt.he.t = Lt.he.t or now end
+    if Lt.fl and now - Lt.fl.t >= 600 then Lt.fl = nil end
+    if Lt.he and now - Lt.he.t >= 1500 then Lt.he = nil end
+    local L = s.armed and C.armed or C.disarmed
+    for j = #C.switches, 1, -1 do               -- newest switch first
+      if s.switches and s.switches[C.switches[j].sw] then L = C.switches[j].look; break end
+    end
+    if Lt.pv and not s.armed then L = Lt.pv end
+    local sent, act, fb = 0, {}, Lt.nv or Lt.he
+    for _, n in ipairs(OVERLAYS) do if C.overlays[n] then act[#act + 1] = OV[n] end end   -- once a step, not per LED
+    for _, R in ipairs(rings) do
+      R.cs = nil                                 -- the stick is read again every step, even from a reused table
+      for k = 1, R.n do
+        local r, g, b
+        if s.failsafe then                    -- critical: red double blink, 2 / s
+          local p = now % 1000
+          r, g, b = (p < 150 or (p >= 300 and p < 450)) and 255 * cap or 0, 0, 0
+        else
+          if fb then                                         -- system feedback (disarmed only) above overlays
+            r, g, b = sweep(Lt, now, R.X[k], cap)
+            if not r then r, g, b = hello(Lt, now, R, k, cap) end
+          end
+          for q = 1, r and 0 or #act do
+            r, g, b = act[q](now, s, R, k, calm, Lt)
+            if r then r, g, b = r * cap, g * cap, b * cap; break end
+          end
+          if not r then r, g, b = look(L, now, s, R, k, calm, cap) end
+        end
+        sent = sent + push(R.ids[k], r, g, b)
+      end
+    end
+    local mode, sys, fs = C.buttons, Lt.fl or Lt.he or Lt.ld or Lt.nv, nil
+    if s.failsafe and mode ~= "radio" then                      -- critical: the same red double blink as the rings
+      local p = now % 1000
+      fs = (p < 150 or (p >= 300 and p < 450)) and 255 * cap or 0
+    end
+    for j, i in ipairs(layout.buttons or {}) do
+      local r, g, b
+      -- automatic: a button set as a switch keeps the model's ON / OFF colours, even on failsafe
+      if mode == "all" or (mode == "auto" and not (s.inUse and s.inUse[j])) then
+        if fs then r, g, b = fs, 0, 0
+        elseif sys then
+          r, g, b = button(Lt, now, j, cap)
+          if not r then r, g, b = sweep(Lt, now, 0.3 + (j - 1) * 0.08, cap) end
+        end
+        if not r then
+          r, g, b = look(L, now, s, row, j, calm, cap)            -- the look runs across the six as well
+          if mode == "all" and not (s.btn and s.btn[j]) then r, g, b = r * 0.15, g * 0.15, b * 0.15 end
+        end
+      end
+      sent = sent + push(i, r, g, b)
+    end
+    if sent > 0 then out.apply() end
+    return true
+  end
+
+  local LOOK_KEYS = { "effect", "color", "color2", "bright" }
+  local function put(o, p, L)
+    for _, f in ipairs(LOOK_KEYS) do
+      local v = L[f]
+      o[#o + 1] = p .. f .. "=" .. (type(v) == "table" and table.concat(v, ",") or tostring(v))
+    end
+  end
+  function Lt.serialize(cfg)
+    local c, o = clean(cfg), { "v=1" }
+    o[#o + 1] = "on=" .. (c.on and 1 or 0)
+    o[#o + 1] = "sim=" .. (c.sim and 1 or 0)
+    o[#o + 1] = "maxBright=" .. c.maxBright
+    o[#o + 1] = "buttons=" .. c.buttons
+    o[#o + 1] = "fb=" .. (c.fb and 1 or 0)
+    put(o, "d.", c.disarmed)
+    put(o, "a.", c.armed)
+    for _, n in ipairs(OVERLAYS) do o[#o + 1] = "ov." .. n .. "=" .. (c.overlays[n] and 1 or 0) end
+    for i, e in ipairs(c.switches) do
+      o[#o + 1] = "s" .. i .. ".sw=" .. e.sw
+      put(o, "s" .. i .. ".", e.look)
+    end
+    return table.concat(o, "\n") .. "\n"
+  end
+
+  local function value(f, v)
+    if f == "color" or f == "color2" then
+      local r, g, b = string.match(v, "^(%d+),(%d+),(%d+)$")
+      return r and { tonumber(r), tonumber(g), tonumber(b) }
+    elseif f == "bright" then return tonumber(v) end
+    return v
+  end
+  function Lt.parse(text)
+    if type(text) ~= "string" then return end
+    local raw, sw, first = { disarmed = {}, armed = {}, overlays = {} }, {}, true
+    for line in string.gmatch(text, "[^\r\n]+") do
+      local k, v = string.match(line, "^%s*([%w%.]+)%s*=%s*(.-)%s*$")
+      if first then
+        if k ~= "v" or v ~= "1" then return end   -- unknown format version: keep defaults
+        first = false
+      elseif k then
+        local p, f = string.match(k, "^(%w+)%.(%w+)$")
+        local si = p and tonumber(string.match(p, "^s(%d+)$"))
+        if k == "on" or k == "sim" or k == "fb" then raw[k] = v == "1"
+        elseif k == "maxBright" then raw[k] = tonumber(v)
+        elseif k == "buttons" then raw[k] = v
+        elseif p == "d" or p == "a" then (p == "d" and raw.disarmed or raw.armed)[f] = value(f, v)
+        elseif p == "ov" then raw.overlays[f] = v == "1"
+        elseif si then
+          sw[si] = sw[si] or { look = {} }
+          if f == "sw" then sw[si].sw = v else sw[si].look[f] = value(f, v) end
+        end
+      end
+    end
+    if first then return end
+    local idx = {}
+    for i in pairs(sw) do idx[#idx + 1] = i end
+    table.sort(idx)
+    raw.switches = {}
+    for _, i in ipairs(idx) do raw.switches[#raw.switches + 1] = sw[i] end
+    return clean(raw)
+  end
+
+  return Lt
+end

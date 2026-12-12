@@ -1,5 +1,5 @@
 --[[
-  TXLauncher · state layer: what is connected, armed or not, and what the FC told us.
+  QuadDeck · state layer: what is connected, armed or not, and what the FC told us.
   Pure logic (no EdgeTX calls), so it is tested on the PC. main.lua feeds it once per refresh:
     st.update(nowMs, { link = bool, fm = "ACRO*" | nil, page = "FLY" | ... })
   Safety rules: no MSP while armed or without telemetry; identifying a craft never writes;
@@ -14,23 +14,30 @@ return function(msp, P, store)
     fc = {},              -- api, uid, name, vtx, ranges, boxIds, status
     craft = store.load("last"), -- last used craft, kept while unplugged (shown "last seen")
     reading = nil,        -- connect read step, nil when done
-    statusDue = 0,
+    statusAt = -1e9,
     raw = {},             -- connect reads as they came, for the change check
   }
 
   -- one-time reads after the link comes up, in order; each step optional by API version
   local STEPS = {
     { 1,   function(b) S.fc.api = P.api(b) end },
+    { 2,   function(b) S.fc.variant = P.variant(b) end },
+    { 3,   function(b) S.fc.version = P.fcVersion(b) end },
+    { 4,   function(b) S.fc.board = P.board(b) end },
     { 160, function(b) S.fc.uid = P.uid(b) end },
     { 10,  function(b) S.fc.name = P.name(b) end },
     { 88,  function(b) S.fc.vtx = P.vtx(b) end },
     { 32,  function(b) S.fc.battery = P.batteryConfig(b) end },
+    { 130, function(b) S.fc.cells = (b[1] or 0) > 0 and b[1] or nil end },   -- MSP_BATTERY_STATE: cells the FC detected (0 = none)
     { 34,  function(b) S.fc.ranges = P.modeRanges(b) end },
     { 238, function(b) if S.fc.ranges then P.modeExtra(b, S.fc.ranges) end end, 1.41 },
     { 119, function(b) S.fc.boxIds = P.boxIds(b) end },
+    -- a page holds 32 modes (msp_box.c): a full page means more, e.g. USER1-4 on a big build
+    { 119, function(b) local t = P.boxIds(S.fc.boxIds); for _, x in ipairs(b) do t[#t + 1] = x end; S.fc.boxIds = t end,
+      page = 1, when = function() return S.fc.boxIds and #S.fc.boxIds == 32 end },
     { 70,  function(b) S.fc.flash = P.flash(b) end },
     { 42,  function(b) S.fc.mixer = P.mixer(b) end },
-    { 150, function(b) S.fc.status = P.statusEx(b, S.fc.api and S.fc.api.v) end },
+    { 150, function(b) S.fc.status = P.statusEx(b, S.fc.api and S.fc.api.v); if S.noFm and S.fc.status then S.armed = S.fc.status.armed end end },
     { 111, function() end },                     -- rates and PID sliders: read only to notice changes
     { 140, function() end },
   }
@@ -59,7 +66,7 @@ return function(msp, P, store)
     [32] = { "B", function(b) local c = P.batteryConfig(b); return c and string.format("%d,%.2f,%.2f,%.2f", c.capacity, c.min, c.max, c.warn) end,
       function(o, n)
         local a, b = string.match(o, "^(%d+)"), string.match(n, "^(%d+)")
-        return a ~= b and ("Capacity " .. a .. " to " .. b .. " mAh") or "Battery voltages"
+        return a and b and a ~= b and ("Capacity " .. a .. " to " .. b .. " mAh") or "Battery settings"
       end },
     [34] = { "M", function(b) local t = {}; for _, r in ipairs(P.modeRanges(b) or {}) do t[#t + 1] = r.id .. ":" .. r.aux .. ":" .. r.lo .. "-" .. r.hi end
       return table.concat(t, ";") end, function() return "Mode switches" end },
@@ -103,7 +110,8 @@ return function(msp, P, store)
       end
     end
     local api = S.fc.api and S.fc.api.v
-    if api and c.fA and math.abs(c.fA - api) > 0.001 then news[#news + 1] = string.format("Firmware API %.2f to %.2f", c.fA, api) end
+    local fA = tonumber(c.fA)                    -- (a damaged file: not a number, no news)
+    if api and fA and math.abs(fA - api) > 0.001 then news[#news + 1] = string.format("Firmware API %.2f to %.2f", fA, api) end
     c.fA = api or c.fA
     if #news > 0 then                            -- kept until OK on CRAFT; newest first, 200 chars at most
       table.sort(news)
@@ -120,22 +128,27 @@ return function(msp, P, store)
     S.reading = STEPS[i] and i or nil
     if not S.reading then identify(now) return end
     local step = STEPS[i]
-    msp.request(step[1], nil, function(b, err)
+    if step.when and not step.when() then return nextStep(i + 1, now) end
+    msp.request(step[1], step.page and { step.page } or nil, function(b, err)
+      if err == "cancelled" then S.reading, S.retryAt = nil, S.now + 1000 return end   -- start over (see below)
       if i == 1 and not b then                   -- no answer at all: receiver linked, FC silent; retry in 5 s
-        if err ~= "cancelled" then S.fc.silent, S.retryAt, S.reading = true, S.now + 5000, nil end
+        S.fc.silent, S.retryAt, S.reading = true, S.now + 5000, nil
         return
       end
       S.fc.silent = nil
-      if b and not err then step[2](b); S.raw[step[1]] = b end      -- a failed read leaves that part nil (hidden in the UI)
-      if err ~= "cancelled" then nextStep(i + 1, now) end
+      if b and not err then step[2](b); if not step.page then S.raw[step[1]] = b end end      -- a failed read leaves that part nil (hidden in the UI)
+      nextStep(i + 1, now)
     end)
   end
 
   function S.update(now, inp)
     S.now = now
-    -- armed: CRSF flight mode carries '*' while disarmed (Betaflight)
-    if inp.link and inp.fm then
-      S.armed = string.sub(inp.fm, -1) ~= "*"
+    -- armed: the CRSF flight mode ends in '*' while disarmed; Betaflight 2025+ also '!' (arming disabled)
+    -- and '?' (GPS rescue not ready)
+    -- "!FS!" (failsafe) carries no suffix, armed or not (crsf.c): it keeps the last known state
+    S.noFm = inp.link and not inp.fm                -- no FM sensor: armed comes from STATUS_EX alone
+    if inp.link and inp.fm and inp.fm ~= "!FS!" then
+      S.armed = not string.find(inp.fm, "[%*!%?]$")
     end
 
     if inp.link and S.link ~= "up" then         -- link came (back)
@@ -146,29 +159,39 @@ return function(msp, P, store)
       S.link = "lost"
       S.lastArmed = S.armed
       S.failsafe = S.armed
+      if not inp.fm then S.armed = false end     -- no FM: unknown now; STATUS_EX tells again after the link
       msp.cancel()
     end
 
-    if S.armed then
+    if S.armed and not S.noFm then               -- (no FM: the STATUS_EX poll must run)
       if msp.busy() then msp.cancel() end        -- arming stops every question at once
       if S.reading then S.reading = nil end
     end
 
-    if S.link == "up" and not S.armed and S.fc.silent and now >= (S.retryAt or 0) and not msp.busy() then
+    -- linked, disarmed, nothing read yet (FC silent, reads cancelled, or the link came back while armed): read again
+    if S.link == "up" and not S.armed and not S.fc.uid and not S.reading and now >= (S.retryAt or 0) and not msp.busy() then
       S.retryAt = now + 5000
       nextStep(1, now)
     end
 
-    -- STATUS_EX once a second, disarmed, on FLY, after the connect reads
-    local allowed = S.link == "up" and not S.armed
-    if allowed and not S.reading and S.fc.uid and inp.page == "FLY" and now >= S.statusDue and not msp.busy() then
-      S.statusDue = now + 1000
+    -- STATUS_EX once a second on FLY, every 5 s elsewhere (FC temperature); disarmed, after the connect reads
+    -- (no FM sensor: STATUS_EX keeps going every 2 s while armed, the only way to see the disarm)
+    local allowed = S.link == "up" and (not S.armed or S.noFm)
+    if allowed and not S.reading and S.fc.uid and now >= S.statusAt + (S.armed and 2000 or inp.page == "FLY" and 1000 or 5000) and not msp.busy() then
+      S.statusAt = now
       msp.request(150, nil, function(b, err)
         if b and not err then
           S.fc.status = P.statusEx(b, S.fc.api and S.fc.api.v)
-          if S.fc.status and S.fc.status.armed then S.armed = true end
+          if S.fc.status and (S.fc.status.armed or S.noFm) then S.armed = S.fc.status.armed end
         end
       end)
+      if not S.armed and not S.fc.noEsc and now >= (S.escDue or 0) then         -- hottest ESC every 5 s, if it reports any
+        S.escDue = now + 5000
+        msp.request(134, nil, function(b, err)
+          if err == "error" then S.fc.noEsc = true end
+          S.fc.escTemp = b and not err and P.escTemp(b) or nil
+        end)
+      end
     end
     msp.tick(now, allowed)
   end

@@ -3,7 +3,7 @@
 if not bit32 then   -- PC Lua 5.4 has no bit32; EdgeTX (5.3 build) does
   bit32 = { band = function(a, b) return a & b end, bxor = function(a, b) return a ~ b end }
 end
-local DIR = "src/WIDGETS/TXLauncher/"
+local DIR = "src/WIDGETS/QuadDeck/"
 local P = dofile(DIR .. "parse.lua")
 local fails = 0
 local function ok(c, what) if not c then fails = fails + 1; print("FAIL " .. what) end end
@@ -16,7 +16,7 @@ local fcSeq = 0
 local function fcAnswer(cmd)
   local body = replies[cmd]
   if not body then return end
-  local all = { #body, cmd }
+  local all = #body >= 255 and { 0xFF, cmd, #body % 256, #body // 256 } or { #body, cmd }   -- jumbo, as msp_shared.c
   for _, x in ipairs(body) do all[#all + 1] = x end
   local i, first = 1, true
   repeat
@@ -55,6 +55,16 @@ run()
 ok(sent[1][1] == 0x7A and f[1] == 0xC8 and f[2] == 0xEA, "request header")
 ok(bit32.band(f[3], 0x30) == 0x30 and f[4] == 0 and f[5] == 1 and f[6] == 1, "request status/size/cmd/crc")
 
+-- 1b. a reply of 255+ bytes (BOXNAMES on a big build): jumbo header, size in the next two bytes
+do
+  local big = {}; for k = 1, 300 do big[k] = 65 + k % 26 end
+  replies[116] = big
+  local gb
+  msp.request(116, nil, function(b) gb = b end)
+  run(40)
+  ok(gb and #gb == 300 and gb[1] == big[1] and gb[300] == big[300], "jumbo reply: 300 bytes, first and last right")
+end
+
 -- 2. API version, one-chunk reply
 replies[1] = { 0, 1, 46 }
 msp.request(1, nil, function(b, e) got = { b, e } end)
@@ -76,7 +86,7 @@ run()
 local ranges = got and P.modeRanges(got[1])
 ok(ranges and #ranges == 3, "3 mode ranges from 80 bytes over 2 chunks")
 ok(ranges and ranges[2].aux == 1 and ranges[2].lo == 1300 and ranges[2].hi == 1700, "ANGLE range in µs")
-ok(P.boxName(ranges[3].id) == "TURTLE" and P.boxName(99) == "MODE 99", "box names")
+ok(P.boxName(ranges[3].id) == "FLIP OVER AFTER CRASH" and P.shortName(ranges[3].id) == "TURTLE" and P.boxName(99) == "MODE 99", "box names")
 
 -- 4. MODE_RANGES_EXTRA: slot 3 linked with AND to ARM
 local ex = { 20 }
@@ -99,9 +109,10 @@ s = P.statusEx(statusEx(1, 2 ^ 25, 26, true), 1.46)
 ok(s.armed and s.flags[1] == "ARMSWITCH" and s.rebootNeeded, "armed, ARMSWITCH, reboot")
 ok(P.armFlagName(3, 26, 1.44) == "BADRX" and P.armFlagName(3, 26, 1.46) == "NOT_DISARMED", "bit 3 name per version")
 ok(P.armFlagName(25, 29, 1.47) == "FLIP_SWITCH" and P.armFlagName(28, 29, 1.47) == "ARM_SWITCH", "2025.12 flags")
-s = P.statusEx(statusEx(0, 2 ^ 31, 32), 1.48)
+ok(P.armFlagName(28, 30, 1.49) == "AUTOPILOT_SW" and P.armFlagName(29, 30, 1.49) == "ARM_SWITCH" and P.armFlagName(25, 30, 1.49) == "FLIP_SWITCH", "2026.12 flags")
+s = P.statusEx(statusEx(0, 2 ^ 31, 32), 1.50)
 ok(s.flags[1] == "ARM_SWITCH", "bit 31 (top bit) read; unknown API: last flag is the ARM switch")
-s = P.statusEx(statusEx(0, 2 ^ 29, 32), 1.48)
+s = P.statusEx(statusEx(0, 2 ^ 29, 32), 1.50)
 ok(s.flags[1] == "FLAG 29", "unknown API: other flags not guessed")
 local bc = P.batteryConfig({ 33, 43, 35, 0x14, 0x05, 1, 2, 0x4A, 0x01, 0xAE, 0x01, 0x5E, 0x01 })
 ok(bc.capacity == 1300 and bc.min == 3.30 and bc.warn == 3.50 and bc.realCurrent == false, "battery config, virtual current")
@@ -113,11 +124,13 @@ ok(P.name({ 65, 73, 82, 55, 53, 32 }).name == "AIR75", "name trimmed")
 ok(P.vtx({ 3, 1, 1, 2, 0, 0x6C, 0x16 }).kind == "analog" and P.vtx({ 3, 1, 1, 2, 0, 0x6C, 0x16 }).freq == 5740, "vtx analog")
 ok(P.vtx({ 5 }).kind == "digital" and P.vtx({ 0 }).kind == nil and P.vtx({ 0xFF }).kind == nil, "vtx digital / none")
 
--- 7. timeout: no reply → 3 tries, then err "timeout"; queue moves on
+-- 7. no reply: asked again after the quiet second, then the 5 s watchdog clears it (err "noreply")
 got = nil
+local before7 = #sent
 msp.request(77, nil, function(b, e) got = { b, e } end)
 run(120)
-ok(got and got[2] == "timeout", "timeout after retries")
+ok(got and got[2] == "noreply", "watchdog after retries")
+ok(#sent - before7 == 2, "read asked twice in 5 s (quiet second between)")
 ok(not msp.busy(), "queue empty after timeout")
 
 -- 8. not allowed (armed): nothing is sent; cancel reports to every caller
@@ -140,7 +153,7 @@ run()
 local frames, crc, data = 0, 0, {}
 for i = before + 1, #sent do frames = frames + 1; ok(sent[i][1] == 0x7C, "write frame type"); for k = 4, #sent[i][2] do data[#data + 1] = sent[i][2][k] end end
 for i = 1, #data - 1 do crc = bit32.bxor(crc, data[i]) end
-ok(frames == 3 and data[1] == 20 and data[2] == 200 and data[#data] == crc, "write: 3 frames, size, cmd, CRC")
+ok(frames == 4 and data[1] == 20 and data[2] == 200 and data[#data] == crc, "write: 4 frames of 7, size, cmd, CRC")
 ok(got and got[2] == nil, "write acknowledged")
 
 -- VTX table, blackbox, sensor meters
@@ -168,5 +181,83 @@ local cm = P.meter({ 2, 6, 10, 1, 0x90, 0x01, 0xFF, 0xFF, 6, 80, 2, 0, 0, 0, 0 }
 ok(cm and cm.scale == 400 and cm.offset == -1 and cm.type == 1, "current meter (ADC, id 10)")
 ok(P.meter({ 1, 4, 10, 0, 110, 10 }, "v") == nil, "short sub-frame: read-only")
 
+-- 10. A4: a late reply inside the quiet window is ignored; a write is never re-sent; a new craft cancels
+local held = {}
+local function hold() while #toRadio > 0 do held[#held + 1] = table.remove(toRadio, 1) end end
+replies[90] = { 1 }
+got = nil
+msp.request(90, nil, function(b, e) got = { b, e } end)
+run(1); hold()                                   -- the FC answers, but late
+for _ = 1, 32 do now = now + 50; msp.tick(now, true); hold() end    -- 1.6 s: timed out, quiet window open
+for _, x in ipairs(held) do toRadio[#toRadio + 1] = x end
+held = {}
+run(1)
+ok(got == nil, "late reply in the quiet window ignored")
+run(40)
+ok(got and got[2] == nil and got[1][1] == 1, "asked again after the quiet second, then answered")
+replies[201] = nil
+got = nil
+local w0 = #sent
+msp.request(201, { 1, 2 }, function(b, e) got = { b, e } end, true)
+run(60)
+ok(got and got[2] == "timeout" and #sent - w0 == 1, "write not re-sent on timeout")
+local why
+msp.setUid("A")
+msp.request(1, nil, function(_, e) why = e end)
+msp.setUid("B")
+ok(why == "cancelled" and not msp.busy(), "new craft UID cancels the old questions")
+
+-- current scale is int16: a sensor wired backwards reads negative, not 65 436
+do local m = P.meter({ 1, 6, 10, 1, 0x9C, 0xFF, 0, 0 }, "a"); ok(m and m.scale == -100, "negative current scale: " .. tostring(m and m.scale)) end
+
+-- nothing asked: frames stay in the shared queue for other Lua scripts (ELRS / Betaflight TX Lua)
+toRadio = { { 0x2B, { 0xEA, 0xEE, 1 } } }
+run(3)
+ok(#toRadio == 1, "idle: the shared CRSF queue is left alone")
+-- safety: nothing waits for the next link; a write is checked before every frame; asked for one quad, never another
+do
+  local m = dofile(DIR .. "msp.lua")(push, pop)
+  local t0, e = 100000, nil
+  replies[204] = {}
+  m.request(204, { 1, 2, 3 }, function(b, err) e = err end, true)        -- tapped while the link is down
+  m.tick(t0, false)
+  ok(e == "cancelled" and not m.busy(), "link down: a queued write is dropped, not kept for the next quad")
+  local n0 = #sent
+  m.tick(t0 + 50, true); m.tick(t0 + 100, true)
+  ok(#sent == n0, "link back: nothing old goes out")
+  -- the gate says no: nothing sent, err refused with the reason
+  local why = "ARM switch on"
+  m.writeGate = function() return why end
+  e = nil
+  m.request(204, { 1, 2, 3 }, function(b, err) e = err end, true)
+  m.tick(t0 + 150, true)
+  ok(e == "refused" and m.why == "ARM switch on" and #sent == n0, "gate closed: refused before the first frame")
+  -- a long write: the gate closes after its first frame, the rest (and the last frame) never go
+  why = nil
+  local big = {}; for k = 1, 30 do big[k] = k end
+  e = nil
+  m.request(204, big, function(b, err) e = err end, true)
+  m.tick(t0 + 200, true)
+  local n1 = #sent
+  ok(n1 == n0 + 1, "first frame of the long write sent")
+  why = "Armed"
+  m.tick(t0 + 250, true)
+  ok(e == "refused" and #sent == n1, "armed mid-write: the rest is not sent")
+  -- reads are not gated
+  m.writeGate = function() return "Armed" end
+  replies[1] = { 0, 1, 46 }; local rb
+  m.request(1, nil, function(b) rb = b end)
+  for k = 1, 6 do m.tick(t0 + 300 + k * 50, true) end
+  ok(rb and rb[3] == 46, "reads still go when writes are closed")
+  -- a request made for quad A, sent only while A is the quad
+  m.writeGate = nil
+  m.setUid("A")
+  e = nil
+  m.request(1, nil, function(b, err) e = err end)
+  m.setUid(nil); m.setUid("B")                                           -- reconnect, then B is identified
+  m.tick(t0 + 700, true)
+  ok(e == "cancelled", "asked for quad A, not sent to quad B")
+end
+toRadio = {}
 print(fails == 0 and "all MSP tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

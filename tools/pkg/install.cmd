@@ -1,7 +1,7 @@
 @echo off
 setlocal
 echo.
-echo  TXLauncher installer
+echo  QuadDeck installer
 echo  1. Plug the radio in by USB and pick "USB Storage (SD)" on the radio.
 echo  2. Find the radio's drive letter in File Explorer.
 echo.

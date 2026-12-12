@@ -1,5 +1,5 @@
 --[[
-  TXLauncher · MSP reply parsers (Betaflight). Each takes the reply bytes (1-based) and returns a table,
+  QuadDeck · MSP reply parsers (Betaflight). Each takes the reply bytes (1-based) and returns a table,
   or nil + reason when the reply is too short. Missing data stays nil: the UI hides it, never shows 0.
   Layouts from Betaflight src/main/msp/msp.c; API version picks the arming flag names.
 ]]
@@ -33,6 +33,22 @@ function P.api(b)
   return { protocol = b[1], major = b[2], minor = b[3], v = b[2] + b[3] / 100 }
 end
 
+-- MSP_FC_VARIANT 2, MSP_FC_VERSION 3 (2025+: year since 2000, month, patch, then the version text),
+-- MSP_BOARD_INFO 4 (board name if set, else target name, else the 4-letter id)
+local FW = { BTFL = "Betaflight", INAV = "INAV", EMUF = "EmuFlight" }
+function P.variant(b) local s = str(b, 1, 4); return FW[s] or s end
+function P.fcVersion(b)
+  if #b < 3 then return nil end
+  if #b > 4 and b[4] > 0 then return str(b, 5, 4 + b[4]) end
+  return (b[1] >= 25 and (2000 + b[1]) or b[1]) .. "." .. b[2] .. "." .. b[3]
+end
+function P.board(b)
+  local n = b[9]
+  if not n then return str(b, 1, 4) end
+  local m = b[10 + n]
+  return m and m > 0 and str(b, 11 + n, 10 + n + m) or n > 0 and str(b, 10, 9 + n) or str(b, 1, 4)
+end
+
 -- MSP_NAME 10
 function P.name(b) return { name = str(b, 1, #b) } end
 
@@ -45,19 +61,21 @@ function P.uid(b)
 end
 
 --[[ Arming disable flags: Betaflight's own names (runtime_config.c armingDisableFlagNames), bit order,
-  checked against 4.3 / 4.4 / 4.5 / 2025.12 source (2026-12-09). Bits a table does not know show as
+  checked against 4.3 / 4.4 / 4.5 / 2025.12 / 2026.12 source. Bits a table does not know show as
   "FLAG n" (never guessed); the FC's last flag is always the ARM switch. ]]
 local A44 = { [0] = "NOGYRO", "FAILSAFE", "RXLOSS", "BADRX", "BOXFAILSAFE", "RUNAWAY", "CRASH", "THROTTLE",
   "ANGLE", "BOOTGRACE", "NOPREARM", "LOAD", "CALIB", "CLI", "CMS", "BST", "MSP", "PARALYZE", "GPS",
   "RESCUE_SW", "RPMFILTER", "REBOOT_REQD", "DSHOT_BBANG", "NO_ACC_CAL", "MOTOR_PROTO", "ARMSWITCH" }
-local A46, A47 = {}, {}
+local A46, A47, A49 = {}, {}, {}
 for k, v in pairs(A44) do A46[k] = v; A47[k] = v end
 A46[3], A46[20] = "NOT_DISARMED", "DSHOT_TELEM"                       -- BF 4.5 (API 1.46)
 A47[3], A47[20] = "NOT_DISARMED", "DSHOT_TELEM"                       -- BF 2025.12 (API 1.47)
 A47[25], A47[26], A47[27], A47[28] = "FLIP_SWITCH", "ALT_HOLD_SW", "POS_HOLD_SW", "ARM_SWITCH"
+for k, v in pairs(A47) do A49[k] = v end
+A49[28], A49[29] = "AUTOPILOT_SW", "ARM_SWITCH"                     -- BF 2026.12 (API 1.49)
 
 function P.armFlagName(bit, count, api)
-  local t = (not api or api < 1.46) and A44 or api < 1.47 and A46 or api < 1.48 and A47 or nil
+  local t = (not api or api < 1.46) and A44 or api < 1.47 and A46 or api < 1.48 and A47 or api < 1.50 and A49 or nil
   if t and t[bit] then return t[bit] end
   if count > 0 and bit == count - 1 then return "ARM_SWITCH" end
   return "FLAG " .. bit
@@ -77,9 +95,22 @@ function P.statusEx(b, api)
   for _, n in ipairs(bits(f, 32)) do s.flags[#s.flags + 1] = P.armFlagName(n, count, api) end
   s.rebootNeeded = b[i + 5] and b[i + 5] % 2 == 1 or false
   -- rate profile count follows the core temperature on newer firmware; older ones had 6
+  local ct = (api or 0) >= 1.46 and u16(b, i + 6)
+  s.coreTemp = ct and ct > 0 and ct < 150 and ct or nil  -- FC processor °C (0 = no sensor)
   local rc = b[i + 8]
   s.rateCount = rc and rc >= 1 and rc <= 8 and rc or ((api or 0) >= 1.44 and 4 or 6)
   return s
+end
+
+-- MSP_ESC_SENSOR_DATA 134: count, then per motor temp °C (u8) + rpm (u16). 0 °C = not reported
+-- (needs ESC telemetry or extended DShot telemetry). Returns the hottest, or nil.
+function P.escTemp(b)
+  local n, hot = b and b[1] or 0, nil
+  for k = 0, n - 1 do
+    local t = b[2 + k * 3]
+    if t and t > 0 and t < 200 and (not hot or t > hot) then hot = t end
+  end
+  return hot
 end
 
 --[[ Mode permanent IDs (stable across Betaflight versions, src/main/msp/msp_box.c).
@@ -88,12 +119,15 @@ local BOX = { [0] = "ARM", "ANGLE", "HORIZON", "ALTHOLD", "ANTI GRAVITY", "MAG",
   "CAMSTAB", [11] = "POSHOLD", [12] = "PASSTHRU", [13] = "BEEPER", [15] = "LEDLOW", [17] = "CALIB",
   [19] = "OSD OFF", [20] = "TELEMETRY", [23] = "SERVO1", [24] = "SERVO2", [25] = "SERVO3",
   [26] = "BLACKBOX", [27] = "FAILSAFE", [28] = "AIRMODE", [29] = "3D", [30] = "FPV ANGLE MIX",
-  [31] = "BLACKBOX ERASE", [32] = "CAMERA 1", [33] = "CAMERA 2", [34] = "CAMERA 3", [35] = "TURTLE",
+  [31] = "BLACKBOX ERASE", [32] = "CAMERA 1", [33] = "CAMERA 2", [34] = "CAMERA 3", [35] = "FLIP OVER AFTER CRASH",
   [36] = "PREARM", [37] = "GPS BEEP", [39] = "VTX PIT MODE", [40] = "USER1", [41] = "USER2",
   [42] = "USER3", [43] = "USER4", [44] = "PID AUDIO", [45] = "PARALYZE", [46] = "GPS RESCUE",
-  [47] = "ACRO TRAINER", [48] = "VTX CTRL OFF", [49] = "LAUNCH", [50] = "MSP OVERRIDE",
+  [47] = "ACRO TRAINER", [48] = "VTX CTRL OFF", [49] = "LAUNCH CONTROL", [50] = "MSP OVERRIDE",
   [51] = "STICK CMD OFF", [52] = "BEEPER MUTE", [53] = "READY", [54] = "LAP TIMER RESET", [55] = "CHIRP" }
 function P.boxName(id) return BOX[id] or ("MODE " .. id) end
+-- the short names pilots say, for the small FLY chips
+local SHORT = { ["FLIP OVER AFTER CRASH"] = "TURTLE", ["LAUNCH CONTROL"] = "LAUNCH" }
+function P.shortName(id) local n = P.boxName(id); return SHORT[n] or n end
 
 -- MSP_BOXIDS 119: permanent ID per box, in box-bit order (bit n of STATUS_EX = ids[n+1])
 function P.boxIds(b)
@@ -169,7 +203,8 @@ end
 
 -- MSP_MIXER_CONFIG 42: frame type and motor direction ("props out" = yaw_motors_reversed). Read-only.
 local MIXERS = { [1] = { "Tri", 3 }, [3] = { "Quad X", 4 }, [2] = { "Quad +", 4 }, [10] = { "Hex X", 6 },
-  [7] = { "Hex +", 6 }, [12] = { "Octo X8", 8 }, [11] = { "Octo flat +", 8 }, [26] = { "Octo flat X", 8 } }
+  [7] = { "Hex +", 6 }, [11] = { "Octo X8", 8 }, [12] = { "Octo flat +", 8 }, [13] = { "Octo flat X", 8 },
+  [26] = { "Quad X 1234", 4 } }                    -- mixerMode_e (flight/mixer.h)
 function P.mixer(b)
   if #b < 2 then return nil, "short" end
   local m = MIXERS[b[1]]
@@ -196,7 +231,8 @@ function P.meter(b, kind)
     if b[i + 1] == 10 then
       if kind == "v" then return { id = 10, scale = b[i + 3], divval = b[i + 4], divmul = b[i + 5] } end
       local off = u16(b, i + 5); if off >= 32768 then off = off - 65536 end
-      return { id = 10, type = b[i + 2], scale = u16(b, i + 3), offset = off }
+      local sc = u16(b, i + 3); if sc >= 32768 then sc = sc - 65536 end   -- int16 in Betaflight (a sensor wired backwards is negative)
+      return { id = 10, type = b[i + 2], scale = sc, offset = off }
     end
     i = i + 1 + len
   end

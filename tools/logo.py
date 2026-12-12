@@ -1,4 +1,4 @@
-"""TXLauncher logo and EdgeTX model image (192x114). Run: python tools_logo.py"""
+"""QuadDeck logo and EdgeTX model image (192x114). Run: python tools_logo.py"""
 from PIL import Image, ImageDraw, ImageFont
 S = 4                                              # draw at 4x, then downscale (smooth edges)
 BG, SURF, RULE, ACC, INK, TXT, MUT = (28, 28, 28), (46, 46, 46), (66, 66, 66), (243, 191, 45), (28, 28, 28), (235, 235, 235), (168, 168, 168)
@@ -20,8 +20,8 @@ def model_image():
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([0, 0, W - 1, H - 1], radius=10 * S, fill=BG, outline=RULE, width=S)
     mark(d, 14 * S, 22 * S, 44 * S)
-    d.text((68 * S, 26 * S), 'TX', font=ImageFont.truetype(F, 22 * S), fill=TXT)
-    d.text((68 * S, 50 * S), 'Launcher', font=ImageFont.truetype(F, 22 * S), fill=ACC)
+    d.text((68 * S, 26 * S), 'Quad', font=ImageFont.truetype(F, 22 * S), fill=TXT)
+    d.text((68 * S, 50 * S), 'Deck', font=ImageFont.truetype(F, 22 * S), fill=ACC)
     d.text((14 * S, 86 * S), 'one model for every quad', font=ImageFont.truetype('C:/Windows/Fonts/segoeui.ttf', 10.5 * S), fill=MUT)
     return im.resize((192, 114), Image.LANCZOS)
 
@@ -30,6 +30,7 @@ def logo(size):
     mark(ImageDraw.Draw(im), 0, 0, size * S - 1)
     return im.resize((size, size), Image.LANCZOS)
 
-model_image().save('src/IMAGES/txlauncher.png')
+model_image().save('src/IMAGES/quaddeck.png')
 logo(256).save('docs/logo.png')
+logo(80).save('src/WIDGETS/QuadDeck/img/logo_80.png')   # the widget's hold-to-open cover
 print('ok')

@@ -1,5 +1,5 @@
 -- Self-tests for elrs.lua:  lua tests/test_elrs.lua
-local newElrs = dofile("src/WIDGETS/TXLauncher/elrs.lua")
+local newElrs = dofile("src/WIDGETS/QuadDeck/elrs.lua")
 local fails = 0
 local function ok(c, what) if not c then fails = fails + 1; print("FAIL " .. what) end end
 
@@ -15,7 +15,11 @@ local FIELDS = {
 }
 local pushed = {}
 local sent, E = {}, nil
-local function push(cmd, b) sent[#sent + 1] = { cmd, b } end
+local refuse, dup = 0, false                         -- refuse: the next N writes find the queue full
+local function push(cmd, b)
+  if cmd == 0x2D and refuse > 0 then refuse = refuse - 1; return false end
+  sent[#sent + 1] = { cmd, b }
+end
 local function answer()
   local m = table.remove(sent, 1)
   if not m then return false end
@@ -26,7 +30,9 @@ local function answer()
     local f = FIELDS[b[3]]
     local half = math.floor(#f / 2)
     if b[3] == 2 and b[4] == 0 then E.handle(0x2B, cat({ 0xEA, 0xEE, 2, 1 }, { table.unpack(f, 1, half) }))
-    elseif b[3] == 2 then E.handle(0x2B, cat({ 0xEA, 0xEE, 2, 0 }, { table.unpack(f, half + 1) }))
+    elseif b[3] == 2 then
+      if dup then E.handle(0x2B, cat({ 0xEA, 0xEE, 2, 1 }, { table.unpack(f, 1, half) })) end   -- a late resend
+      E.handle(0x2B, cat({ 0xEA, 0xEE, 2, 0 }, { table.unpack(f, half + 1) }))
     else E.handle(0x2B, cat({ 0xEA, 0xEE, b[3], 0 }, f)) end
   elseif cmd == 0x2D and b[3] == 4 then              -- command: a linked module asks to confirm first
     pushed[#pushed + 1] = b[4]
@@ -71,6 +77,18 @@ local E2 = newElrs(function(c, b) sent[#sent + 1] = c end)
 now = 0
 for _ = 1, 40 do now = now + 100; E2.tick(now) end
 ok(E2.state == "failed" and #sent == 3, "no module: 3 pings, then failed (" .. #sent .. ")")
+
+-- a repeated chunk is dropped, not joined twice; a write the radio could not queue is sent again
+do
+  dup, sent = true, {}
+  E = newElrs(push)
+  for _ = 1, 40 do now = now + 100; E.tick(now); answer() end
+  ok(E.f.rate and E.f.rate.options[5] == "500Hz" and #E.f.rate.options == 5, "repeated chunk dropped: options right")
+  dup, refuse = false, 1
+  ok(E.set("rate", 1, now), "write 100Hz Full (queue full at first)")
+  for _ = 1, 20 do now = now + 100; E.tick(now); answer() end
+  ok(E.result == "ok" and E.f.rate.value == 1, "write sent again and read back: " .. tostring(E.result))
+end
 
 print(fails == 0 and "all elrs tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

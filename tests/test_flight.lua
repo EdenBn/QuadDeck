@@ -1,5 +1,5 @@
 -- Self-tests for flight.lua:  lua tests/test_flight.lua
-local new, F = dofile("src/WIDGETS/TXLauncher/flight.lua")
+local new, F = dofile("src/WIDGETS/QuadDeck/flight.lua")
 local fails = 0
 local function ok(c, what) if not c then fails = fails + 1; print("FAIL " .. what) end end
 
@@ -48,7 +48,7 @@ run(1000, with({ link = false, armed = true }))
 ok(not R.open, "failsafe while armed: nothing opens")
 R = new(); t = 0
 run(2000, with({ armed = false, v = 16.4, mah = 0, thr = -1024 }))
-run(5000, with({ armed = true, v = 15.0, mah = 50, thr = -400 }))
+run(15000, with({ armed = true, v = 15.0, mah = 50, thr = -400 }))
 run(2000, with({ armed = false, v = 15.4, mah = 50, thr = -1024 }))
 run(500, with({ link = false, armed = false }))
 ok(R.open, "battery unplugged after landing: summary opens")
@@ -89,5 +89,28 @@ run(2000, with({ armed = false, v = 15.2, mah = 1000, thr = -1024 }))
 S = R.summary(1500, true)
 ok(S.health[1] and S.health[1][2]:find("Failsafe at 0:3") and S.health[1][2]:find("LQ was 40"), "failsafe line: " .. tostring(S.health[1] and S.health[1][2]))
 
+-- a 5 s bench arm is not a flight: no summary
+do
+  local B, bt = new(), 0
+  local function brun(ms, s) for _ = 1, ms / 100 do bt = bt + 100; B.step(bt, s) end end
+  brun(5000, with({ armed = false, v = 16.6, mah = 0, thr = -1024 }))
+  brun(5000, with({ armed = true, v = 16.5, mah = 2, thr = -1024 }))
+  brun(40000, with({ armed = false, v = 16.6, mah = 2, thr = -1024 }))
+  ok(not B.open, "5 s bench arm: no summary")
+end
+
+-- failsafe, then the pack swapped before the link came back: the flown pack keeps its summary first
+do
+  local R2 = new(); local t2 = 0
+  local function run2(ms, s) for _ = 1, ms / 100 do t2 = t2 + 100; R2.step(t2, s) end end
+  run2(5000, with({ armed = false, v = 16.6, mah = 0 }))
+  run2(30000, with({ armed = true, v = 14.8, mah = 500, a = 15, thr = -400 }))
+  local flown = R2.pack
+  run2(2000, with({ link = false, armed = true }))                    -- failsafe
+  run2(3000, with({ armed = false, v = 16.7, mah = 0 }))              -- link back, a fresh pack
+  ok(R2.open and R2.pack == flown and #flown.fs == 1, "swap after failsafe: summary of the flown pack")
+  R2.close()
+  ok(R2.pack ~= flown and not R2.open, "closed: the new pack starts")
+end
 print(fails == 0 and "all flight tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

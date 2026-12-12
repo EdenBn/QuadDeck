@@ -1,5 +1,5 @@
 ---
-name: TXLauncher
+name: QuadDeck
 description: Dark Betaflight-style dashboard on a 480x320 radio touch screen, read outdoors at arm's length, mostly between flights.
 colors:
   # neutrals
@@ -30,7 +30,7 @@ rounded: { card: 8, control: 6, chip: 4 }
 targets: min 40x40 px with 4+ px between; tab bar 40 px high
 ---
 
-# TXLauncher design
+# QuadDeck design
 
 ## Where it is used
 A 3.5" screen held at chest height, often in sun, by a pilot with goggles on their forehead.
@@ -51,8 +51,11 @@ So every screen is built for a 2-second glance on the ground.
 - Depth = surface change plus 1 px hairline.
 
 ## Components
-- Header 32 px: craft drawing (40x30, 3/4 view), craft name, analog/digital, page, then clock and radio battery (TX, % inside a battery icon, volts beside; grey normal, orange ▲ at the EdgeTX warning, red below). Cells sit in the battery column ("Battery · 6S"), not the header. Header stays dark with white text: yellow is kept for "selected / do this next".
-- Tab bar 40 px at the bottom, 5 tabs: FLY · TUNE · LINK · SWITCHES · CRAFT. Also PAGE keys / scroll wheel.
+- No header (0.9.0): every page has the full height. Sub-pages start with a back button ("< Tune", 84 x 36) and the page title beside it.
+- Tab bar 40 px at the bottom, 5 tabs: first tab = the craft's name (FLY when none) · TUNE · LINK · SWITCH · CRAFT, then the radio battery (volts in a battery outline; amber / red only when low). A heat chip or "PIT ON" takes the battery's place when it matters. Also PAGE keys / scroll wheel.
+- Touch targets: 36 px minimum for header buttons, 40 px for rows and list items, 44 px on confirm sheets.
+- Names a pilot knows from Betaflight Configurator are copied from the reference (rates columns, PID slider names and order, mode names), never retyped.
+- Confirm sheets list what changes, old > new, before any write.
 - Card: surface, radius 8, padding 8, label 13 muted on top, value under it.
 - Stepper: [−] value [+], 40 px buttons; the value turns accent when changed from the FC's value.
 - Write flow: changed values → Save → confirm sheet listing "old → new" → progress "Writing · Saving · Checking" → "✓ Saved and verified" in place.

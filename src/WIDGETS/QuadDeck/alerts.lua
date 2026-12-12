@@ -1,5 +1,5 @@
 --[[
-  TXLauncher · in-flight warnings (the screen never changes by itself). The widget plays no voice:
+  QuadDeck · in-flight warnings (the screen never changes by itself). The widget plays no voice:
   EdgeTX speaks its own telemetry / link alarms; main.lua turns battery LOW / LAND into a buzz only.
   Pure logic, tested on the PC. Call every refresh while armed or just after a link drop:
     local say = alerts.step(nowMs, { armed, link, perCell, warnV, minV, lq, margin })

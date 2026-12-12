@@ -1,6 +1,6 @@
-# TXLauncher · © 2026 Eden Banim · edan107@gmail.com
-# New-TXModel: copy an EdgeTX model to a new model named "TXLauncher" whose first screen is the TXLauncher widget
-# (full screen, no top bar / trims / sliders) and the TXLauncher model image. The source model is only read. Every other screen moves one place
+# QuadDeck · © 2026 Eden Banim
+# New-TXModel: copy an EdgeTX model to a new model named "QuadDeck" whose first screen is the QuadDeck widget
+# (full screen, no top bar / trims / sliders) and the QuadDeck model image. The source model is only read. Every other screen moves one place
 # along (EdgeTX keeps up to 10). Lines are kept byte for byte (EdgeTX mixes CRLF and LF); written as UTF-8 without BOM.
 # EdgeTX 2.12 added the "App mode" layout: one zone, and a long touch opens the widget full screen without a menu
 function AppMode([string]$Text) {
@@ -10,15 +10,19 @@ function AppMode([string]$Text) {
 function New-TXModel([string]$Sd, [string]$SourceFile) {
   $models = Join-Path $Sd "MODELS"
   foreach ($m in Get-ChildItem $models -Filter "model*.yml") {
-    if ((Get-Content $m.FullName -TotalCount 4) -match '^\s+name: "TXLauncher"') {
+    if ((Get-Content $m.FullName -TotalCount 4) -match '^\s+name: "QuadDeck"') {
       $t = [IO.File]::ReadAllText($m.FullName)                     # existing model: only make sure it has the image
-      $t2 = ([regex]::new('^(\s+bitmap: )".*?"', 'Multiline')).Replace($t, '$1"txlauncher.png"', 1)
+      $t2 = ([regex]::new('^(\s+bitmap: )".*?"', 'Multiline')).Replace($t, '$1"quaddeck.png"', 1)
       if (AppMode $t2) {                                            # 2.12+: our screen becomes App mode (hold = full screen)
-        $t2 = ([regex]::new('LayoutId: Layout1x1(?
-\s+layoutData: ?
-\s+zones: ?
-\s+0:?
-\s+widgetName: TXLauncher)')).Replace($t2, 'LayoutId: Layout1x1AM$1')
+        $t2 = ([regex]::new('LayoutId: Layout1x1(
+?
+\s+layoutData: 
+?
+\s+zones: 
+?
+\s+0:
+?
+\s+widgetName: QuadDeck)')).Replace($t2, 'LayoutId: Layout1x1AM$1')
       }
       if ($t2 -ne $t) { [IO.File]::WriteAllText($m.FullName, $t2, (New-Object Text.UTF8Encoding($false))) }
       return "exists:" + $m.Name
@@ -33,15 +37,15 @@ function New-TXModel([string]$Sd, [string]$SourceFile) {
   $n = $lines.FindIndex($h, { param($l) $l -match '^\s+name: ' })
   if ($h -lt 0 -or $n -lt 0 -or $n -gt $h + 4) { throw "no model name in $SourceFile" }
   $eol = if ($lines[$n].EndsWith("`r")) { "`r" } else { "" }
-  $lines[$n] = '   name: "TXLauncher"' + $eol
+  $lines[$n] = '   name: "QuadDeck"' + $eol
   $b = $lines.FindIndex($h, { param($l) $l -match '^\s+bitmap: ' })
-  if ($b -gt $h -and $b -le $h + 4) { $e2 = if ($lines[$b].EndsWith("`r")) { "`r" } else { "" }; $lines[$b] = '   bitmap: "txlauncher.png"' + $e2 }
+  if ($b -gt $h -and $b -le $h + 4) { $e2 = if ($lines[$b].EndsWith("`r")) { "`r" } else { "" }; $lines[$b] = '   bitmap: "quaddeck.png"' + $e2 }
 
   # screens: renumber, drop past 10, insert ours as screen 0
   $s = $lines.FindIndex({ param($l) $l -match '^screenData:' })
   $screen = @(
     '   0:', ('      LayoutId: ' + $(if (AppMode $raw) { 'Layout1x1AM' } else { 'Layout1x1' })), '      layoutData: ', '         zones: ', '            0:',
-    '               widgetName: TXLauncher', '               widgetData: ', '                  options: ')
+    '               widgetName: QuadDeck', '               widgetData: ', '                  options: ')
   foreach ($k in 0..4) {                 # Demo off, Summary on, TimerTip off, SagComp off, ArmedPic off
     $screen += @("                     ${k}:", '                        type: Bool', '                        value: ',
       ('                           boolValue: ' + ($(if ($k -eq 1) { 1 } else { 0 }))))
