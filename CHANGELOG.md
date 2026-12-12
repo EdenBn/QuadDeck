@@ -5,6 +5,7 @@
 - **Touch on the radio**: a tap acts once, on what is under the finger (the tab row included); slides scroll.
 - **The wheel instead of touch**: it rings every button on the page but never the tabs (PAGE changes the page).
 - **Find: which way first.** Turn on the spot with the radio at your chest: "Strongest this way: walk" when you face the quad. Walking but no closer: "Not closer: change direction".
+- **Sim switches, asked once.** When a sim starts, QuadDeck asks you to flip your ARM switch, then a Reset switch (or Skip). TXled shows armed by it, and a reset brings back the green "go" flash. Change them in SWITCHES › Sim.
 - **Hold to open**: before full screen, the logo and one "Hold to open" button instead of a page of instructions.
 - **Lock tabs while armed** (CRAFT > Settings, off by default): a tap on a tab does nothing in flight; PAGE still works.
   ENTER on a value (TXled's Bright, 6POS, Feedback, In sim; TUNE cells) edits it with the wheel; ENTER ends.

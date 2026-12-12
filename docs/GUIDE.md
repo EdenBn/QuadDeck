@@ -270,6 +270,8 @@ CRAFT → **TXled** (the lights controller) → the **On / Off** switch at the t
 
 **USB cable, no sim model needed.** LINK → **Simulator** → **USB cable** turns the internal RF module and the gimbal LEDs off (the LED special functions are paused), then plug in and pick **USB Joystick**. FLY shows **USB simulator**, the switches and **Stop**, which turns the module and LEDs back on exactly as they were. The old values are saved on the SD card first, so Stop works even after a power cycle. One note: turning the module off makes EdgeTX clear the module's own options (Lua can't read them to save them): *Arm using switch* and its switch, failsafe mode and antenna. If you set any of them in Model → Internal RF, check them after a USB session; the screen says so before you start. A model of your own with the module off works too: FLY then shows **USB simulator** without Stop.
 
+**Your sim switches.** The sim never tells the radio it armed. The first time a sim starts, QuadDeck asks you to flip the switch you arm with in the sim, then the one you use to reset or respawn (Skip if you have none). TXled then shows armed when that switch is on, and a reset brings back the green "go" flash. Change or clear them in SWITCHES → Sim.
+
 <p><img src="sim/switches-radio.png" alt="SWITCHES with no quad: each switch, its AUX channel and position" width="380"><br>
 <em>SWITCHES with no quad: each switch, its AUX channel and position</em></p>
 

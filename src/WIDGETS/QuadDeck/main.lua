@@ -1153,6 +1153,20 @@ local function swLabel(sw)
 end
 
 -- a short picker: every choice in view as a button, the current one selected; tap = choose and close
+-- the sim's switches, asked once when a sim starts (SWITCHES > Sim changes them later)
+local function simAskOverlay(wgt, W, H)
+  local a = wgt.simAsk
+  if not a then return end
+  cover(W, H, 0)
+  text(16, 24, W - 32, a == "arm" and "Sim: your ARM switch" or "Sim: a Reset switch?", F_T, C.text)
+  text(16, 70, W - 32, a == "arm" and "Flip the switch you arm with in the sim." or "Flip the switch that resets or respawns.", F_B, C.text)
+  text(16, 96, W - 32, a == "arm" and "TXled then shows armed when it is on." or "TXled flashes green again on a reset.", F_S, C.muted)
+  text(16, 140, W - 32, "Waiting for a switch to move...", F_B, C.accent)
+  button(W - 140, H - 60, 124, 44, "Skip", function()
+    wgt.set[a == "arm" and "simArm" or "simReset"] = "-"; store.save("settings", wgt.set)
+    wgt.ltPick = nil; wgt.simAsk = a == "arm" and not wgt.set.simReset and "reset" or nil; wgt.dirty = true
+  end, C.surface, C.text)
+end
 local function pickOverlay(wgt, W, H)
   local pk = wgt.pick
   if not pk then return end
@@ -1461,6 +1475,7 @@ local function build(wgt)
   if wgt.page == "LINK" then tab("link").overlay(wgt, W, H); tab("link").vtx(wgt, W, H) end
   if wgt.page == "CRAFT" then tab("craft").cal(wgt, W, H); tab("craft").wizard(wgt, W, H) end
   pickOverlay(wgt, W, H)
+  simAskOverlay(wgt, W, H)
   if lvgl.isFullScreen and not lvgl.isFullScreen() then           -- touch is off until the user opens full screen
     local y = wgt.st.armed and H - 46 or 0                          -- armed: keep the flight data, cover only the tabs
     cover(W, H, y)
@@ -1637,8 +1652,9 @@ local function lightsTick(wgt)
       end
       for _, n in ipairs(pickN and { pickN } or {}) do
         local v = pickV
-        if p.arm then                                  -- Sim > ARM switch: kept in the settings
-          wgt.ltPick, wgt.set.simArm, wgt.dirty = nil, n .. v, true
+        if p.arm then                                  -- Sim ARM / Reset switch: kept in the settings
+          wgt.ltPick, wgt.set[p.key or "simArm"], wgt.dirty = nil, n .. v, true
+          if p.ask then wgt.simAsk = p.key == "simArm" and not wgt.set.simReset and "reset" or nil end
           store.save("settings", wgt.set)
           break
         end
@@ -1673,8 +1689,12 @@ local function lightsTick(wgt)
   local pc = cells and i.v and i.v > 0 and i.v / cells
   local pre = wgt.lightsPreForTest ~= false and not st.armed and st.link == "up" and rangeOf(st, "PREARM")
   -- a sim never tells the radio it armed: the ARM switch set on SWITCHES > Sim (none set = never armed in a sim)
-  local sim, sa = simKind(wgt) ~= nil, wgt.set and wgt.set.simArm
-  local simArmed = sim and sa and swPos(string.sub(sa, 1, -2)) == tonumber(string.sub(sa, -1))
+  local sim, sa, sr = simKind(wgt) ~= nil, wgt.set and wgt.set.simArm, wgt.set and wgt.set.simReset
+  local function on(v) return v and v ~= "-" and swPos(string.sub(v, 1, -2)) == tonumber(string.sub(v, -1)) end
+  local simArmed = sim and on(sa)
+  local rs = sim and on(sr)
+  if rs and not wgt.simRs and simArmed then Lt.armedAt = wgt.now * 10 end   -- reset in the sim: the green "go" again
+  wgt.simRs = rs
   Lt.step(wgt.now * 10, { armed = st.armed or simArmed or false, prearm = pre and rangeOn(pre) or false, failsafe = st.failsafe, link = i.link, thr = i.thr, ail = i.ail, ele = i.ele,
     rud = i.rud, pack = pc and max(0, min(1, (pc - 3.3) / 0.9)), lq = i.link and i.lq, sats = i.link and i.sats,
     switches = sw, sim = sim,
@@ -1716,6 +1736,17 @@ local function tick(wgt, fromRefresh)
   end
   if wgt.page == "TUNE" and wgt.tune then tab("tune").read(wgt) end
   if wgt.demo then wgt.demo.state(wgt) end
+  -- a sim just started: ask once for its ARM switch (TXled shows armed by it), then a Reset switch; Skip = never again
+  local sk = simKind(wgt)
+  if sk and not wgt.simWas and not wgt.st.armed and wgt.set then
+    wgt.simAsk = not wgt.set.simArm and "arm" or not wgt.set.simReset and "reset" or nil
+    wgt.dirty = wgt.dirty or wgt.simAsk ~= nil
+  end
+  if not sk and wgt.simAsk then wgt.simAsk, wgt.ltPick, wgt.dirty = nil, nil, true end
+  wgt.simWas = sk
+  if wgt.simAsk and not wgt.ltPick then
+    wgt.ltPick = { at = wgt.now, arm = true, ask = true, key = wgt.simAsk == "arm" and "simArm" or "simReset" }
+  end
   if not fromRefresh then lightsTick(wgt) end       -- on screen: after the build check (never in a build frame)
   if i0.link and i0.rssi and i0.rssi > -130 then wgt.lastRssi = i0.rssi end
   -- GPS: keep the last fix (age shown when the link is lost) and the distance from where it armed

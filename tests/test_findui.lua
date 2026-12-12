@@ -377,10 +377,30 @@ do
   run(2)
   ok(wgt.set.simArm == "SF2" and not wgt.ltPick, "SF flipped: Sim ARM is SF2: " .. tostring(wgt.set.simArm))
   run(3)
-  ok(press("X"), "Sim: clear the ARM switch")
+  ok(press("X ARM"), "Sim: clear the ARM switch")
   ok(wgt.set.simArm == nil, "cleared")
   getValue = gv
   wgt.goPage("FLY"); run(3)
+end
+-- a sim starts: asked once for the ARM switch, then a Reset switch; Skip remembers "none"
+do
+  wgt.set.simArm, wgt.set.simReset = nil, nil
+  local gv = getValue
+  local demo = wgt.demo; wgt.demo = nil              -- (the demo never runs a USB sim)
+  local gm = model.getModule
+  local function simOn(v) model.getModule = v and function() return { Type = 0 } end or gm; H.now = H.now + 300; run(3) end
+  simOn(true)
+  ok(wgt.simAsk == "arm", "asking for the ARM switch: " .. tostring(wgt.simAsk))
+  getValue = function(n) if n == "SB" then return 1024 end return gv(n) end
+  run(3)
+  ok(wgt.set.simArm == "SB2" and wgt.simAsk == "reset", "SB flipped: ARM set, now Reset: " .. tostring(wgt.set.simArm) .. " " .. tostring(wgt.simAsk))
+  run(2)
+  ok(press("Skip"), "Skip the Reset switch")
+  run(2)
+  ok(wgt.set.simReset == "-" and not wgt.simAsk and not wgt.ltPick, "Reset skipped, not asked again")
+  simOn(false); simOn(true)
+  ok(not wgt.simAsk, "next sim start: nothing to ask")
+  simOn(false); getValue = gv; wgt.demo = demo; run(3)
 end
 print(fails == 0 and "all find-ui tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

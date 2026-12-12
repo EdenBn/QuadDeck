@@ -10,7 +10,7 @@ local function simView(wgt, W, H, y0)
   local lw = 200
   box(4, y0, lw, H - 46 - y0 - 4, C.surface, 8)
   for ch = 1, 8 do
-    local y = y0 + 6 + (ch - 1) * 24
+    local y = y0 + 6 + (ch - 1) * 20
     text(10, y, 70, names[ch], F_S, C.muted)
     box(80, y + 6, 70, 6, C.bg, 3)
     local t = box(80, y + 3, 3, 12, C.text)
@@ -18,16 +18,22 @@ local function simView(wgt, W, H, y0)
     text(152, y, 46, function() return tostring(chUs(ch)) end, F_S, C.text, RIGHT)
   end
   -- the sim never tells the radio it armed: the switch set here (as in the sim) is what TXled shows as armed
-  local sa, by = wgt.set and wgt.set.simArm, y0 + 6 + 8 * 24
-  if wgt.ltPick and wgt.ltPick.arm then
-    text(10, by + 4, lw - 12, "Flip your ARM switch on...", F_S, C.accent)
-  else
-    button(8, by, sa and lw - 48 or lw - 8, 28, sa and ("Sim ARM: " .. swLabel(sa)) or "Set sim ARM switch", function()
-      wgt.ltPick = { at = getTime(), arm = true }; wgt.dirty = true
-    end, C.rule, C.text, F_S)
-    if sa then
-      button(lw - 36, by, 32, 28, "X", function() wgt.set.simArm = nil; U.store.save("settings", wgt.set); wgt.dirty = true end, C.rule, C.text, F_S)
+  local by = y0 + 6 + 8 * 20
+  for _, it in ipairs({ { "simArm", "ARM" }, { "simReset", "Reset" } }) do
+    local v = wgt.set and wgt.set[it[1]]
+    if v == "-" then v = nil end
+    if wgt.ltPick and wgt.ltPick.arm and (wgt.ltPick.key or "simArm") == it[1] then
+      text(10, by + 4, lw - 12, "Flip your " .. it[2] .. " switch...", F_S, C.accent)
+    else
+      button(8, by, v and lw - 48 or lw - 8, 28, v and ("Sim " .. it[2] .. ": " .. swLabel(v)) or ("Set sim " .. it[2] .. " switch"), function()
+        wgt.ltPick = { at = getTime(), arm = true, key = it[1] }; wgt.dirty = true
+      end, C.rule, C.text, F_S)
+      if v then
+        button(lw - 36, by, 32, 28, "X", function() wgt.set[it[1]] = nil; U.store.save("settings", wgt.set); wgt.dirty = true end, C.rule, C.text, F_S)
+        U.K.hits[#U.K.hits][7] = "X " .. it[2]
+      end
     end
+    by = by + 32
   end
   local x, rw = lw + 10, W - lw - 14
   box(x, y0, rw, H - 46 - y0 - 4, C.surface, 8)
