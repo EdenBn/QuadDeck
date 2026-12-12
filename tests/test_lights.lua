@@ -241,6 +241,33 @@ ok(rate(base(), with(DIS, { failsafe = true })) <= 6, "failsafe double blink: 2 
 ok(rate(base({ overlays = { arm = true } }), with(DIS, { prearm = true })) <= 9, "prearm breathe")
 ok(rate(base({ buttons = "auto" }), DIS, function(L2) L2.loading() end) <= 9, "loading spinner")
 ok(rate(base({ overlays = ALL }), with(STICK, { armed = true, pack = 0.5, lq = 80, sats = 9 }), hot) <= 6, "all overlays armed")
+-- Police and the theme shows over a whole cycle: no LED (rings and the six) flashes more than 3 times in any 1 s
+local function maxFlash(setup, label)
+  local o2 = fake(); local L2 = newLights(o2)
+  L2.config(base({ disarmed = { effect = "police", bright = 1 }, buttons = "all" }))
+  setup(L2)
+  local seq = {}
+  for t = 0, 20000, 50 do
+    L2.step(t, with(DIS, { btn = { true, true, true, true, true, true } }))
+    for i = 0, 40 do local c = o2.led[i]; seq[i] = seq[i] or {}; seq[i][#seq[i] + 1] = type(c) == "table" and c[1] + c[2] + c[3] or 0 end
+  end
+  local worst, used = 0, 0
+  for i = 0, 40 do
+    local peak, ons, on = 0, {}, nil
+    for _, v in ipairs(seq[i]) do peak = math.max(peak, v) end
+    if peak >= 30 then
+      used = used + 1
+      for n, v in ipairs(seq[i]) do local now = v >= peak / 2; if now and on == false then ons[#ons + 1] = n * 50 end; on = now end
+      for a = 1, #ons do local c = 0; for b2 = a, #ons do if ons[b2] - ons[a] < 1000 then c = c + 1 end end; worst = math.max(worst, c) end
+    end
+  end
+  ok(used >= 12 and worst <= 3, label .. ", 20 s: every LED at most 3 flashes in any second (worst " .. worst .. ", " .. used .. " LEDs lit)")
+end
+maxFlash(function() end, "police")
+for _, th in ipairs(newLights(fake()).themes) do
+  maxFlash(function(L2) L2.preview(th.disarmed) end, "theme " .. th.name)
+  ok(th.disarmed.show, "theme " .. th.name .. " is a show")
+end
 -- Armed: police turns into its calm solid colour.
 o = fake(); Lt = newLights(o)
 Lt.config(base({ armed = { effect = "police", color = { 0, 0, 90 }, bright = 1 } }))

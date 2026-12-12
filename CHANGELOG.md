@@ -12,7 +12,9 @@
   screen checks run 4 times a second (link, sticks and arming every update); on-screen values refresh 4 times a
   second; the lights update 15 times a second, and only twice a second while nothing on them moves.
 - **TXled**: Sparks removed; Throttle heat shows in flight only; the Arm state overlay now pulses amber in PREARM;
-  Theme is a ~6 s show on a tap, never saved or flown.
+  Theme is an animated show (Christmas: waves, chase, slow glow, twinkle; Hanukkah candles; Birthday comet and
+  confetti; Halloween fire and lightning) that plays while TXled is open, never saved or flown.
+- **Police** is a light bar: wig-wag, turning beacons, red / blue beams, double flashes with white bursts, a turning split.
 - **TXled in a sim**: a sim never tells the radio it armed, so SWITCHES > Sim has "Set sim ARM switch" (flip the
   switch you arm with in the sim). While a sim runs, that switch on = the Armed look; none set = never armed.
 - **TXled** is the new name of the lights controller (was Radio LEDs), on the widget and on mono radios.

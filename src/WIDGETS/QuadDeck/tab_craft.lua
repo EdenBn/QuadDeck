@@ -797,7 +797,7 @@ craftLights = function(wgt, W, H)
   y = 232
   local function save() lightsSave(wgt, cfg); wgt.dirty = true end
   local th = {}                                    -- a theme is a show: tap, it plays ~6 s, nothing is saved
-  for _, t in ipairs(Lt.themes) do th[#th + 1] = { t.label, t, "plays on the rings" } end
+  for _, t in ipairs(Lt.themes) do th[#th + 1] = { t.label, t, "plays while this page is open" } end
   local function cur(list, v) for _, o in ipairs(list) do if o[2] == (v or false) then return o[1] end end return "?" end
   local BRI = { { "25%", 0.25 }, { "50%", 0.5 }, { "75%", 0.75 }, { "100%", 1 } }
   local BTN = { { "Automatic", "auto", "switches keep their colours" }, { "Radio's own", "radio", "never touched" },
@@ -813,7 +813,7 @@ craftLights = function(wgt, W, H)
     if it[3] == "maxBright" then v = floor(v * 4 + 0.5) / 4 end
     button(x, y, iw, 38, "", function()
       wgt.pick = { title = it[1], list = it[2], cur = cfg[it[3]], set = function(nv)
-        if it[3] == "theme" then wgt.ltShowUntil = getTime() + 600; Lt.preview(nv.disarmed); return end
+        if it[3] == "theme" then wgt.ltShowUntil = true; Lt.preview(nv.disarmed); return end
         cfg[it[3]] = nv; save() end,
         -- EdgeTX colours a button set as a switch only if its "Allow Lua override" is on (On and Off colour)
         note = it[3] == "buttons" and "A button set as a switch keeps EdgeTX's colours unless MDL > Function switches > Allow Lua override is on for it." or nil }

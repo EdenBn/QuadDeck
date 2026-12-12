@@ -1609,6 +1609,10 @@ lightsOwn = function(wgt, on)
     local cf = model.getCustomFunction(tonumber(n))
     if cf and cf.func == RGB_SF then cf.active = 1; model.setCustomFunction(tonumber(n), cf) end
   end
+  if not string.find(mine, "%d") and setRGBLedColor and applyRGBLedColors then   -- the model has no LED line of its
+    for i = 0, (BLING_LED_STRIP_LENGTH or LED_STRIP_LENGTH or 0) - 1 do setRGBLedColor(i, 0, 0, 0) end   -- own: dark,
+    applyRGBLedColors()                                                            -- not frozen on our last colour
+  end
   save()
   return true
 end
@@ -1651,7 +1655,9 @@ local function lightsTick(wgt)
   end
   if not Lt then return end
   if st.armed and wgt.ltEdit then wgt.ltEdit = nil; Lt.preview(nil); wgt.dirty = true end
-  if wgt.ltShowUntil and (st.armed or wgt.now > wgt.ltShowUntil) then wgt.ltShowUntil = nil; if not wgt.ltEdit then Lt.preview(nil) end end
+  if wgt.ltShowUntil and (st.armed or wgt.page ~= "CRAFT" or wgt.sub.CRAFT ~= "LIGHTS") then   -- a theme show runs
+    wgt.ltShowUntil = nil; if not wgt.ltEdit then Lt.preview(nil) end                           -- while TXled is open
+  end
   -- hello: once per connect, when the quad is known; a drop under 3 s is not a new connect
   if st.link == "up" then
     wgt.ltLost = nil

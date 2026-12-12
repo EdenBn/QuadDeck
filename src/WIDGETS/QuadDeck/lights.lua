@@ -36,16 +36,16 @@ local DEF = { disarmed = { effect = "solid", color = WHITE, color2 = { 0, 0, 0 }
 local TX15 = { right = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 }, left = { 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 },
                buttons = { 20, 21, 22, 23, 24, 25 }, rightAt = { 190, -1 }, leftAt = { 10, -1 } }
 
-local function lk(effect, c1, c2, bright) return { effect = effect, color = c1, color2 = c2, bright = bright } end
+local function lk(effect, c1, c2, bright, show) return { effect = effect, color = c1, color2 = c2, bright = bright, show = show } end
 -- Armed looks stay calm: no police / rainbow.
 local THEMES = {
-  { name = "xmas", label = "Christmas", disarmed = lk("gradient", { 255, 0, 0 }, { 0, 200, 0 }, 0.4),
+  { name = "xmas", label = "Christmas", disarmed = lk("gradient", { 255, 0, 0 }, { 0, 200, 0 }, 0.4, "xmas"),
     armed = lk("gradient", { 255, 0, 0 }, { 0, 200, 0 }, 0.3) },
-  { name = "hanukkah", label = "Hanukkah", disarmed = lk("gradient", { 0, 60, 255 }, { 220, 220, 255 }, 0.4),
+  { name = "hanukkah", label = "Hanukkah", disarmed = lk("gradient", { 0, 60, 255 }, { 220, 220, 255 }, 0.4, "hanukkah"),
     armed = lk("solid", { 0, 60, 255 }, { 0, 0, 0 }, 0.3) },
-  { name = "birthday", label = "Birthday", disarmed = lk("rainbow", WHITE, WHITE, 0.4),
+  { name = "birthday", label = "Birthday", disarmed = lk("rainbow", WHITE, WHITE, 0.4, "birthday"),
     armed = lk("breathe", { 255, 0, 160 }, { 0, 0, 0 }, 0.3) },
-  { name = "halloween", label = "Halloween", disarmed = lk("gradient", { 255, 90, 0 }, { 120, 0, 200 }, 0.4),
+  { name = "halloween", label = "Halloween", disarmed = lk("gradient", { 255, 90, 0 }, { 120, 0, 200 }, 0.4, "halloween"),
     armed = lk("solid", { 255, 90, 0 }, { 0, 0, 0 }, 0.3) },
 }
 
@@ -154,17 +154,118 @@ function OV.heat(t, s, R, k)
   return 255, 40 + 200 * h, h > 0.7 and (h - 0.7) * 600 or 0
 end
 
+-- Police: five light-bar patterns, 4 s each. Left ring / left buttons red, right blue. Every LED stays within
+-- 3 flashes a second (a turning beam passes each LED once a turn; the split never goes dark).
+local pT, pC, pS = -1, 1, 0
+local function police(t, R, k, b)
+  local ph, u = floor(t / 4000) % 5, t % 4000
+  local x, y, row = R.x[k], R.y[k], R.left == nil
+  local left = row and x < 0 or R.left
+  local rr, rg, rb = 255 * b, 0, 0                   -- red
+  local br, bg, bb = 0, 60 * b, 255 * b              -- blue
+  if ph == 0 then                                    -- wig-wag: left, right, 1.5 a second
+    if (u % 667 < 333) ~= left then return 0, 0, 0 end
+  elseif ph == 3 then                                -- double flashes, then two white bursts
+    if u >= 3000 then
+      local v = u - 3000
+      if v < 150 or (v >= 500 and v < 650) then return 255 * b, 255 * b, 255 * b end
+      return 0, 0, 0
+    end
+    local v = u % 1000
+    local on = left and (v < 100 or (v >= 200 and v < 300)) or not left and ((v >= 500 and v < 600) or (v >= 700 and v < 800))
+    if not on then return 0, 0, 0 end
+  else                                               -- a turning beam (1, 2) or a turning split (4)
+    local per = ph == 1 and 1000 or ph == 2 and 1333 or 2000
+    if t ~= pT then pT = t; local a = 2 * pi * t / per; pC, pS = cos(a), sin(a) end
+    local d
+    if row then d = 1 - math.abs(x - pS) * 1.5      -- the six: a bar sliding left and right
+    else d = x * pC + y * (R.left and pS or -pS) end -- the two rings turn opposite ways
+    if ph == 4 then                                  -- red / blue halves turning, never dark
+      if d > 0 then return rr, rg, rb end
+      return br, bg, bb
+    end
+    if ph == 2 then                                  -- two beams, red and blue, opposite each other
+      if d > 0.6 then local w = (d - 0.6) / 0.4; return rr * w, 0, 0 end
+      if d < -0.6 then local w = (-d - 0.6) / 0.4; return 0, bg * w, bb * w end
+      return 0, 0, 0
+    end
+    local w = d > 0 and d ^ 4 or 0                   -- one beam with a fading tail
+    if left then return rr * w, 0, 0 end
+    return 0, bg * w, bb * w
+  end
+  if left then return rr, rg, rb end
+  return br, bg, bb
+end
+
+-- Theme shows (CRAFT > TXled > Theme, disarmed, while that page is open; never saved or flown). Patterns from
+-- holiday light controllers and LED strips: waves, chase, slow glow, twinkle, candle flicker, comet, confetti,
+-- fire. Same 3-flashes-a-second limit; flicker never dips under half, so it reads as a glow, not a flash.
+local function rnd(a, b) local v = sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - floor(v) end
+local function noise(k, t, per)                    -- smooth random 0..1 per LED
+  local i, f = floor(t / per), (t % per) / per
+  local a = rnd(k, i); return a + (rnd(k, i + 1) - a) * f
+end
+local sT, sC, sS = -1, 1, 0
+local function turn(t, per)
+  if t ~= sT then sT = t; local a = 2 * pi * t / per; sC, sS = cos(a), sin(a) end
+  return sC, sS
+end
+local SHOW = {}
+function SHOW.xmas(t, R, k, b)                     -- four controller modes, 4 s each
+  local m, red = floor(t / 4000) % 4, k % 2 == 0
+  if m == 0 then                                   -- in waves: red and green fade in turn
+    local w = 0.5 + 0.5 * cos(2 * pi * t / 2000 + (red and 0 or pi))
+    if red then return 255 * b * w, 0, 0 end
+    return 0, 200 * b * w, 0
+  elseif m == 1 then                               -- chasing: red, green, gap, three steps a second
+    local c = (k + floor(t / 333)) % 3
+    if c == 0 then return 255 * b, 0, 0 elseif c == 1 then return 0, 200 * b, 0 end
+    return 0, 0, 0
+  elseif m == 2 then                               -- slow glow: red to green to gold
+    local f = 0.5 - 0.5 * cos(2 * pi * t / 4000)
+    return (255 - 75 * f) * b, (200 * f + 30) * b, 20 * f * b
+  end
+  if rnd(k, floor(t / 333)) > 0.8 then return 255 * b, 220 * b, 160 * b end   -- twinkle on warm white
+  return 40 * b, 30 * b, 15 * b
+end
+function SHOW.hanukkah(t, R, k, b)
+  if R.left == nil then                            -- the six: candles lit one by one, then flickering
+    local lit = min(6, floor(t % 8400 / 700))
+    if k > lit then return 0, 0, 0 end
+    local w = 0.65 + 0.35 * noise(k, t, 120)
+    return 255 * b * w, 200 * b * w, 120 * b * w
+  end
+  local c, s = turn(t, 4000)                       -- rings: blue and white turning slowly
+  local f = 0.5 + 0.5 * (R.x[k] * c + R.y[k] * (R.left and s or -s))
+  return (220 * f) * b, (60 + 160 * f) * b, 255 * b
+end
+function SHOW.birthday(t, R, k, b)
+  if R.left == nil then local r, g, bl = hue((k / 6 + t / 2000) % 1); return 255 * r * b, 255 * g * b, 255 * bl * b end
+  if rnd(k, floor(t / 333)) > 0.9 then             -- confetti
+    local r, g, bl = hue(rnd(k + 7, floor(t / 333))); return 255 * r * b, 255 * g * b, 255 * bl * b
+  end
+  local c, s = turn(t, 1500)                       -- a rainbow comet, the rings turning opposite ways
+  local d = R.x[k] * c + R.y[k] * (R.left and s or -s)
+  local w = d > 0 and d ^ 3 or 0
+  local r, g, bl = hue((k / R.n + t / 3000) % 1)
+  return 255 * r * b * w, 255 * g * b * w, 255 * bl * b * w
+end
+function SHOW.halloween(t, R, k, b)
+  if R.left == nil then                            -- the six: purple and orange swapping slowly
+    local f = 0.5 + 0.5 * cos(2 * pi * t / 3000 + (k % 2) * pi)
+    return (120 + 135 * f) * b, 90 * f * b, 200 * (1 - f) * b
+  end
+  if t % 3000 < 120 then return 200 * b, 160 * b, 255 * b end   -- lightning, once every 3 s
+  local w = 0.55 + 0.45 * noise(k, t, 120)        -- fire flicker
+  return 255 * b * w, (40 + 60 * noise(k + 3, t, 200)) * b * w, 0
+end
+
 local gT, gC, gS = -1, 1, 0                       -- the gradient's angle, worked out once a frame (CPU)
 local function look(L, t, s, R, k, calm, cap)
   local e, c, b = L.effect, L.color, min(L.bright, cap)
   if e == "off" then return 0, 0, 0 end
-  if e == "police" and not calm then
-    local g                                  -- two light-bar patterns, swapped every 4 s
-    if floor(t / 4000) % 2 == 0 then g = R.left else g = R.y[k] > 0 end
-    if (floor(t / 334) % 2 == 0) ~= g then return 0, 0, 0 end
-    if g then return 255 * b, 0, 0 end
-    return 0, 0, 255 * b
-  end
+  if L.show and SHOW[L.show] then return SHOW[L.show](t, R, k, b) end
+  if e == "police" and not calm then return police(t, R, k, b) end
   local w = b
   if e == "breathe" then w = b * (0.15 + 0.85 * (0.5 - 0.5 * cos(2 * pi * t / 4000)))
   elseif e == "gradient" then
@@ -273,7 +374,10 @@ return function(out, layout)
   function Lt.nav(page, dir) Lt.nv = C.fb and { page = page and true or false, dir = dir == -1 and -1 or 1 } or nil end
   function Lt.hello(r, g, b) Lt.he = C.fb and { c = colour({ r, g, b }, WHITE) } or nil end
   function Lt.find(lv) Lt.lv = type(lv) == "number" and num(lv, 0, 1, 0) or nil end
-  function Lt.preview(l) Lt.pv = l and cleanLook(l, DEF.disarmed) or nil end   -- the look being edited, disarmed only
+  function Lt.preview(l)                              -- the look being edited, or a theme show; disarmed only
+    Lt.pv = l and cleanLook(l, DEF.disarmed) or nil
+    if Lt.pv and SHOW[l.show] then Lt.pv.show = l.show end
+  end
 
   -- Only changed LEDs go out; -1 marks a button handed back to the radio.
   local function push(i, r, g, b)

@@ -88,5 +88,28 @@ do
   name = "A"; press("TXled on/off"); run(1); press("Turn on"); run(2); press("TXled on/off"); run(2)
   ok(sf[1].active == 1, "back on model A: its LED line is put back")
 end
+-- a model with no LED line of its own: off goes dark, not frozen on the last colour
+do
+  local name = "C"
+  model.getInfo = function() return { name = name } end
+  local keep = sf[1].func; sf[1].func = 0
+  setRGBLedColor = function(i, r, g, b) leds[i] = { r, g, b }; return true end   -- no button set as a switch here
+  LED_STRIP_LENGTH = LED_STRIP_LENGTH or 40
+  press("TXled on/off"); run(1); press("Turn on"); run(8)
+  press("TXled on/off"); run(2)
+  local lit = false
+  for _, c in pairs(leds) do if c[1] + c[2] + c[3] > 0 then lit = true end end
+  ok(not wgt.ltCfg.on and not lit, "no LED line: off = dark")
+  sf[1].func = keep
+end
+-- a theme show runs while TXled is open (well past the old 6 s) and stops when you leave it
+do
+  wgt.goPage("CRAFT"); wgt.goSub("CRAFT", "LIGHTS"); run(3)
+  wgt.ltShowUntil = true; wgt.lt.preview(wgt.lt.themes[1].disarmed)
+  run(1500)
+  ok(wgt.lt.pv and wgt.lt.pv.show == "xmas", "theme show still on after 15 s on TXled")
+  wgt.goPage("FLY"); run(3)
+  ok(not wgt.lt.pv and not wgt.ltShowUntil, "theme show ends when TXled closes")
+end
 if fails > 0 then print(fails .. " failed"); os.exit(1) end
 print("all lights-ui tests passed")
