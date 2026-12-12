@@ -1,8 +1,13 @@
 QuadDeck - install
 ====================
 by Eden Banim
-Needs: EdgeTX 2.12 or newer on a colour touch radio (480x320 or 480x272), ELRS/CRSF link.
+Needs: EdgeTX 2.11 or newer on a colour touch radio (480x320 or 480x272), ELRS/CRSF link.
+BETA: please report problems at https://github.com/EdenBn/QuadDeck/issues
 Full guide with pictures: guide.html in this folder.
+
+EASIEST (any computer with Chrome or Edge)
+1. Open QuadDeck-installer.html in Chrome or Edge and follow its steps.
+   It backs up the whole card first and shows the plan before writing.
 
 AUTOMATIC (Windows)
 1. Plug the radio in by USB, pick "USB Storage (SD)".
@@ -26,7 +31,6 @@ MANUAL (any computer)
    Optional: Model setup -> model picture -> quaddeck.png.
 
 Try it without a quad: widget settings -> Demo on. Turn Demo off to fly.
-Radio without a colour screen? Open the Mono folder and follow INSTALL-mono.txt.
 
 REMOVE
 Delete WIDGETS\QuadDeck and SCRIPTS\TOOLS\QD_Find.lua (and the QuadDeck model if you made one).

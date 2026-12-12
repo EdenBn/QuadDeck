@@ -1,6 +1,5 @@
 ﻿# QuadDeck · © 2026 Eden Banim
-# Builds dist\QuadDeck-<version>.zip, one download for every radio: install.cmd + INSTALL.txt + guide + SD# (colour radios) + installer scripts, and Mono\ (radios without a colour screen: the same core files, telemetry
-# screen + Find tool, INSTALL-mono.txt).
+# Builds dist\QuadDeck-<version>.zip, one download for every radio: install.cmd + INSTALL.txt + guide + SD (the card files) + installer scripts + QuadDeck-installer.html.
 param([string]$Version)
 if (-not $Version) {                                     # the widget's own VERSION
   $Version = (Select-String -Path (Join-Path (Split-Path $PSScriptRoot -Parent) "src\WIDGETS\QuadDeck\main.lua") -Pattern '^local VERSION = "(.+)"').Matches[0].Groups[1].Value
@@ -22,15 +21,9 @@ Copy-Item (Join-Path $root "docs\guide.html") $out
 (Get-Content (Join-Path $PSScriptRoot "install.ps1") -Raw).Replace('"src"', '"SD"').Replace('"src', '"SD') |
   Set-Content (Join-Path $t "install.ps1") -Encoding UTF8
 Copy-Item (Join-Path $PSScriptRoot "txmodel.ps1") $t
-# lite (mono radios): core files in SCRIPTS\QD, the screen in SCRIPTS\TELEMETRY, Find in SCRIPTS\TOOLS. Manual copy.
-$lout = Join-Path $out "Mono"
-$lc = Join-Path $lout "SD\SCRIPTS\QD"; $lt = Join-Path $lout "SD\SCRIPTS\TELEMETRY"; $lf = Join-Path $lout "SD\SCRIPTS\TOOLS"
-New-Item -ItemType Directory -Force $lc, $lt, $lf | Out-Null
-foreach ($m in "flight", "alerts", "find", "elrs", "lights") { Copy-Item (Join-Path $root "src\WIDGETS\QuadDeck\$m.lua") $lc }
-Copy-Item (Join-Path $root "src\SCRIPTS\QD\*.lua") $lc                # the lite pages (LINK, LEDS), loaded when opened
-Copy-Item (Join-Path $root "src\SCRIPTS\TELEMETRY\qd.lua") $lt
-Copy-Item (Join-Path $root "src\SCRIPTS\TOOLS\QD_Find.lua") $lf
-Copy-Item (Join-Path $PSScriptRoot "pkg\INSTALL-lite.txt") (Join-Path $lout "INSTALL-mono.txt")
+# the web installer (one page with every file inside): python tools\installer\build.py
+& python (Join-Path $PSScriptRoot "installer\build.py") | Out-Null
+Copy-Item (Join-Path (Join-Path $root "dist") "QuadDeck-installer.html") $out
 Get-ChildItem $out -Recurse -Filter *.luac | Remove-Item -Force
 $zip = "$out.zip"; if (Test-Path $zip) { Remove-Item $zip }
 Compress-Archive -Path $out -DestinationPath $zip

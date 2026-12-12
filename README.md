@@ -125,33 +125,40 @@ already fly on, the same way Betaflight's own radio scripts work.
 
 ## Install
 
+> **Beta.** QuadDeck is in beta testing. It never writes to the quad while it is armed, and every change is
+> read back and checked, but please report anything odd: [GitHub issues](../../issues).
+
 **You need**
 
 | | |
 |---|---|
-| Radio | EdgeTX **2.12 or newer**, colour touch screen, 480 × 320 (RadioMaster TX15) or 480 × 272 (TX16S). Built and tested first on the TX15 Max. |
+| Radio | A **colour touch-screen** radio with EdgeTX **2.11 or newer** (2.12+ opens QuadDeck full screen by itself), 480 × 320 (RadioMaster TX15) or 480 × 272 (TX16S). Built and tested first on the TX15 Max. |
 | Link | **ExpressLRS** with telemetry on. |
 | Quad | **Betaflight 4.3, 4.4, 4.5, 2025.12 or 2026.12**. Each settings layout is checked against that version's source; any other version is read-only. |
+| Computer | **Chrome or Edge** for the web installer (Windows, Mac, Linux, ChromeOS). |
 
 **Steps**
 
-1. Download the latest QuadDeck zip from [Releases](../../releases).
-2. Plug the radio in by USB and choose *USB Storage (SD)*.
-3. **Windows:** run `install.cmd` and type the radio's drive letter. It shows the plan, asks, backs up the whole
-   card, installs the widget and adds a new model **QuadDeck** copied from the one you use now. Your models are
-   not changed.<br>
-   **Other computers:** back up the card, copy the package's `SD/` folders onto it, then add a one-zone screen to
-   your ELRS model and pick **QuadDeck**.
-4. On the radio, hold the *Hold to open* screen. To look around with no quad: widget settings › **Demo**.
+1. Download `QuadDeck-installer.html` from [Releases](../../releases) and open it in Chrome or Edge.
+2. Turn the radio on, plug it in by USB and choose *USB Storage (SD)*. In the installer, choose the radio's SD card.
+3. Follow the five short steps. The installer:
+   - checks your radio and EdgeTX version;
+   - asks which of your models to start from (it suggests your ELRS model);
+   - asks about the lights: gimbal rings fitted or not, and which of the six SW1–SW6 buttons you don't use, so
+     QuadDeck can light them; it can also turn off the model's own LED script;
+   - shows exactly what it will write, and waits for your OK;
+   - backs up the whole card to a folder you choose, checks the copy, then installs the widget and makes a new
+     model **QuadDeck**. Your own models are only read.
+4. On the radio: eject the drive, select the model **QuadDeck**, hold *Hold to open*. To look around with no
+   quad: widget settings › **Demo**.
 
-The [user guide](docs/GUIDE.md) walks through a full day at the field, with screenshots. It is also one offline
-page, `docs/guide.html`, in the download. Black-and-white radios (128 × 64, 212 × 64) get a lite version in the
-download's Mono folder.
+No Chrome or Edge? The release zip has the same files and an `INSTALL.txt` for copying them by hand.
+The [user guide](docs/GUIDE.md) walks through a full day at the field, with screenshots.
 
 ## Status
 
-Version 0.12.0. Every screen runs in the EdgeTX 2.12 simulator, and bench tests with real quads are under way.
-Questions and bug reports: [GitHub issues](../../issues).
+Version 0.13.0, beta. Every screen runs in the EdgeTX 2.12 simulator and on a TX15 Max; bench tests with real
+quads are under way. Questions and bug reports: [GitHub issues](../../issues).
 
 <details>
 <summary><b>For developers</b></summary>
@@ -167,7 +174,6 @@ src/WIDGETS/QuadDeck/   the widget (Lua, EdgeTX LVGL API)
   find.lua  lights.lua    Find my quad, gimbal and button lights
   logs.lua  heat.lua  pit.lua   flight logs, heat heads-up, Digital PIT Mode
 src/SCRIPTS/TOOLS/        QD_Find.lua: Find my quad from the Tools menu
-src/SCRIPTS/TELEMETRY/    qd.lua: the lite screen for mono radios
 tests/                    self-tests, plain Lua
 tools/                    installer, model creator, package builder
 docs/                     user guide, screenshots, animations

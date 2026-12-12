@@ -353,6 +353,7 @@ end
 
 return function(out, layout)
   layout = layout or detect()
+  if out.noRings then layout = { left = {}, right = {}, buttons = layout.buttons } end   -- the installer asked: no rings fitted
   local rings = { ring(layout.left or {}, layout.leftAt, true), ring(layout.right or {}, layout.rightAt, false) }
   local Lt = { themes = THEMES, layout = layout, last = {} }
   local row = { n = #(layout.buttons or {}), x = {}, y = {} }      -- SW1-SW6 in a line, for the looks

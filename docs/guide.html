@@ -84,7 +84,7 @@ figcaption .say{margin-top:4px;padding-left:10px;border-left:3px solid #F3BF2D}
 <li><a href="#what">What it is</a></li><li><a href="#install">Install</a></li><li><a href="#day">A day at the field</a></li>
 <li><a href="#screens">The screens</a></li><li><a href="#smart">Smart features</a></li><li><a href="#new">Try, Find, TXled, PIT</a></li><li><a href="#sim">Simulator</a></li><li><a href="#arm">Arming messages</a></li>
 <li><a href="#settings">Settings</a></li><li><a href="#radios">Radios</a></li><li><a href="#safety">Safety rules</a></li>
-<li><a href="#next">Lite</a></li><li><a href="#faq">Questions</a></li>
+<li><a href="#faq">Questions</a></li>
 </ol>
 
 <h2 id="what">What it is</h2>
@@ -94,7 +94,7 @@ figcaption .say{margin-top:4px;padding-left:10px;border-left:3px solid #F3BF2D}
 <h2 id="install">Install</h2>
 <table>
 <tr><th>You need</th><th></th></tr>
-<tr><td>Radio</td><td>An EdgeTX colour radio with EdgeTX 2.12 or newer (black-and-white radios: the Mono folder in the same download). Checked: RadioMaster TX15 (480 × 320) and TX16S (480 × 272).</td></tr>
+<tr><td>Radio</td><td>An EdgeTX colour touch-screen radio with EdgeTX 2.11 or newer (2.12+ opens it full screen by itself). Checked: RadioMaster TX15 (480 × 320) and TX16S (480 × 272).</td></tr>
 <tr><td>Link</td><td>ExpressLRS with telemetry on (the default Telem Ratio, Std, works). "Off" sends none; "Race" sends none while armed, so in flight there is no LQ, voltage or arm state (QuadDeck knows this and doesn't call it a failsafe).</td></tr>
 <tr><td>Quad</td><td>Betaflight 4.3, 4.4, 4.5, 2025.12 and 2026.12 (every MSP layout checked against their source). Older or newer versions are shown read-only.</td></tr>
 </table>
@@ -269,9 +269,6 @@ figcaption .say{margin-top:4px;padding-left:10px;border-left:3px solid #F3BF2D}
 <li>QuadDeck writes files only inside its own folder.</li>
 </ul>
 <p>Before the first change on a quad, save a <code>diff all</code> from Betaflight Configurator.</p>
-
-<h2 id="next">Lite for black-and-white radios</h2>
-<p>In the same download, folder <b>Mono</b>, for 128 × 64 and 212 × 64 radios (a widget needs a colour screen, so these get a telemetry screen instead). Pages: <b>FLY</b> (pack per cell, LQ, ARMED, armed time, the pack summary after landing, the LOW / LAND buzz), <b>LINK</b> (ELRS rate, power, telem and the presets, each read back) and <b>TXled</b> on radios with RGB LEDs, stock or modified. Find my quad is in Tools. The flight, alert, ELRS, Find and lights code is the same files as the widget; only the screens differ. No tuning or logs: they need the touch screen's confirm steps.</p>
 
 <h2 id="faq">Questions</h2>
 <h3>The tabs don't react</h3>

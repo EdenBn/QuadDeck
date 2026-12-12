@@ -31,7 +31,7 @@ local options = {
   { "ArmedPic", BOOL, 0 }, -- your own picture while armed (img/armed/<craft>.png or all.png)
 }
 
-local VERSION = "0.12.0"
+local VERSION = "0.13.0"
 -- tested with (newer: everything runs, writes stay behind the layout check)
 local TESTED = { etx = "2.12", elrs = 4, api = 1.49 }
 
@@ -489,12 +489,24 @@ end
 local function hit(x, y, w, h, fn, edit) K.hits[#K.hits + 1] = { x, y, w, h, fn, edit } end   -- edit: the wheel then changes it
 -- an overlay: hides the page and its buttons (a tap on it never reaches what is underneath)
 local function cover(W, H, y)
+  for _, h in ipairs(K.hits) do if h.native then h.native:hide() end end   -- EdgeTX buttons under it: no wheel, no tap
   box(0, y, W, H - y, C.bg)
   hit(0, y, W, H - y, function() end)
   K.cover = #K.hits
 end
-local function button(x, y, w, h, label, fn, col, tcol, font)
+-- in full screen an EdgeTX button: the wheel moves between them and ENTER presses (EdgeTX keeps the wheel
+-- from LVGL widgets); outside full screen EdgeTX makes none, so it is drawn
+local function button(x, y, w, h, label, fn, col, tcol, font, drawn)
   hit(x, y, w, h, fn); K.hits[#K.hits][7] = label
+  if not drawn and lvgl.button and lvgl.isFullScreen and lvgl.isFullScreen() then
+    local c = type(col) == "function" and col() or col or C.surface
+    local btn = mk("button", { x = floor(x), y = floor(y), w = floor(w), h = floor(h), text = label,
+      font = font or F_B, color = c, textColor = tcol or C.text, cornerRadius = 6,
+      press = function() K.nativeAt = getTime(); fn(); return 0 end })
+    K.hits[#K.hits].native = btn
+    if type(col) == "function" then live(btn, "color", col, c) end   -- 4 times a second, like every drawn colour
+    return
+  end
   box(x, y, w, h, col or C.surface, 6)
   text(x, y + floor((h - (font == F_S and 15 or 18)) / 2), w, label, font or F_B, tcol or C.text, CENTER)
 end
@@ -591,6 +603,8 @@ local function touchAt(event, tx, ty, slideY, lock)
   used = true
   local h = target(tx, ty)
   if not h or (lock and h.tab) then return end              -- tabs locked while armed: PAGE only
+  -- an EdgeTX button pressed itself just now; a tap on text drawn over one still comes here
+  if h.native and getTime() - (K.nativeAt or -100) < 30 then return end
   flash(h)
   h[5]()
 end
@@ -654,7 +668,7 @@ local function tabs(wgt, W, H)
     local on = wgt.page == name
     local label = name == "FLY" and flyLabel(wgt, tw - 8) or ((tw < 80 and name == "SWITCHES") and "SWITCH" or name)
     button(4 + (i - 1) * (tw + 4), H - 42, tw, 38, label, function() wgt.goPage(name) end,
-      on and C.accent or C.surface, on and C.dark or C.text, F_S)
+      on and C.accent or C.surface, on and C.dark or C.text, F_S, true)
     K.hits[#K.hits].tab = true                   -- touch only: the wheel stays on the page, PAGE changes it
     if name == "CRAFT" and not on and not wgt.st.armed and #craftTips(wgt) > 0 then
       box(4 + (i - 1) * (tw + 4) + tw - 12, H - 38, 7, 7, C.accent, 3)     -- a suggestion is waiting
@@ -1587,7 +1601,7 @@ lightsGet = function(wgt)
           if not took and setCFSLedColor then if r then setCFSLedColor("SW" .. j, r, g, b) else setCFSLedColor("SW" .. j) end end
         end
       end,
-      apply = function() applyRGBLedColors() end })
+      apply = function() applyRGBLedColors() end, noRings = wgt.set and wgt.set.rings == 0 })
     wgt.ltCfg = wgt.lt.config(wgt.lt.parse(fsx.read(LIGHTF)))
   end
   return wgt.lt

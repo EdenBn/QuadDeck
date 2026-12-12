@@ -4,7 +4,7 @@ A dashboard for Betaflight quads on EdgeTX colour radios. It recognises the quad
 
 > Every screen below is a real screenshot of the widget running in the EdgeTX 2.12 simulator (RadioMaster TX15, 480 × 320), fed with its built-in Demo data. Your screens follow your own quads, switches and Betaflight setup. Guide version 0.12.0, matching widget build 0.12.0.
 
-[What it is](#what-it-is) · [Install](#install) · [A day at the field](#a-day-at-the-field) · [The screens](#the-screens) · [Smart features](#smart-features) · [Try, Find, TXled, PIT](#try-find-txled-and-pit-mode) · [Simulator](#simulator) · [Arming messages](#arming-messages) · [Settings](#settings) · [Radios](#radios) · [How it works](#how-it-works) · [Safety rules](#safety-rules) · [Lite](#lite-for-black-and-white-radios) · [Questions](#questions)
+[What it is](#what-it-is) · [Install](#install) · [A day at the field](#a-day-at-the-field) · [The screens](#the-screens) · [Smart features](#smart-features) · [Try, Find, TXled, PIT](#try-find-txled-and-pit-mode) · [Simulator](#simulator) · [Arming messages](#arming-messages) · [Settings](#settings) · [Radios](#radios) · [How it works](#how-it-works) · [Safety rules](#safety-rules) · [Questions](#questions)
 
 ## What it is
 
@@ -16,7 +16,7 @@ Everything it shows comes from Betaflight, ExpressLRS and EdgeTX themselves, wit
 
 | You need |  |
 |---|---|
-| Radio | An EdgeTX colour radio with EdgeTX 2.12 or newer (black-and-white radios: the Mono folder in the same download). Checked: RadioMaster TX15 (480 × 320) and TX16S (480 × 272). |
+| Radio | An EdgeTX colour touch-screen radio with EdgeTX 2.11 or newer (2.12+ opens it full screen by itself). Checked: RadioMaster TX15 (480 × 320) and TX16S (480 × 272). |
 | Link | ExpressLRS with telemetry on (the default Telem Ratio, Std, works). "Off" sends none; "Race" sends none while armed, so in flight there is no LQ, voltage or arm state (QuadDeck knows this and doesn't call it a failsafe). |
 | Quad | Betaflight 4.3, 4.4, 4.5, 2025.12 and 2026.12 (every MSP layout checked against their source). Older or newer versions are shown read-only. |
 
@@ -375,10 +375,6 @@ flowchart LR
 - QuadDeck writes files only inside its own folder.
 
 Before the first change on a quad, save a `diff all` from Betaflight Configurator.
-
-## Lite for black-and-white radios
-
-In the same download, folder **Mono**, for 128 × 64 and 212 × 64 radios (a widget needs a colour screen, so these get a telemetry screen instead). Pages: **FLY** (pack per cell, LQ, ARMED, armed time, the pack summary after landing, the LOW / LAND buzz), **LINK** (ELRS rate, power, telem and the presets, each read back) and **TXled** on radios with RGB LEDs, stock or modified. Find my quad is in Tools. The flight, alert, ELRS, Find and lights code is the same files as the widget; only the screens differ. No tuning or logs: they need the touch screen's confirm steps.
 
 ## Questions
 

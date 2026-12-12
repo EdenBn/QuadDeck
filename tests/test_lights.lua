@@ -327,5 +327,11 @@ LL = newLights(fake()).layout
 ok(#LL.left == 12 and #LL.buttons == 0, "2.12, other radio: one ring, no buttons")
 LED_STRIP_LENGTH = nil
 
+-- the installer said no rings are fitted: only SW1-SW6 are driven
+do
+  local o2 = fake(); o2.noRings = true
+  local L2 = newLights(o2)
+  ok(#L2.layout.left == 0 and #L2.layout.right == 0 and #L2.layout.buttons == 6, "no rings: buttons only")
+end
 print(fails == 0 and "all lights tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)
