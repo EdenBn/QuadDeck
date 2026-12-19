@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <b>Public beta 0.13.0</b> · <a href="../../releases">Download the installer</a> · <a href="docs/quaddeck-radio.mp4">Full video</a> · <a href="../../issues">Report a problem</a>
+  <b>Public beta 0.13.0</b> · <a href="../../releases">Download the installer</a> · <a href="../../issues">Report a problem</a>
 </p>
 
 <p align="center">
