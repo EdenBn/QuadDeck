@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuadDeck guide</title>
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="../media/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#doc">Skip to content</a>
+<header class="bar"><div class="container bar-in">
+  <a class="mark" href="../" aria-label="QuadDeck home"><img src="../media/logo.png" alt="" width="32" height="32"><span class="name">Quad<span>Deck</span></span></a>
+  <nav aria-label="Main"><a href="../">Home</a><a href="../#pages">Pages</a><a href="../#how">How it works</a><a href="./" aria-current="page">Guide</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a></nav>
+  <a class="btn primary sm" href="../install.html">Install</a>
+</div></header>
+<div class="container doc-in">
+  <nav class="side" aria-label="Guide"><a class="home" href="../">QuadDeck home</a><ol><li><a href="./" aria-current="page">Overview</a></li><li><a href="install.html">Install</a></li><li><a href="day.html">A day at the field</a></li><li><a href="screens.html">The screens</a></li><li><a href="smart.html">Smart features</a></li><li><a href="new.html">Try, Find, TXled and PIT Mode</a></li><li><a href="sim.html">Simulator</a></li><li><a href="arm.html">Arming messages</a></li><li><a href="settings.html">Settings</a></li><li><a href="radios.html">Radios</a></li><li><a href="safety.html">Safety rules</a></li><li><a href="faq.html">Questions</a></li></ol></nav>
+  <main class="doc" id="doc">
+<h1>QuadDeck guide</h1><p class="lead">A dashboard for Betaflight quads on EdgeTX colour radios. It recognises the quad you plug in, tells you why it won't arm, keeps quiet while you fly, explains each pack when you land, and lets you change the few settings you change in the field, without a laptop.</p>
+<p class="note">Every screen below is a real screenshot of the widget running in the EdgeTX 2.12 simulator (RadioMaster TX15, 480 × 320), fed with its built-in Demo data. Your screens follow your own quads, switches and Betaflight setup. Guide version 0.13.0.</p><h2>What it is</h2><p>Normally each quad gets its own EdgeTX model. With QuadDeck you keep <b>one radio model for all your quads</b>. When a quad connects, QuadDeck reads its flight controller (FC) over the ELRS link and recognises it by the FC's unique ID: its name, video type, battery settings and what it has learned from earlier packs.</p>
+<p>Everything it shows comes from Betaflight, ExpressLRS and EdgeTX themselves, with their own names (THROTTLE, Packet Rate, Center Sensitivity, Master Multiplier, FLIP OVER AFTER CRASH…), so the radio matches your goggles and Configurator.</p><ul class="cards"><li><a href="install.html">Install<span>Copy the whole SD card to your computer first</span></a></li><li><a href="day.html">A day at the field<span>The quad is recognised in a few seconds</span></a></li><li><a href="screens.html">The screens<span>Five tabs in one bar at the bottom (or the PAGE keys) and the pack summary after landing</span></a></li><li><a href="smart.html">Smart features<span>QuadDeck learns from your own packs, per quad, and turns that into short hints</span></a></li><li><a href="new.html">Try, Find, TXled and PIT Mode<span>Change rates or PID sliders, press Save, then Try instead of Save</span></a></li><li><a href="sim.html">Simulator<span>Wireless (WiFi or Bluetooth), no menus</span></a></li><li><a href="arm.html">Arming messages<span>Betaflight&#x27;s own names, per Betaflight version (checked against 4.3 to 2026.12)</span></a></li><li><a href="settings.html">Settings<span>Widget settings (tap the widget, hold, Widget settings)</span></a></li><li><a href="radios.html">Radios<span>The layout follows the screen height (480 × 320 and 480 × 272 checked)</span></a></li><li><a href="safety.html">Safety rules<span>Before the first change on a quad, save a diff all from Betaflight Configurator</span></a></li><li><a href="faq.html">Questions<span>Open the widget full screen (touch and hold)</span></a></li></ul>
+  <nav class="pager" aria-label="Previous and next"><a class="next" href="install.html"><small>Next</small>Install</a></nav>
+  </main>
+</div>
+<footer class="foot"><div class="container foot-in">
+  <nav aria-label="More"><a href="../">Home</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a><a href="https://github.com/EdenBn/QuadDeck/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/EdenBn/QuadDeck/issues">Report a problem</a></nav>
+  <p>Made by Eden Banim. MIT licence. Not affiliated with Betaflight, ExpressLRS or EdgeTX.</p>
+</div></footer>
+</body>
+</html>

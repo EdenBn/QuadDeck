@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart features: QuadDeck guide</title>
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="../media/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#doc">Skip to content</a>
+<header class="bar"><div class="container bar-in">
+  <a class="mark" href="../" aria-label="QuadDeck home"><img src="../media/logo.png" alt="" width="32" height="32"><span class="name">Quad<span>Deck</span></span></a>
+  <nav aria-label="Main"><a href="../">Home</a><a href="../#pages">Pages</a><a href="../#how">How it works</a><a href="./" aria-current="page">Guide</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a></nav>
+  <a class="btn primary sm" href="../install.html">Install</a>
+</div></header>
+<div class="container doc-in">
+  <nav class="side" aria-label="Guide"><a class="home" href="../">QuadDeck home</a><ol><li><a href="./">Overview</a></li><li><a href="install.html">Install</a></li><li><a href="day.html">A day at the field</a></li><li><a href="screens.html">The screens</a></li><li><a href="smart.html" aria-current="page">Smart features</a></li><li><a href="new.html">Try, Find, TXled and PIT Mode</a></li><li><a href="sim.html">Simulator</a></li><li><a href="arm.html">Arming messages</a></li><li><a href="settings.html">Settings</a></li><li><a href="radios.html">Radios</a></li><li><a href="safety.html">Safety rules</a></li><li><a href="faq.html">Questions</a></li></ol></nav>
+  <main class="doc" id="doc">
+<h1>Smart features</h1><p>QuadDeck learns from your own packs, per quad, and turns that into short hints. It never changes anything by itself: a suggestion has a button and <b>Not now</b>, and lives in the pack summary or on CRAFT (a small yellow dot on the tab), never on FLY in flight.</p>
+<h3>Pack capacity, measured</h3>
+<p><b>You see:</b> "Pack holds ~520 mAh (from voltage)" in the summary, and on CRAFT "Packs measure about 520 mAh; the FC says 450".<br><b>How:</b> a rested LiPo's voltage tells how full it is (4.20 V/cell full, about 3.84 V half). QuadDeck reads the resting voltage before you arm and 10–30 s after landing, takes the mAh used in between and divides: 400 mAh ÷ (95 % − 25 %) ≈ 570 mAh. Only with a real current sensor and when more than 30 % of the pack was used; CRAFT compares the median of your packs with Betaflight's Battery capacity.</p>
+<h3>Cell count</h3>
+<p><b>You see:</b> volts per cell on FLY, and the LOW / LAND buzz.<br><b>How:</b> the cell count you set for the craft (new-craft step 2). Without one, the count Betaflight detected when the pack was plugged in. Without either, it is worked out once per pack, from the voltage at rest before the first arm: pack volts ÷ 4.4, rounded down, + 1 (16.8 V → 4S). It is kept for the whole pack and never guessed again under load, because a 6S sagging to 3.55 V/cell would look like a full 5S and the LOW buzz would never come. Set the count for any craft above 4S or with HV packs.</p>
+<h3>LiHV packs</h3>
+<p><b>You see:</b> on CRAFT, "LiHV packs: Betaflight's Max Cell Voltage is 4.30 V, so a full pack can count one cell too many and warn at once. Set it to 4.40 V?"<br><b>How:</b> Betaflight counts cells as pack volts ÷ Max Cell Voltage, rounded down, + 1. A full 4S LiHV is 17.4 V: at 4.30 that is 5S, and the low battery warning (5 × 3.50 = 17.5 V) sounds at once. At 4.40 it counts 4S, and a LiPo still counts right. The warning and minimum cell voltages stay as they are (per cell, the same for LiHV). Also changed: Betaflight's voltage-based battery % (used when no capacity is set) reads a little lower, and a full 1S LiHV (4.35 V) is detected at all. Betaflight counts again at the next plug-in. On 5S and up a deep-flat pack can count one cell short at 4.40 V: set Force Cell Count there. Betaflight 2026.12 writes the active battery profile only. The tip shows when the craft is set to LiHV (new-craft step 2) or a pack rested over 4.22 V a cell before the first arm. <b>Change</b> opens the confirm; the write goes the checked way (disarmed, backup, save, read back). LiHV also switches the pack charge estimate to the LiHV curve.</p>
+<h3>Timer that fits your packs (optional)</h3>
+<p><b>You see:</b> on CRAFT, "Packs last about 3:10 (median of 5). Set timer 1 to count down from it?"<br><b>How:</b> the median air time of this quad's last packs. Off by default (option <b>TimerTip</b>): many pilots fly without a timer. Shown only when timer 1 is in use (its mode is not OFF in the model); <b>Set timer</b> changes its start time only.</p>
+<h3>Hover throttle and stick use</h3>
+<p><b>You see:</b> "Hover 41% - stick used: roll 72%, pitch 81%, yaw 45%" in the summary.<br><b>How:</b> hover is the throttle held steady (±2 %) with roll and pitch centred for 2 s. Stick use is how far you pushed each stick, ignoring the top 1 % of moments. Never using full roll stick usually means more rate than you need.</p>
+<h3>Link margin and packet rate</h3>
+<p><b>You see:</b> "+47 dB" next to the packet rate, and in the summary "Margin fell to +7 dB: a lower packet rate reaches further".<br><b>How:</b> margin is how many dB the signal was above what this packet rate needs. Every 6 dB doubles the range left.</p>
+<h3>Time left</h3>
+<p><b>You see:</b> "~1:35 left" under the battery while armed.<br><b>How:</b> mAh used over the last 30 s, against 80 % of the pack's capacity from Betaflight. Needs a real current sensor; hidden otherwise.</p>
+<h3>Changed in Betaflight</h3>
+<p><b>You see:</b> "Changed: Rates +1" on the pre-flight card, and on CRAFT "Changed in Betaflight since last time: Rates Pitch; Capacity 450 to 650 mAh" with OK.<br><b>How:</b> each connect reads rates and PID sliders (per profile), modes, battery settings, VTX, frame and the firmware version, and compares them with what it saw last time on this quad. Changes made with QuadDeck itself are not reported. It only reads; nothing is written to the quad.</p>
+<h3>Lost quad: last GPS fix</h3>
+<p><b>You see:</b> when telemetry is lost on a GPS quad, the last position, its age and how far it was from where you armed, in place of the switch rows.<br><b>How:</b> QuadDeck keeps the last fix it received; nothing is guessed.</p>
+<h3>Failsafe explained</h3>
+<p><b>You see:</b> in the summary, "Failsafe at 2:05 - link lost while armed (LQ was 41%)".<br><b>How:</b> a link drop while armed is recorded with the flight time and the last LQ, so you know whether it was range or something else.</p>
+<h3>Changing packet rate or power</h3>
+<p><b>How it works:</b> the same module messages the ELRS Lua uses. Settings are found by name and their choices read from the module each time, so a new ELRS version keeps working; if a name changes, LINK says so and points to the ELRS Lua. Only while disarmed; the short link drop after a rate change is expected and is not taken as a landing.</p>
+<h3>Sensor calibration with your charger and a multimeter</h3>
+<p><b>You see:</b> CRAFT → Sensors: "FC counted 455 mAh", you enter what the charger put back (480), and it shows "Scale 400 to 379" before anything is written. Same for voltage with a multimeter on the pack.<br><b>How:</b> Betaflight's current reading scales with 1 / scale, voltage with scale, so the new scale is the old one times the ratio. Over 30 % (current) or 15 % (voltage) off is refused: that is a wrong number, not a calibration. Only the battery meter, only with a real current sensor, disarmed, backed up first and read back after.</p>
+<figure><img src="../media/sim/craft-sensors.png" alt="CRAFT: Sensors" width="480" height="320" loading="lazy"><figcaption>CRAFT: Sensors</figcaption></figure>
+<h3>Trends</h3>
+<p><b>You see:</b> CRAFT → Trends: dots per pack and the median for air time, hover throttle and measured pack capacity.<br><b>How:</b> from the craft log (last 20 packs). Hover creeping up over weeks usually means props or motors wearing; capacity creeping down means the packs are ageing.</p>
+<h3>Pack health after landing</h3>
+<p><b>You see:</b> at most three lines, worst first, such as "Flown deep: 3.42 V/cell at rest" or "96 % of the pack used".<br><b>How:</b> resting voltage after landing (under 3.6, 3.5, 3.3, 3.0 V/cell), time under 3.3 V/cell under load, and mAh against capacity (over 80 % and 90 %).</p>
+<h3>Storage-charged packs</h3>
+<p><b>You see:</b> "Storage charge 3.85 V/cell - charge before flying" under the battery on FLY.<br><b>How:</b> a pack plugged in at 3.75–3.90 V/cell at rest was left at storage charge.</p>
+<h3>Voltage at rest while flying (optional)</h3>
+<p><b>You see:</b> "3.52 V/cell - rest ~3.71" under the battery while armed.<br><b>How:</b> from this flight's own voltage drop per amp. Off by default (option <b>SagComp</b>): the raw voltage stays the main number, because you want to see the dips.</p>
+  <nav class="pager" aria-label="Previous and next"><a class="prev" href="screens.html"><small>Previous</small>The screens</a><a class="next" href="new.html"><small>Next</small>Try, Find, TXled and PIT Mode</a></nav>
+  </main>
+</div>
+<footer class="foot"><div class="container foot-in">
+  <nav aria-label="More"><a href="../">Home</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a><a href="https://github.com/EdenBn/QuadDeck/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/EdenBn/QuadDeck/issues">Report a problem</a></nav>
+  <p>Made by Eden Banim. MIT licence. Not affiliated with Betaflight, ExpressLRS or EdgeTX.</p>
+</div></footer>
+</body>
+</html>

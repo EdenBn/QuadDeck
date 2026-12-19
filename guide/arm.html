@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arming messages: QuadDeck guide</title>
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="../media/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#doc">Skip to content</a>
+<header class="bar"><div class="container bar-in">
+  <a class="mark" href="../" aria-label="QuadDeck home"><img src="../media/logo.png" alt="" width="32" height="32"><span class="name">Quad<span>Deck</span></span></a>
+  <nav aria-label="Main"><a href="../">Home</a><a href="../#pages">Pages</a><a href="../#how">How it works</a><a href="./" aria-current="page">Guide</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a></nav>
+  <a class="btn primary sm" href="../install.html">Install</a>
+</div></header>
+<div class="container doc-in">
+  <nav class="side" aria-label="Guide"><a class="home" href="../">QuadDeck home</a><ol><li><a href="./">Overview</a></li><li><a href="install.html">Install</a></li><li><a href="day.html">A day at the field</a></li><li><a href="screens.html">The screens</a></li><li><a href="smart.html">Smart features</a></li><li><a href="new.html">Try, Find, TXled and PIT Mode</a></li><li><a href="sim.html">Simulator</a></li><li><a href="arm.html" aria-current="page">Arming messages</a></li><li><a href="settings.html">Settings</a></li><li><a href="radios.html">Radios</a></li><li><a href="safety.html">Safety rules</a></li><li><a href="faq.html">Questions</a></li></ol></nav>
+  <main class="doc" id="doc">
+<h1>Arming messages</h1><p>Betaflight's own names, per Betaflight version (checked against 4.3 to 2026.12). The most common:</p>
+<table>
+<tr><th>Message</th><th>Meaning and fix</th></tr>
+<tr><td>THROTTLE</td><td>Throttle not at zero. Lower it.</td></tr>
+<tr><td>ANGLE</td><td>Quad tilted more than the arming angle (25° by default, small_angle in Betaflight). Set it level.</td></tr>
+<tr><td>BOOTGRACE</td><td>Just powered on. Wait a moment.</td></tr>
+<tr><td>NOT_DISARMED (BADRX before 4.5)</td><td>Link came back while ARM was on. Flip ARM off, then on.</td></tr>
+<tr><td>RXLOSS</td><td>No receiver signal reaching the FC.</td></tr>
+<tr><td>MSP</td><td>Betaflight Configurator is connected. Unplug USB.</td></tr>
+<tr><td>REBOOT_REQD</td><td>A setting needs a reboot. Power-cycle the quad.</td></tr>
+<tr><td>NO_ACC_CAL</td><td>Accelerometer not calibrated. Calibrate it in Configurator.</td></tr>
+<tr><td>ARMSWITCH (ARM_SWITCH from 2025.12)</td><td>ARM is on while something else blocks arming. Flip ARM off, fix the other message, then arm.</td></tr>
+<tr><td>RUNAWAY, CRASH</td><td>Runaway takeoff or crash detected. Check the props and motor order, flip ARM off, then arm.</td></tr>
+<tr><td>FLIP_SWITCH (2025.12+)</td><td>Turtle mode was used. Flip ARM off, then arm.</td></tr>
+<tr><td>ALT_HOLD_SW, POS_HOLD_SW, AUTOPILOT_SW, RESCUE_SW, BOXFAILSAFE</td><td>That mode's switch is on. Turn it off to arm.</td></tr>
+<tr><td>CMS</td><td>The OSD menu is open (stick menu). Close it.</td></tr>
+<tr><td>DSHOT_TELEM, RPMFILTER</td><td>No RPM data from the ESCs. Check bidirectional DShot and the ESC firmware.</td></tr>
+</table>
+  <nav class="pager" aria-label="Previous and next"><a class="prev" href="sim.html"><small>Previous</small>Simulator</a><a class="next" href="settings.html"><small>Next</small>Settings</a></nav>
+  </main>
+</div>
+<footer class="foot"><div class="container foot-in">
+  <nav aria-label="More"><a href="../">Home</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a><a href="https://github.com/EdenBn/QuadDeck/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/EdenBn/QuadDeck/issues">Report a problem</a></nav>
+  <p>Made by Eden Banim. MIT licence. Not affiliated with Betaflight, ExpressLRS or EdgeTX.</p>
+</div></footer>
+</body>
+</html>

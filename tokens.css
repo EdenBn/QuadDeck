@@ -15,4 +15,7 @@
   --font-display: "Roboto Condensed", "Arial Narrow", ui-sans-serif, sans-serif; --font-body: "Roboto", "Segoe UI", ui-sans-serif, system-ui, sans-serif; --font-outlier: var(--font-body);
   --radius-card: 8px; --radius-control: 6px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
   --tracking-display: -0.01em;
+  --rad-body: #161719; --rad-body-2: #101113; --rad-weave: #232428; --rad-hi: #FFFFFF; --rad-edge: #050506; --rad-well: #101113; --rad-well-line: #26272A;
+  --rad-metal: #7E8086; --rad-metal-hi: #C9CBD0; --rad-metal-2: #34353A; --rad-cream: #DAD5C8; --rad-cream-2: #8F8A7E; --rad-label: #8C8E93;
+  --led-white: #DCE6F2; --led-amber: #FF8C00; --led-green: #00DC3C; --led-red: #FF2020; --led-power: #2EE06A; --color-glass: rgb(255 255 255 / 0.06); --bloom-idle: rgb(220 230 242 / 0.06); --bloom-amber: rgb(255 140 0 / 0.13); --bloom-green: rgb(0 220 60 / 0.09); --bloom-red: rgb(255 32 32 / 0.10);
 }

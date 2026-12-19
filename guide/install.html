@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install: QuadDeck guide</title>
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="../media/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#doc">Skip to content</a>
+<header class="bar"><div class="container bar-in">
+  <a class="mark" href="../" aria-label="QuadDeck home"><img src="../media/logo.png" alt="" width="32" height="32"><span class="name">Quad<span>Deck</span></span></a>
+  <nav aria-label="Main"><a href="../">Home</a><a href="../#pages">Pages</a><a href="../#how">How it works</a><a href="./" aria-current="page">Guide</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a></nav>
+  <a class="btn primary sm" href="../install.html">Install</a>
+</div></header>
+<div class="container doc-in">
+  <nav class="side" aria-label="Guide"><a class="home" href="../">QuadDeck home</a><ol><li><a href="./">Overview</a></li><li><a href="install.html" aria-current="page">Install</a></li><li><a href="day.html">A day at the field</a></li><li><a href="screens.html">The screens</a></li><li><a href="smart.html">Smart features</a></li><li><a href="new.html">Try, Find, TXled and PIT Mode</a></li><li><a href="sim.html">Simulator</a></li><li><a href="arm.html">Arming messages</a></li><li><a href="settings.html">Settings</a></li><li><a href="radios.html">Radios</a></li><li><a href="safety.html">Safety rules</a></li><li><a href="faq.html">Questions</a></li></ol></nav>
+  <main class="doc" id="doc">
+<h1>Install</h1><table>
+<tr><th>You need</th><th></th></tr>
+<tr><td>Radio</td><td>An EdgeTX colour touch-screen radio with EdgeTX 2.11 or newer (2.12+ opens it full screen by itself). Checked: RadioMaster TX15 (480 × 320) and TX16S (480 × 272).</td></tr>
+<tr><td>Link</td><td>ExpressLRS with telemetry on (the default Telem Ratio, Std, works). "Off" sends none; "Race" sends none while armed, so in flight there is no LQ, voltage or arm state (QuadDeck knows this and doesn't call it a failsafe).</td></tr>
+<tr><td>Quad</td><td>Betaflight 4.3, 4.4, 4.5, 2025.12 and 2026.12 (every MSP layout checked against their source). Older or newer versions are shown read-only.</td></tr>
+</table>
+<h3>1. Back up the SD card</h3>
+<p>Copy the whole SD card to your computer first. Then, if anything looks wrong, you can put it back exactly as it was. (From the project folder, <code>tools\install.ps1 -Sd E: -Go</code> does steps 1 and 2 in one go: full backup, file count checked, then only the widget folder is copied.)</p>
+<h3>2. Copy the widget</h3>
+<p>Copy the folder <code>QuadDeck</code> into <code>/WIDGETS/</code> on the SD card, so you get <code>/WIDGETS/QuadDeck/main.lua</code>. Updating later: copy it again over the old one; your quads' logs inside it are kept. Put the card back and switch the radio on.</p>
+<h3>3. Put it on a screen</h3>
+<ol>
+<li>Select your ELRS model (the one model you will use for every quad).</li>
+<li>Open the model's screen setup: press <b>TELE</b> (or <b>PAGE</b> on some radios) from the main view, or <b>MDL → Screens</b>.</li>
+<li>Choose a screen (or <b>Add main view</b>), set <b>Layout</b> to the single full zone, and turn off top bar, sliders and trims for that screen.</li>
+<li><b>Setup widgets</b> → tap the zone → choose <b>QuadDeck</b>.</li>
+<li>Back on the main view, touch and hold the widget. On the QuadDeck model (App mode, EdgeTX 2.12+) it opens full screen at once; on other layouts choose <b>Full screen</b>. Touch works only in full screen. EdgeTX does not keep full screen across power cycles, so hold once after switching on. A short <b>MDL</b>, <b>SYS</b> or <b>TELE</b>, or a long <b>RTN</b>, goes back to EdgeTX (then press again for its menu; long presses inside full screen do nothing, since a widget cannot hand a key on to EdgeTX); <b>PAGE</b> keys flip the pages; the <b>wheel</b> moves between the page's buttons (a blue frame shows which), never the tabs (so a bump in flight can't change the page: PAGE does), and <b>ENTER</b> presses; values change with their − / + buttons; <b>RTN</b> goes back: it closes a dialog or picker, takes a sub-page up to its tiles, and a tab back to the one before (it never writes); <b>TELE</b> steps through a tab's pages.</li>
+</ol>
+<h3>4. Telemetry sensors</h3>
+<p>With a quad powered and linked, open <b>MDL → Telemetry → Discover new</b> once. QuadDeck reads the standard ELRS sensors (RQly, 1RSS, RxBt, Curr, Capa, FM, GPS…). Most radios add them by themselves.</p>
+<h3>5. Try it</h3>
+<p>Turn on the <b>Demo</b> option (Settings below) to see every screen with sample data and hear nothing sent anywhere; turn it off to fly. Then plug in a quad: FLY shows "Reading FC", then the craft name, its arming state and its mode switches.</p>
+<h3>6. More quads</h3>
+<p>Bind every quad to this same model with the same bind phrase. Each one is recognised by its flight controller the moment it connects; there is nothing to pick.</p>
+<h3>Remove it</h3>
+<p>Delete <code>/WIDGETS/QuadDeck/</code> and pick another widget for that screen. What it may have changed in the model, each only after you asked: Timer 1 (the timer tip), the RGB LED special functions (paused while TXled runs; switch TXled off first and they come back) and the internal module during a USB sim session (Stop puts it back).</p>
+<p><b>Nothing to set up on the quad for tuning.</b> Reading and changing Betaflight settings travels over the same ELRS telemetry link (the way the Betaflight TX Lua does). If FLY says <b>No FC data</b> while the receiver is linked: turn on Telemetry in Betaflight's Receiver tab, and check the radio model is the one this receiver is bound to (Model Match).</p>
+<p>QuadDeck writes only inside <code>/WIDGETS/QuadDeck/</code>: one small file per quad and a backup of every value it changes.</p>
+  <nav class="pager" aria-label="Previous and next"><a class="prev" href="./"><small>Previous</small>Overview</a><a class="next" href="day.html"><small>Next</small>A day at the field</a></nav>
+  </main>
+</div>
+<footer class="foot"><div class="container foot-in">
+  <nav aria-label="More"><a href="../">Home</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a><a href="https://github.com/EdenBn/QuadDeck/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/EdenBn/QuadDeck/issues">Report a problem</a></nav>
+  <p>Made by Eden Banim. MIT licence. Not affiliated with Betaflight, ExpressLRS or EdgeTX.</p>
+</div></footer>
+</body>
+</html>

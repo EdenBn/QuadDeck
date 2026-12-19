@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The screens: QuadDeck guide</title>
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="../media/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#doc">Skip to content</a>
+<header class="bar"><div class="container bar-in">
+  <a class="mark" href="../" aria-label="QuadDeck home"><img src="../media/logo.png" alt="" width="32" height="32"><span class="name">Quad<span>Deck</span></span></a>
+  <nav aria-label="Main"><a href="../">Home</a><a href="../#pages">Pages</a><a href="../#how">How it works</a><a href="./" aria-current="page">Guide</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a></nav>
+  <a class="btn primary sm" href="../install.html">Install</a>
+</div></header>
+<div class="container doc-in">
+  <nav class="side" aria-label="Guide"><a class="home" href="../">QuadDeck home</a><ol><li><a href="./">Overview</a></li><li><a href="install.html">Install</a></li><li><a href="day.html">A day at the field</a></li><li><a href="screens.html" aria-current="page">The screens</a></li><li><a href="smart.html">Smart features</a></li><li><a href="new.html">Try, Find, TXled and PIT Mode</a></li><li><a href="sim.html">Simulator</a></li><li><a href="arm.html">Arming messages</a></li><li><a href="settings.html">Settings</a></li><li><a href="radios.html">Radios</a></li><li><a href="safety.html">Safety rules</a></li><li><a href="faq.html">Questions</a></li></ol></nav>
+  <main class="doc" id="doc">
+<h1>The screens</h1><p>Five tabs in one bar at the bottom (or the PAGE keys) and the pack summary after landing. The first tab says FLY until a quad is known, then carries its name (CRAFT › Settings can keep FLY); the end of the bar shows the radio battery, or a heat or PIT ON chip when it matters. TUNE and CRAFT open on tiles; <b>&lt; Tune</b> / <b>&lt; Craft</b> goes back, TELE steps through their views. Colours mean the same everywhere: <b>grey</b> normal, <b>yellow</b> next step or selected, <b>green</b> armed or done, <b>orange</b> warning, <b>red</b> blocked or critical, always with a word as well.</p>
+<table>
+<tr><th>Screen</th><th>What it's for</th></tr>
+<tr><td>FLY</td><td>Link (LQ, dBm, packet rate, margin) left, both sticks with a light trail centre, battery right; the arm block and your mode switches below. The arm block shows the model's timer 1, or the pack's armed time when the model has no timer.</td></tr>
+<tr><td>TUNE</td><td>Tiles: Rates (grid, curve, Betaflight ⇄ Actual), PIDs (simplified sliders with the PIDs they give), Profiles, History (dated backups, Restore: only on the same firmware and profile the backup came from, and what it replaces is backed up first, so Restore again undoes it). Every write takes the safe path; <b>Try</b> runs new values without saving them.</td></tr>
+<tr><td>LINK</td><td>Link margin and range left, LQ, RSSI of both antennas, SNR. Right: three tiles. <b>Settings now</b> (the ELRS module's packet rate, TX power and Telem Ratio, each changed from here, disarmed), <b>Presets</b> (ready-made, Custom and This quad), and <b>VTX on the quad</b> (digital: set in the goggles; analog: band, channel and power). While the module and the VTX are read, the 6POS button LEDs run a loading sweep. The analog VTX uses Betaflight's words: Band, Channel, Power 3 (200 mW), Pit Mode. <b>Find my quad</b> below. Other ELRS settings stay in the ELRS Lua; a digital VTX is set in the goggles.</td></tr>
+<tr><td>SWITCHES</td><td>Every Betaflight mode on a switch: which switch, its range, where the switch is now and whether the mode is on. Move a switch and its rows light up. Radio switches: each switch and its AUX channel. Sim (after a sim session): channels 1–8 and your quads' rates.</td></tr>
+<tr><td>CRAFT</td><td>Tiles: the quad (as the FC reports it, trends, sensors, props, suggestions), <b>Packs</b> (sag and capacity trend per numbered pack), <b>Logs</b> (every pack by day; tap one for its summary; a finger slide scrolls), <b>TXled</b>, <b>Digital PIT Mode</b> (when the FC has it), <b>Settings</b> (versions, memory, errors, options). The last quad stays shown after you unplug it.</td></tr>
+</table>
+<div class="pair"><figure><img src="../media/sim/link.png" alt="LINK" width="480" height="320" loading="lazy"><figcaption>LINK</figcaption></figure><figure><img src="../media/sim/switches.png" alt="SWITCHES" width="480" height="320" loading="lazy"><figcaption>SWITCHES</figcaption></figure></div>
+<div class="pair"><figure><img src="../media/sim/link-rate.png" alt="LINK: choose a packet rate" width="480" height="320" loading="lazy"><figcaption>LINK: choose a packet rate</figcaption></figure><figure><img src="../media/sim/tune-profile.png" alt="TUNE: switch rate profile" width="480" height="320" loading="lazy"><figcaption>TUNE: switch rate profile</figcaption></figure></div>
+<div class="pair"><figure><img src="../media/sim/link-vtx.png" alt="LINK: analog VTX from the FC's VTX table" width="480" height="320" loading="lazy"><figcaption>LINK: analog VTX from the FC's VTX table</figcaption></figure><figure><img src="../media/sim/craft-trends.png" alt="CRAFT: trends over the last packs" width="480" height="320" loading="lazy"><figcaption>CRAFT: trends over the last packs</figcaption></figure></div>
+<div class="pair"><figure><img src="../media/sim/craft-tiles.png" alt="CRAFT opens on tiles" width="480" height="320" loading="lazy"><figcaption>CRAFT opens on tiles</figcaption></figure><figure><img src="../media/sim/tune-pid-preview.png" alt="TUNE: PID sliders and the PIDs they give" width="480" height="320" loading="lazy"><figcaption>TUNE: PID sliders and the PIDs they give</figcaption></figure></div>
+<div class="pair"><figure><img src="../media/sim/tune-pids.png" alt="TUNE: PIDs" width="480" height="320" loading="lazy"><figcaption>TUNE: PIDs</figcaption></figure><figure><img src="../media/sim/tx16s-tune.png" alt="Same widget on a TX16S (480 × 272)" width="480" height="320" loading="lazy"><figcaption>Same widget on a TX16S (480 × 272)</figcaption></figure></div>
+  <nav class="pager" aria-label="Previous and next"><a class="prev" href="day.html"><small>Previous</small>A day at the field</a><a class="next" href="smart.html"><small>Next</small>Smart features</a></nav>
+  </main>
+</div>
+<footer class="foot"><div class="container foot-in">
+  <nav aria-label="More"><a href="../">Home</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a><a href="https://github.com/EdenBn/QuadDeck/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/EdenBn/QuadDeck/issues">Report a problem</a></nav>
+  <p>Made by Eden Banim. MIT licence. Not affiliated with Betaflight, ExpressLRS or EdgeTX.</p>
+</div></footer>
+</body>
+</html>

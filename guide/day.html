@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A day at the field: QuadDeck guide</title>
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="../media/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#doc">Skip to content</a>
+<header class="bar"><div class="container bar-in">
+  <a class="mark" href="../" aria-label="QuadDeck home"><img src="../media/logo.png" alt="" width="32" height="32"><span class="name">Quad<span>Deck</span></span></a>
+  <nav aria-label="Main"><a href="../">Home</a><a href="../#pages">Pages</a><a href="../#how">How it works</a><a href="./" aria-current="page">Guide</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a></nav>
+  <a class="btn primary sm" href="../install.html">Install</a>
+</div></header>
+<div class="container doc-in">
+  <nav class="side" aria-label="Guide"><a class="home" href="../">QuadDeck home</a><ol><li><a href="./">Overview</a></li><li><a href="install.html">Install</a></li><li><a href="day.html" aria-current="page">A day at the field</a></li><li><a href="screens.html">The screens</a></li><li><a href="smart.html">Smart features</a></li><li><a href="new.html">Try, Find, TXled and PIT Mode</a></li><li><a href="sim.html">Simulator</a></li><li><a href="arm.html">Arming messages</a></li><li><a href="settings.html">Settings</a></li><li><a href="radios.html">Radios</a></li><li><a href="safety.html">Safety rules</a></li><li><a href="faq.html">Questions</a></li></ol></nav>
+  <main class="doc" id="doc">
+<h1>A day at the field</h1><h3>1. Plug in a pack</h3>
+<p>The quad is recognised in a few seconds. The big block tells you the one thing to do next and names the switch from your radio's mixer (SA, SB…, or AUX when it can't tell). A quad seen for the first time shows <b>New craft</b>; on CRAFT, the <b>Set up</b> tip opens four short steps that end in <b>Save craft</b>, and from then on its history is kept.</p>
+<div class="pair"><figure><img src="../media/sim/fly-prearm.png" alt="PREARM: the next step, with the switch" width="480" height="320" loading="lazy"><figcaption>PREARM: the next step, with the switch</figcaption></figure><figure><img src="../media/sim/craft.png" alt="CRAFT: this quad and its suggestions" width="480" height="320" loading="lazy"><figcaption>CRAFT: this quad and its suggestions</figcaption></figure></div>
+<h3>2. If it won't arm</h3>
+<p>The block turns red with Betaflight's own reason and the fix, so you don't have to count beeps.</p>
+<figure><img src="../media/sim/fly-throttle.png" alt="THROTTLE: throttle not at zero" width="480" height="320" loading="lazy"><figcaption>THROTTLE: throttle not at zero</figcaption></figure>
+<h3>3. Fly</h3>
+<p>Once armed, the screen stays as it is (unless you chose the armed picture). You're in the goggles, so QuadDeck never talks over EdgeTX: the radio's own voice alarms (telemetry lost, RSSI low) stay as they are. It adds only a buzz for the battery, which EdgeTX doesn't watch per cell: a short buzz at <b>low</b>, a long one at <b>land now</b>. Battery thresholds come from Betaflight, so the radio and your OSD agree. A 3-second grace ignores punch-out sag. If the link drops, the last values stay on screen and the block says when the quad was last seen armed and to turn on the beeper.</p>
+<div class="pair"><figure><img src="../media/sim/fly-armed-trail.png" alt="Armed: sticks with a light trail" width="480" height="320" loading="lazy"><figcaption>Armed: sticks with a light trail</figcaption></figure><figure><img src="../media/sim/fly-lost.png" alt="Telemetry lost" width="480" height="320" loading="lazy"><figcaption>Telemetry lost</figcaption></figure></div>
+<h3>4. Land: the pack summary</h3>
+<p>30 seconds after you disarm (or when you unplug the pack after landing) the summary opens, if the pack was armed for 10 seconds or more (a shorter arm is a bench check): armed time (and timer 1 when the model has one), mAh used, lowest voltage under load and at rest, current, a voltage chart and an LQ chart sharing one time line, and up to three findings, worst first. Arm again or tap Close. A link drop while armed is a failsafe, not a landing: no summary opens. Fly the same pack again after its summary and it stays one pack: the day adds only the new air time, and Logs gets the new part as its own line.</p>
+<figure><img src="../media/sim/summary.png" alt="Pack summary" width="480" height="320" loading="lazy"><figcaption>Pack summary</figcaption></figure>
+<h3>5. Between packs: a quick tune</h3>
+<p>Open TUNE. Rates sit in one grid like Betaflight's Rates tab: tap a cell, then − / +. The curve shows the selected axis. PIDs uses Betaflight's simplified tuning sliders. <b>Save</b> asks first, checks the quad is disarmed, backs up the old values, writes, saves on the FC, reads back and says <b>Saved and checked</b>. Didn't like it? <b>Restore previous</b>.</p>
+<div class="pair"><figure><img src="../media/sim/tune-rates.png" alt="Rates grid with the curve" width="480" height="320" loading="lazy"><figcaption>Rates grid with the curve</figcaption></figure><figure><img src="../media/sim/tune-confirm.png" alt="Confirm before any write" width="480" height="320" loading="lazy"><figcaption>Confirm before any write</figcaption></figure></div>
+  <nav class="pager" aria-label="Previous and next"><a class="prev" href="install.html"><small>Previous</small>Install</a><a class="next" href="screens.html"><small>Next</small>The screens</a></nav>
+  </main>
+</div>
+<footer class="foot"><div class="container foot-in">
+  <nav aria-label="More"><a href="../">Home</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a><a href="https://github.com/EdenBn/QuadDeck/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/EdenBn/QuadDeck/issues">Report a problem</a></nav>
+  <p>Made by Eden Banim. MIT licence. Not affiliated with Betaflight, ExpressLRS or EdgeTX.</p>
+</div></footer>
+</body>
+</html>
