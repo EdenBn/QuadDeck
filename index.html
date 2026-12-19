@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuadDeck: your quad’s dashboard and Betaflight remote on EdgeTX</title>
+<meta name="description" content="A free full-screen EdgeTX widget for FPV pilots: why the quad won't arm, rates, PIDs, ELRS and VTX from the radio, pack summaries and Find my quad. Never writes while armed.">
+<meta property="og:title" content="QuadDeck">
+<meta property="og:description" content="Your quad's dashboard and Betaflight remote, on EdgeTX. Free and open source, in public beta.">
+<meta property="og:image" content="https://edenbn.github.io/QuadDeck/media/radio.jpg">
+<link rel="icon" href="media/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="banner"><div class="container"><span>Public beta 0.13.0: tell us how it runs on your radio.</span><a href="https://github.com/EdenBn/QuadDeck/issues">Report a problem</a></div></div>
+<header class="bar"><div class="container">
+  <a class="mark" href="#top"><img src="media/logo.png" alt=""><span class="name">Quad<span>Deck</span></span></a>
+  <nav aria-label="Main">
+    <a class="wide" href="#moments">See it work</a>
+    <a class="wide" href="#how">How it works</a>
+    <a class="wide" href="#safety">Safety</a>
+    <a href="guide.html">Guide</a>
+    <a class="btn primary" href="#install">Install</a>
+  </nav>
+</div></header>
+
+<main id="top">
+<section class="story" aria-label="QuadDeck on the radio"><div class="container">
+  <div class="chapter hero" data-t="0" data-e="34.9">
+    <h1 id="h1">Your quad’s dashboard, on your radio</h1>
+    <p class="lead">See why it won’t arm, tune it, and read every pack.</p>
+    <div class="actions">
+      <a class="btn primary" href="install.html">Install in your browser</a>
+      <a class="btn" href="guide.html">Read the guide</a>
+    </div>
+    <small>Free EdgeTX widget for colour touch radios, ExpressLRS and Betaflight.</small>
+  </div>
+  <div class="chapter" data-t="0" data-e="4.2"><h2>It reads the quad first</h2><p>Plug in a pack: its ID, Betaflight version and settings.</p></div>
+  <div class="chapter" data-t="4.2" data-e="10.4"><h2>Won’t arm? It says why</h2><p>Each arming flag with its fix. Here: flip the PREARM switch.</p></div>
+  <div class="chapter" data-t="10.4" data-e="15.6"><h2>PREARM turns the rings amber</h2><p>The gimbal rings and buttons show the arm state at a glance.</p></div>
+  <div class="chapter" data-t="15.6" data-e="19.8"><h2>Armed: everything goes green</h2><p>From here the screen changes nothing by itself until you land.</p></div>
+  <div class="chapter" data-t="19.9" data-e="27.5"><h2>Link lost: the last values stay</h2><p>A drop while armed counts as a failsafe, not a landing.</p></div>
+  <div class="chapter" data-t="27.6" data-e="34.9"><h2>Then, find the quad</h2><p>Signal turns into distance, and a beep speeds up as you close in.</p></div>
+  <div class="reel"><div class="reel-in"><video src="media/radio.mp4" poster="media/radio.jpg" autoplay muted loop playsinline width="720" height="960"
+    aria-label="QuadDeck on a RadioMaster TX15, filmed: it reads the quad, says why it won’t arm, the rings turn amber at PREARM and green when armed, the last values stay when the link drops, then Find my quad"></video></div></div>
+</div></section>
+
+<section class="statement"><div class="container">
+  <p>One EdgeTX model for every quad.</p>
+  <p class="sub">It knows each quad by its flight controller and opens its profile: name, cells, packs, history.</p>
+</div></section>
+
+<section id="moments" class="block" aria-labelledby="h-moments"><div class="container">
+  <div class="headblock">
+    <h2 id="h-moments">Everything at the field</h2>
+    <p>The real widget in the EdgeTX simulator.</p>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Moments">
+    <button role="tab" aria-selected="true" aria-controls="p1" id="t1">Fly</button>
+    <button role="tab" aria-selected="false" aria-controls="p2" id="t2">Before the first arm</button>
+    <button role="tab" aria-selected="false" aria-controls="p3" id="t3">Rates</button>
+    <button role="tab" aria-selected="false" aria-controls="p4" id="t4">Rates type</button>
+    <button role="tab" aria-selected="false" aria-controls="p5" id="t5">PIDs</button>
+    <button role="tab" aria-selected="false" aria-controls="p6" id="t6">ELRS</button>
+    <button role="tab" aria-selected="false" aria-controls="p7" id="t7">Simulator</button>
+    <button role="tab" aria-selected="false" aria-controls="p8" id="t8">PIT mode</button>
+  </div>
+  <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1"><video src="media/screens/flight.mp4" poster="media/screens/flight.png" muted loop playsinline width="960" height="640" autoplay aria-label="FLY page during a flight"></video><p class="cap">What stops the arm and how to fix it, then PREARM, ARMED, battery and link.</p></div>
+  <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2"><video src="media/screens/preflight.mp4" poster="media/screens/preflight.png" muted loop playsinline width="960" height="640" preload="none" aria-label="Pre-flight card and props diagram"></video><p class="cap">Pack full or not, pack number today, frame and prop direction.</p></div>
+  <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3"><video src="media/screens/tune.mp4" poster="media/screens/tune.png" muted loop playsinline width="960" height="640" preload="none" aria-label="Changing pitch rate"></video><p class="cap">Tap a cell, press +, Save. Written, read back, and one tap to restore.</p></div>
+  <div class="panel" role="tabpanel" id="p4" aria-labelledby="t4"><video src="media/screens/rates-type.mp4" poster="media/screens/rates-type.png" muted loop playsinline width="960" height="640" preload="none" aria-label="Changing the rates type"></video><p class="cap">Compare the curves, Try without saving, then Keep or Revert.</p></div>
+  <div class="panel" role="tabpanel" id="p5" aria-labelledby="t5"><video src="media/screens/pid-numbers.mp4" poster="media/screens/pid-numbers.png" muted loop playsinline width="960" height="640" preload="none" aria-label="Simplified PID sliders"></video><p class="cap">Betaflight’s simplified sliders, and the P, I, D and FF they give.</p></div>
+  <div class="panel" role="tabpanel" id="p6" aria-labelledby="t6"><video src="media/screens/link.mp4" poster="media/screens/link.png" muted loop playsinline width="960" height="640" preload="none" aria-label="Changing ELRS packet rate"></video><p class="cap">Packet rate and TX power, each change checked.</p></div>
+  <div class="panel" role="tabpanel" id="p7" aria-labelledby="t7"><video src="media/screens/sim.mp4" poster="media/screens/sim.png" muted loop playsinline width="960" height="640" preload="none" aria-label="Starting a wireless simulator"></video><p class="cap">The ELRS module becomes a WiFi or Bluetooth joystick.</p></div>
+  <div class="panel" role="tabpanel" id="p8" aria-labelledby="t8"><video src="media/screens/pit-test.mp4" poster="media/screens/pit-test.png" muted loop playsinline width="960" height="640" preload="none" aria-label="Testing Digital PIT Mode"></video><p class="cap">A goggles-on test proves which switch turns the video off.</p></div>
+</div></section>
+
+<section class="block" aria-labelledby="h-smart"><div class="container">
+  <div class="headblock">
+    <h2 id="h-smart">It learns your switches and packs</h2>
+    <p>It only suggests. Nothing changes by itself.</p>
+  </div>
+  <ul class="rows">
+    <li><h3>Which switch does what</h3><p>Betaflight’s modes matched to your radio’s real switches.</p></li>
+    <li><h3>Time left</h3><p>From the last 30 seconds of current draw: “~1:35 left”.</p></li>
+    <li><h3>Pack health</h3><p>After landing: “Flown deep: 3.45 V/cell at rest”.</p></li>
+    <li><h3>Changed in Betaflight</h3><p>Edits made on a computer show up on the next connect.</p></li>
+  </ul>
+</div></section>
+
+<section id="how" class="block" aria-labelledby="h-how"><div class="container">
+  <div class="headblock">
+    <h2 id="h-how">How it talks to the quad</h2>
+    <p>No extra hardware and no setup on the quad: it uses the link you already fly on.</p>
+  </div>
+  <ol class="flow" aria-label="From the widget to the flight controller">
+    <li class="node lead"><b>QuadDeck</b><span>widget on the radio</span></li>
+    <li class="link" aria-hidden="true"><span>MSP over CRSF, ELRS settings</span></li>
+    <li class="node"><b>ELRS module</b><span>inside the radio</span></li>
+    <li class="link both" aria-hidden="true"><span>2.4 GHz link, telemetry back</span></li>
+    <li class="node"><b>Receiver</b><span>on the quad</span></li>
+    <li class="link" aria-hidden="true"><span>serial</span></li>
+    <li class="node"><b>Betaflight FC</b><span>reads and checked writes</span></li>
+  </ol>
+  <div class="groups" aria-hidden="true"><span>Your radio</span><span>Your quad</span></div>
+</div></section>
+
+<section id="safety" class="block band" aria-labelledby="h-safety"><div class="container">
+  <div class="headblock stacked">
+    <h2 id="h-safety">Six rules it keeps</h2>
+    <p>It can change your flight controller, so these are built in.</p>
+  </div>
+  <ol class="rules">
+    <li><h3>Never while armed</h3><p>The arm state is checked right before every write.</p></li>
+    <li><h3>Every write checked</h3><p>Backed up, written, read back, shown.</p></li>
+    <li><h3>Recognising writes nothing</h3><p>Knowing the quad only reads.</p></li>
+    <li><h3>Still in flight</h3><p>Warnings are voice and buzz only.</p></li>
+    <li><h3>Its own folder only</h3><p>And the card is backed up first.</p></li>
+    <li><h3>Hands back what it borrows</h3><p>Settings go back, even after power-off.</p></li>
+  </ol>
+</div></section>
+
+<section id="install" class="block close" aria-labelledby="h-install"><div class="container">
+  <div>
+    <h2 id="h-install">Install from your browser</h2>
+    <p class="lead">Plug in the radio by USB and follow five short steps.</p>
+    <table class="needs">
+      <tr><th scope="row">Radio</th><td>Colour touch screen, EdgeTX 2.11 or newer</td></tr>
+      <tr><th scope="row">Link</th><td>ExpressLRS with telemetry on</td></tr>
+      <tr><th scope="row">Quad</th><td>Betaflight 4.3 to 2026.12</td></tr>
+      <tr><th scope="row">Computer</th><td>Chrome or Edge</td></tr>
+    </table>
+    <div class="actions">
+      <a class="btn primary" href="install.html">Open the installer</a>
+      <a class="btn" href="https://github.com/EdenBn/QuadDeck/releases/latest">Download the zip</a>
+    </div>
+  </div>
+  <figure><img src="media/screens/preflight.png" alt="The pre-flight card on FLY" width="960" height="640" loading="lazy"><figcaption>Nothing is uploaded: it works on the card, on your computer.</figcaption></figure>
+</div></section>
+</main>
+
+<footer><div class="container">
+  <p class="word">Quad<span>Deck</span></p>
+  <ul>
+    <li><a href="guide.html">User guide</a></li>
+    <li><a href="https://github.com/EdenBn/QuadDeck">Source on GitHub</a></li>
+    <li><a href="https://github.com/EdenBn/QuadDeck/blob/main/CHANGELOG.md">Changelog</a></li>
+    <li><a href="https://github.com/EdenBn/QuadDeck/issues">Report a problem</a></li>
+  </ul>
+  <small>Made by Eden Banim, MIT licence. An independent project; Betaflight, ExpressLRS and EdgeTX belong to their communities.</small>
+</div></footer>
+
+<script>
+document.querySelectorAll('[role="tab"]').forEach((t, i, all) => {
+  const show = (tab) => all.forEach((o) => {
+    const on = o === tab, p = document.getElementById(o.getAttribute('aria-controls')), v = p.querySelector('video');
+    o.setAttribute('aria-selected', on); o.tabIndex = on ? 0 : -1; p.hidden = !on;
+    if (v) { if (on) v.play().catch(() => {}); else v.pause(); }
+  });
+  t.tabIndex = i ? -1 : 0;
+  if (!i) show(t);
+  t.addEventListener('click', () => show(t));
+  t.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; const n = all[(i + d + all.length) % all.length]; n.focus(); show(n); });
+});
+const reel = document.querySelector('.reel video');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+if (still.matches) { reel.removeAttribute('autoplay'); reel.pause(); reel.controls = true; }
+let seg = null;
+const play = (c) => {
+  document.querySelectorAll('.chapter.on').forEach((o) => o.classList.remove('on'));
+  c.classList.add('on');
+  if (still.matches) return;
+  seg = { t: +c.dataset.t, e: +c.dataset.e };
+  reel.currentTime = seg.t; reel.play().catch(() => {});
+};
+reel.addEventListener('timeupdate', () => { if (seg && reel.currentTime >= seg.e) reel.currentTime = seg.t; });
+// on phones the reel is pinned on top, so a chapter counts once it is in the free part below it
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) play(e.target); }), { rootMargin: matchMedia('(min-width: 60rem)').matches ? '-45% 0px -45% 0px' : '-62% 0px -26% 0px' });
+document.querySelectorAll('.chapter').forEach((c) => io.observe(c));
+</script>
+</body>
+</html>
