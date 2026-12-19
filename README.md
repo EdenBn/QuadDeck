@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="QuadDeck - your quad's dashboard and Betaflight remote, on the radio in your hands">
+  <img src="docs/anim/header.webp" width="400" alt="QuadDeck on a RadioMaster TX15: it reads the quad, says why it won't arm, turns the rings amber and green, finds the quad and sums up the flight">
 </p>
 
 <p align="center">
@@ -9,19 +9,15 @@
 </p>
 
 <p align="center">
+  <b>Public beta 0.13.0</b> · <a href="../../releases">Download the installer</a> · <a href="docs/quaddeck-radio.mp4">Full video</a> · <a href="../../issues">Report a problem</a>
+</p>
+
+<p align="center">
   <a href="#see-it-work">See it work</a> ·
   <a href="#install">Install</a> ·
   <a href="#safety">Safety</a> ·
   <a href="docs/GUIDE.md">User guide</a> ·
   <a href="CHANGELOG.md">Changelog</a>
-</p>
-
-<p align="center">
-  <b>Public beta 0.13.0</b> · <a href="../../releases">Download the installer</a> · <a href="../../issues">Report a problem</a>
-</p>
-
-<p align="center">
-  <img src="docs/anim/square.gif" width="480" alt="QuadDeck on a RadioMaster TX15: the five pages, flying, rates, ELRS and the simulator">
 </p>
 
 ## One model for every quad
