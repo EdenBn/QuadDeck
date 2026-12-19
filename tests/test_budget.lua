@@ -1,0 +1,104 @@
+-- Instruction budget per call (EdgeTX stops a script over 20 000; we keep ≤ 15 000) and rebuild count.
+local H = dofile("tests/harness.lua")
+local fails = 0
+local function ok(c, m) if not c then fails = fails + 1; print("FAIL " .. m) else print("ok   " .. m) end end
+local W, wgt = H.load({ Demo = 1 })
+local LIMIT = 15000
+ok(H.createCost <= LIMIT, "create() " .. H.createCost .. " instructions (demo)")
+do local _ = H.load({ Demo = 0 }); ok(H.createCost <= LIMIT, "create() " .. H.createCost .. " instructions (real)") end
+local list = { "FLY", "TUNE", "LINK", "SWITCHES", "CRAFT", "TUNE/RATES", "TUNE/PIDS", "TUNE/FILTERS", "TUNE/PROFILES", "TUNE/HISTORY",
+  "SWITCHES/CHANNELS", "SWITCHES/SIM", "LINK/FIND", "CRAFT/PIT", "CRAFT/LIGHTS", "CRAFT/QUAD", "CRAFT/PACKS", "CRAFT/LOGS", "CRAFT/SETTINGS" }
+for _, page in ipairs(list) do
+  local tab, sub = string.match(page, "^(%w+)/?(%w*)$")
+  if wgt.page ~= tab then wgt.goPage(tab) end
+  wgt.goSub(tab, sub ~= "" and sub or (tab == "SWITCHES" and "MODES" or nil))
+  H.now = H.now + 5
+  local build = H.count(W.refresh, wgt, 0, nil)
+  local most = 0
+  for _ = 1, 40 do H.now = H.now + 5; most = math.max(most, H.count(W.refresh, wgt, 0, nil)) end
+  ok(build <= LIMIT, string.format("%-17s build %5d instructions, %3d objects", page, build, H.objs))
+  ok(not wgt.failed, page .. " runs without error " .. tostring(wgt.failed or ""))
+  ok(most <= LIMIT, string.format("%-17s refresh %5d instructions (worst of 40)", page, most))
+end
+-- one logged flight opened from CRAFT > Logs, then older / newer
+wgt.goPage("CRAFT"); wgt.goSub("CRAFT", "LOGS")
+for _ = 1, 30 do H.now = H.now + 5; W.refresh(wgt, 0) end
+local uid = wgt.st.craft and wgt.st.craft.uid
+local rows = uid and wgt.logs.page(uid, 1, 2)
+ok(rows and #rows == 2, "demo log has flights")
+if rows then
+  wgt.logRow = rows[1]; wgt.dirty = true
+  local b = H.count(W.refresh, wgt, 0, nil)
+  for _ = 1, 8 do H.now = H.now + 5; b = math.max(b, H.count(W.refresh, wgt, 0, nil)) end   -- timeline read, then the charts
+  ok(b <= LIMIT and not wgt.failed, "log flight summary " .. b .. " instructions " .. tostring(wgt.failed or ""))
+  local older = wgt.logs.neighbours(uid, rows[1])
+  ok(older and older.i == 2, "older neighbour")
+end
+wgt.logRow = nil; wgt.goSub("CRAFT", nil)
+-- TUNE rates type switch: the conversion runs an axis per refresh
+wgt.goPage("TUNE"); wgt.goSub("TUNE", "RATES")
+for _ = 1, 10 do H.now = H.now + 5; W.refresh(wgt, 0) end
+local tb = wgt.tune.redit
+wgt.tune.conv = dofile("src/WIDGETS/QuadDeck/tune.lua").convertJob(tb, "BETAFLIGHT")
+local worst = 0
+for _ = 1, 20 do H.now = H.now + 5; worst = math.max(worst, H.count(W.refresh, wgt, 0, nil)) end
+ok(worst <= LIMIT and tb[23] == 0, "rates type switch: worst refresh " .. worst .. ", type now " .. tostring(tb[23]))
+-- Lights on (stick follow + throttle heat + a switch look) while FLY runs: the LEDs fit in the same frame
+do
+  local Lt = wgt.lightsGetForTest()
+  local cfg = wgt.ltCfg
+  cfg.on, cfg.armed.effect, cfg.disarmed.effect = true, "stick", "gradient"
+  cfg.switches = { { sw = "SA2", look = { effect = "breathe", color = { 0, 60, 255 }, color2 = { 0, 0, 0 }, bright = 0.3 } } }
+  wgt.ltCfg = Lt.config(cfg)
+  wgt.tune.redit = dofile("src/WIDGETS/QuadDeck/tune.lua").copy(wgt.tune.rates.bytes)   -- no unsaved change holds TUNE
+  wgt.goPage("CRAFT"); for _ = 1, 10 do H.now = H.now + 5; W.refresh(wgt, 0) end
+  wgt.goPage("FLY")
+  ok(wgt.page == "FLY", "on FLY for the Lights check")
+  local worst = 0
+  for _ = 1, 40 do H.now = H.now + 5; worst = math.max(worst, H.count(W.refresh, wgt, 0, nil)) end
+  ok(worst <= LIMIT, "FLY with Lights on: worst refresh " .. worst)
+  local ev = 0                                   -- a wheel turn, a slide and a tap: each is a full pass on top
+  for _, e in ipairs({ { EVT_ROT_RIGHT }, { EVT_ROT_LEFT }, { EVT_TOUCH_SLIDE, { x = 240, y = 160, slideX = 0, slideY = 20 } },
+    { EVT_TOUCH_TAP, { x = 470, y = 310 } } }) do
+    H.now = H.now + 5; ev = math.max(ev, H.count(W.refresh, wgt, e[1], e[2]))
+  end
+  ok(ev <= LIMIT and wgt.page == "FLY", "FLY with Lights on, wheel / slide / tap: worst " .. ev)
+  local bgw = 0
+  for _ = 1, 20 do H.now = H.now + 5; bgw = math.max(bgw, H.count(W.background, wgt)) end
+  ok(bgw <= LIMIT, "background with Lights on: " .. bgw)
+  wgt.ltCfg.on = false; wgt.ltCfg = Lt.config(wgt.ltCfg)
+end
+-- a season: 20 craft files on the card, 100 flying days in the log. Every frame until the page is whole.
+do
+  local function craftFile(i)
+    local t = { "v=1", "name=Quad " .. i, "uid=" .. string.format("%024X", i), "cells=4", "video=digital", "capacity=1300",
+      "hTime=" .. string.rep("185,", 19) .. "185", "hHover=" .. string.rep("31,", 19) .. "31", "hCap=" .. string.rep("1280,", 19) .. "1280",
+      "fM=" .. string.rep("0:0:1700-2100;", 12), "fB=1300,3.30,4.30,3.50", "fV=1,1,25", "fX=Quad X, props out" }
+    for p = 1, 4 do t[#t + 1] = "fR" .. p .. "=" .. string.rep("0A", 23); t[#t + 1] = "fP" .. p .. "=" .. string.rep("64", 8) end
+    return table.concat(t, "\n") .. "\n"
+  end
+  for i = 1, 20 do H.files["/WIDGETS/QuadDeck/crafts/" .. string.format("%024X", i) .. ".txt"] = craftFile(i) end
+  W, wgt = H.load({ Demo = 1 })                -- a fresh start: nothing kept from the pages above
+  for _ = 1, 5 do H.now = H.now + 5; W.refresh(wgt, 0) end
+  for _, pg in ipairs({ { "CRAFT", "QUAD" }, { "SWITCHES", "SIM" } }) do
+    wgt.goPage(pg[1]); wgt.goSub(pg[1], pg[2])
+    local w = 0
+    for _ = 1, 20 do H.now = H.now + 5; w = math.max(w, H.count(W.refresh, wgt, 0, nil)) end
+    ok(w <= LIMIT and not wgt.failed, pg[1] .. "/" .. pg[2] .. " with 20 craft files: worst " .. w)
+  end
+  local u = wgt.st.craft and wgt.st.craft.uid
+  local t = { "v=1" }
+  for d = 1, 100 do for k = 1, 4 do
+    t[#t + 1] = string.format("2026-%02d-%02d,1%d:00,180,%d,3.51,850,92,1,,1300,0.0123", 1 + (d - 1) // 28, 1 + (d - 1) % 28, k, k)
+  end end
+  H.files["/WIDGETS/QuadDeck/logs/" .. u .. ".idx"] = table.concat(t, "\n") .. "\n"
+  wgt.logs.close()                              -- read the new log
+  wgt.goPage("CRAFT"); wgt.goSub("CRAFT", "LOGS")
+  local w = 0
+  for _ = 1, 60 do H.now = H.now + 5; w = math.max(w, H.count(W.refresh, wgt, 0, nil)) end
+  ok(w <= LIMIT and not wgt.failed, "CRAFT/LOGS with 100 flying days: worst " .. w)
+end
+local bg = H.count(W.background, wgt)
+ok(bg <= LIMIT, "background " .. bg .. " instructions")
+print(fails == 0 and "all budget tests passed" or (fails .. " failed"))
+os.exit(fails == 0 and 0 or 1)

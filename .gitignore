@@ -1,0 +1,6 @@
+Thumbs.db
+.DS_Store
+*.tmp
+*.luac
+backup/
+dist/

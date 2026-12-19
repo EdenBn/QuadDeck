@@ -1,0 +1,36 @@
+QuadDeck - install
+====================
+by Eden Banim
+Needs: EdgeTX 2.11 or newer on a colour touch radio (480x320 or 480x272), ELRS/CRSF link.
+BETA: please report problems at https://github.com/EdenBn/QuadDeck/issues
+Full guide with pictures: guide.html in this folder.
+
+EASIEST (any computer with Chrome or Edge)
+1. Open QuadDeck-installer.html in Chrome or Edge and follow its steps.
+   It backs up the whole card first and shows the plan before writing.
+
+AUTOMATIC (Windows)
+1. Plug the radio in by USB, pick "USB Storage (SD)".
+2. Double-click install.cmd and type the radio's drive letter.
+   It shows what it will do, then asks before writing.
+   - Backs up the whole SD card to backup\ in this folder first.
+   - Copies the widget to WIDGETS\QuadDeck, Find my quad to SCRIPTS\TOOLS
+     and the model picture to IMAGES.
+   - Adds a NEW model "QuadDeck", copied from the model you use now, with
+     QuadDeck as its first screen. Your own models are not changed.
+3. Unplug, select the model "QuadDeck", touch and hold the widget (opens full screen).
+
+MANUAL (any computer)
+1. Back up your SD card (copy everything to your computer).
+2. Copy the folders WIDGETS, SCRIPTS and IMAGES from SD\ in this package to the root
+   of the radio's SD card (merge with the folders already there).
+3. On the radio, in your ELRS model: TELE / Screens -> add a screen,
+   layout = one full zone, turn off top bar, sliders and trims.
+   Setup widgets -> tap the zone -> QuadDeck.
+4. Touch and hold the widget, choose Full screen if a menu opens.
+   Optional: Model setup -> model picture -> quaddeck.png.
+
+Try it without a quad: widget settings -> Demo on. Turn Demo off to fly.
+
+REMOVE
+Delete WIDGETS\QuadDeck and SCRIPTS\TOOLS\QD_Find.lua (and the QuadDeck model if you made one).

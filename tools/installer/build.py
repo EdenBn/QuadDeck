@@ -1,0 +1,19 @@
+# QuadDeck · © 2026 Eden Banim · MIT
+# Builds dist/QuadDeck-installer.html: the installer page with qd-model.js and every widget file inside it,
+# so it runs from a download or a web page with nothing else next to it.
+import base64, json, pathlib
+root = pathlib.Path(__file__).resolve().parents[2]
+src, here = root / "src", root / "tools" / "installer"
+files = {}
+for p in sorted(src.rglob("*")):
+    rel = p.relative_to(src).as_posix()
+    if p.is_file() and (rel.startswith("WIDGETS/QuadDeck/") or rel == "SCRIPTS/TOOLS/QD_Find.lua" or rel == "IMAGES/quaddeck.png") \
+            and "/crafts/" not in rel and not rel.endswith(".luac"):
+        files[rel] = base64.b64encode(p.read_bytes()).decode()
+page = (here / "index.src.html").read_text(encoding="utf-8")
+page = page.replace("/*QDMODEL*/", (here / "qd-model.js").read_text(encoding="utf-8"), 1)
+page = page.replace("/*FILES*/{}", json.dumps(files, indent=0), 1)
+out = root / "dist" / "QuadDeck-installer.html"
+out.parent.mkdir(exist_ok=True)
+out.write_text(page, encoding="utf-8", newline="\n")
+print(out, len(files), "files", out.stat().st_size // 1024, "KB")
