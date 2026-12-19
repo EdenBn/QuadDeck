@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/anim/header.webp" width="400" alt="QuadDeck on a RadioMaster TX15: it reads the quad, says why it won't arm, turns the rings amber and green, keeps the last values when the link drops and helps find the quad">
+  <img src="docs/anim/header.webp" width="400" alt="QuadDeck on a RadioMaster TX15: it reads the quad, says why it won't arm, and the rings turn amber at PREARM and green when armed">
 </p>
 
 <p align="center">
