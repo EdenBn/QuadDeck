@@ -1,7 +1,7 @@
 # QuadDeck – how it is built
 
-One EdgeTX Lua widget (LVGL, full screen) plus two small scripts. The logic modules don't draw anything,
-so the colour widget and the mono lite version share them.
+One EdgeTX Lua widget (LVGL, full screen) plus a small Tools script. The logic modules don't draw anything,
+so the widget and the Tools script share them.
 
 ## Files
 
@@ -20,8 +20,7 @@ so the colour widget and the mono lite version share them.
 | `lights.lua` | gimbal rings + SW buttons: looks, overlays, button feedback; ≤ 20 Hz, only changed LEDs | no |
 | `logs.lua` `heat.lua` `pit.lua` | flight log files, heat heads-up, Digital PIT Mode slots | no |
 | `demo.lua` | a fake FC + ELRS module + flights for the Demo option and the tests | no |
-| `SCRIPTS/TOOLS/QD_Find.lua` | Find from the Tools menu (any radio) | yes (lcd) |
-| `SCRIPTS/TELEMETRY/qd.lua` | lite screen for 128×64 radios | yes (lcd) |
+| `SCRIPTS/TOOLS/QD_Find.lua` | Find from the Tools menu | yes (lcd) |
 
 ## Where it runs: flying comes first
 
@@ -111,7 +110,7 @@ background(), Lights running on FLY and the rates conversion; the target is 15 0
 
 ## Files on the SD card
 
-All under `/WIDGETS/QuadDeck/` (the mono lite only reads `/SCRIPTS/QD/`).
+All under `/WIDGETS/QuadDeck/`.
 
 | File | What |
 |---|---|

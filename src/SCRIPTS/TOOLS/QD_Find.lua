@@ -1,8 +1,8 @@
 -- QuadDeck · Find my quad, from the radio's Tools menu (same logic as LINK > Find in the widget).
--- Needs find.lua + elrs.lua in /WIDGETS/QuadDeck/ (colour radios) or /SCRIPTS/QD/ (mono radios). ELRS power / Dynamic are backed up before the first change
+-- Needs find.lua + elrs.lua in /WIDGETS/QuadDeck/. ELRS power / Dynamic are backed up before the first change
 -- and put back when you leave (RTN). © 2026 Eden Banim
 local toolName = "TNS|QD Find my quad|TNE"
-local DIR = (fstat and fstat("/WIDGETS/QuadDeck/find.lua")) and "/WIDGETS/QuadDeck/" or "/SCRIPTS/QD/"
+local DIR = "/WIDGETS/QuadDeck/"
 local FINDF = DIR .. "find_state.txt"
 local Fd, E, P, map, cur, s, toneAt, leaving, armed
 local floor = math.floor
@@ -93,17 +93,6 @@ local function run(event)
   lcd.clear()
   local W = LCD_W
   local pw = tlm("TPWR")
-  if W < 300 then                                  -- small mono screen (128x64)
-    lcd.drawText(0, 0, "Find", BOLD)
-    lcd.drawText(W, 0, s.stage == "finding" and "finding" or s.stage == "closing" and "closing in" or "pinpointing", RIGHT + SMLSIZE)
-    lcd.drawText(0, 12, s.pathLoss and (floor(s.pathLoss + 0.5) .. "dB") or "-", DBLSIZE)
-    lcd.drawText(W, 14, s.trend or "", RIGHT + BOLD)
-    lcd.drawText(W, 24, s.best and ("best " .. floor(s.best + 0.5)) or "", RIGHT + SMLSIZE)
-    lcd.drawText(0, 34, (pw and (floor(pw) .. "mW") or "-") .. (Fd.mode == "max" and " max" or " auto"), SMLSIZE)
-    lcd.drawText(0, 44, s.hint or s.why or "", SMLSIZE)
-    lcd.drawText(0, LCD_H - 8, "ENT max/auto  RTN back", SMLSIZE)
-    return 0
-  end
   lcd.drawText(8, 6, "Find my quad", BOLD)
   lcd.drawText(W - 8, 6, s.stage == "finding" and "Finding link" or s.stage == "closing" and "Closing in" or "Pinpointing", RIGHT)
   lcd.drawText(8, 34, "Path loss (lower = closer)", SMLSIZE)

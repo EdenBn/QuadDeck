@@ -1,6 +1,6 @@
 -- EdgeTX's Lua has no string metatable: s:find() fails on the radio. Use string.find(s, ...).
 local fails = 0
-for _, f in ipairs({ "main", "msp", "parse", "state", "flight", "alerts", "elrs", "tune", "demo", "find", "lights", "logs", "heat", "pit", "tab_tune", "tab_link", "tab_craft", "tab_switches", "../../SCRIPTS/TOOLS/QD_Find", "../../SCRIPTS/TELEMETRY/qd" }) do
+for _, f in ipairs({ "main", "msp", "parse", "state", "flight", "alerts", "elrs", "tune", "demo", "find", "lights", "logs", "heat", "pit", "tab_tune", "tab_link", "tab_craft", "tab_switches", "../../SCRIPTS/TOOLS/QD_Find" }) do
   local n = 0
   for line in io.lines("src/WIDGETS/QuadDeck/" .. f .. ".lua") do
     n = n + 1
