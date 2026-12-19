@@ -855,7 +855,7 @@ local function pageFly(wgt, W, H)
       local l, fc, cr = {}, st.fc, st.craft
       if cr and cr.chg then                      -- "Changed: Rates +1" (details on CRAFT)
         local _, n = string.gsub(cr.chg, ";", "")
-        l[#l + 1] = { false, string.match(cr.chg, "%a+") .. " changed" .. (n > 0 and (" (+" .. n .. " more)") or "") }
+        l[#l + 1] = { false, "Changed: " .. string.match(cr.chg, "%a+") .. (n > 0 and (" +" .. n) or "") }   -- one line in the 168 px card
       end
       if cr and cr.lr == "1" then               -- long range craft (CRAFT > Quad): GPS and link margin first
         local sats, m = i.sats and floor(i.sats) or 0, margin(i)

@@ -2,7 +2,7 @@
 
 A dashboard for Betaflight quads on EdgeTX colour radios. It recognises the quad you plug in, tells you why it won't arm, keeps quiet while you fly, explains each pack when you land, and lets you change the few settings you change in the field, without a laptop.
 
-> Every screen below is a real screenshot of the widget running in the EdgeTX 2.12 simulator (RadioMaster TX15, 480 × 320), fed with its built-in Demo data. Your screens follow your own quads, switches and Betaflight setup. Guide version 0.12.0, matching widget build 0.12.0.
+> Every screen below is a real screenshot of the widget running in the EdgeTX 2.12 simulator (RadioMaster TX15, 480 × 320), fed with its built-in Demo data. Your screens follow your own quads, switches and Betaflight setup. Guide version 0.13.0.
 
 [What it is](#what-it-is) · [Install](#install) · [A day at the field](#a-day-at-the-field) · [The screens](#the-screens) · [Smart features](#smart-features) · [Try, Find, TXled, PIT](#try-find-txled-and-pit-mode) · [Simulator](#simulator) · [Arming messages](#arming-messages) · [Settings](#settings) · [Radios](#radios) · [How it works](#how-it-works) · [Safety rules](#safety-rules) · [Questions](#questions)
 
