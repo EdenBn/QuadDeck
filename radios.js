@@ -6,12 +6,11 @@ export const TX15 = {
   // measured off RadioMaster's front diagram: 1 px there = 1.2255 units here; the outline from its traced silhouette
   body: { x0: 50, x1: 1050, top: 250, bottom: 1167, rTop: 160, ryTop: 196, rBottom: 232, depth: 260, grips: true },
   seams: ['M126 608C150 804 175 1012 261 1165', 'M974 608C950 804 925 1012 839 1165'],
-  antenna: { post: [486, 614, 100, 262], bar: [159, 941, 24, 110] },
   // [x, y, tilt in the drawing, positions]
   toggles: { SA: [152, 357, -24, 3], SB: [263, 326, 0, 3], SC: [837, 326, 0, 3], SD: [948, 357, 24, 3] },
   shoulders: { SE: 220, SF: 880 },
   dials: { S1: [409, 332], S2: [691, 332] }, dialBar: [366, 289, 734, 375],
-  speaker: [549, 455, 92, 37], badge: 'TX15',
+  speaker: [549, 455, 92, 37],
   gimbals: [[286, 571], [814, 571]], gimbal: { pocket: 137, plate: [233, 214], slot: [190, 86] },
   // LED rings as lights.lua: 0-9 right ring from 190°, 10-19 left ring from 10°, clockwise; 20-25 buttons 1-6
   rings: { r: 129, list: [{ g: 1, first: 0, at: 190 }, { g: 0, first: 10, at: 10 }] },
@@ -33,7 +32,6 @@ export const TX15 = {
 export const BOXER = {
   name: 'RadioMaster Boxer', board: 'boxer',
   body: { x0: -110, x1: 1210, top: 250, bottom: 1060, rTop: 210, rBottom: 330, depth: 300, grips: true },
-  antenna: { post: [500, 600, 150, 262], bar: [330, 770, 96, 156] },
   toggles: { SA: [120, 338, -22, 2], SB: [236, 306, -8, 3], SC: [864, 306, 8, 3], SD: [980, 338, 22, 2] },
   shoulders: { SE: 150, SF: 950 },
   dials: { S1: [420, 330], S2: [680, 330] },
