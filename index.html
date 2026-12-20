@@ -35,13 +35,10 @@
       <div class="cam"><div class="radio" data-look="idle">
 <svg class="tx" viewBox="0 0 1100 1180" role="img" aria-label="A drawn RadioMaster TX15 Max with QuadDeck on its screen">
   <defs>
-    <!-- carbon twill faceplate: fine, matte, each tow with its own sheen -->
-    <linearGradient id="towA" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--rad-body)"/><stop offset=".5" style="stop-color:var(--rad-weave)"/><stop offset="1" style="stop-color:var(--rad-body)"/></linearGradient>
-    <linearGradient id="towB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rad-body-2)"/><stop offset=".5" style="stop-color:var(--rad-body)"/><stop offset="1" style="stop-color:var(--rad-body-2)"/></linearGradient>
-    <pattern id="cf" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
-      <rect width="5" height="5" style="fill:url(#towA)"/><rect x="5" y="5" width="5" height="5" style="fill:url(#towA)"/>
-      <rect x="5" width="5" height="5" style="fill:url(#towB)"/><rect y="5" width="5" height="5" style="fill:url(#towB)"/>
-    </pattern>
+    <!-- matte painted faceplate: one smooth fall of light, no texture -->
+    <linearGradient id="cf" x1="0" y1="0" x2=".25" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-body)"/><stop offset="1" style="stop-color:var(--rad-body-2)"/>
+    </linearGradient>
     <!-- one soft key light from the top; the lower face falls into shade -->
     <linearGradient id="key" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" style="stop-color:var(--rad-hi);stop-opacity:.09"/>
@@ -112,7 +109,7 @@
     <path d="M198 24 H902 Q930 24 935 50 L941 90 Q944 110 922 110 H178 Q156 110 159 90 L165 50 Q170 24 198 24 Z" style="fill:url(#ant)"/>
   </g>
 
-  <!-- shell, then the carbon faceplate -->
+  <!-- shell, then the faceplate -->
   <path d="M180 250 H920 A130 130 0 0 1 1050 380 V938 A210 210 0 0 1 840 1148 H260 A210 210 0 0 1 50 938 V380 A130 130 0 0 1 180 250 Z" style="fill:url(#shell)" filter="url(#bevel)"/>
   <g clip-path="url(#face)">
     <rect x="50" y="250" width="1000" height="900" style="fill:url(#cf)"/>
