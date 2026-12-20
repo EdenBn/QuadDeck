@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/anim/header.webp" width="400" alt="QuadDeck on a drawn TX15 with its real simulator screen: why it will not arm, amber rings at PREARM, green when armed, red when the link is lost, then the pack summary">
+  <a href="https://edenbn.github.io/QuadDeck/"><img src="docs/site.png" width="720" alt="The QuadDeck website: a drawn TX15 showing the widget's real FLY screen, armed, with green gimbal rings. Opens the website"></a>
 </p>
 
 <p align="center">
