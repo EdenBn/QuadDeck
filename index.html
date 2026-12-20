@@ -25,169 +25,198 @@
 <main id="main">
 <section class="story" aria-label="QuadDeck on a radio">
   <div class="container story-in">
+    <div class="lede hero" data-t="0" data-e="36" data-zoom="full">
+      <h1>Your quad’s dashboard, on your radio</h1>
+      <p class="lead">A free EdgeTX widget for Betaflight quads on ExpressLRS.</p>
+      <div class="actions"><a class="btn primary" href="install.html">Install in your browser</a><a class="btn" href="guide/">Read the guide</a></div>
+      <p class="meta">Public beta 0.13.0, for colour touch radios. The screen is the real widget, recorded in the EdgeTX simulator.</p>
+    </div>
+    <div class="pin">
+      <div class="cam"><div class="radio" data-look="idle">
+<svg class="tx" viewBox="0 0 1100 1180" role="img" aria-label="A drawn RadioMaster TX15 Max with QuadDeck on its screen">
+  <defs>
+    <!-- carbon twill faceplate: fine, matte, each tow with its own sheen -->
+    <linearGradient id="towA" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--rad-body)"/><stop offset=".5" style="stop-color:var(--rad-weave)"/><stop offset="1" style="stop-color:var(--rad-body)"/></linearGradient>
+    <linearGradient id="towB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rad-body-2)"/><stop offset=".5" style="stop-color:var(--rad-body)"/><stop offset="1" style="stop-color:var(--rad-body-2)"/></linearGradient>
+    <pattern id="cf" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+      <rect width="5" height="5" style="fill:url(#towA)"/><rect x="5" y="5" width="5" height="5" style="fill:url(#towA)"/>
+      <rect x="5" width="5" height="5" style="fill:url(#towB)"/><rect y="5" width="5" height="5" style="fill:url(#towB)"/>
+    </pattern>
+    <!-- one soft key light from the top; the lower face falls into shade -->
+    <linearGradient id="key" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-hi);stop-opacity:.09"/>
+      <stop offset=".45" style="stop-color:var(--rad-hi);stop-opacity:.02"/>
+      <stop offset="1" style="stop-color:var(--rad-edge);stop-opacity:.5"/>
+    </linearGradient>
+    <radialGradient id="vign" cx=".5" cy=".42" r=".62">
+      <stop offset=".7" style="stop-color:var(--rad-edge);stop-opacity:0"/><stop offset="1" style="stop-color:var(--rad-edge);stop-opacity:.55"/>
+    </radialGradient>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-shell-hi)"/><stop offset=".5" style="stop-color:var(--rad-shell)"/><stop offset="1" style="stop-color:var(--rad-edge)"/>
+    </linearGradient>
+    <linearGradient id="ant" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-shell)"/><stop offset="1" style="stop-color:var(--rad-edge)"/>
+    </linearGradient>
+    <radialGradient id="anod" cx=".38" cy=".3" r=".85">
+      <stop offset="0" style="stop-color:var(--rad-anod-hi)"/><stop offset=".6" style="stop-color:var(--rad-anod)"/><stop offset="1" style="stop-color:var(--rad-anod-2)"/>
+    </radialGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-metal-hi)"/><stop offset=".55" style="stop-color:var(--rad-metal)"/><stop offset="1" style="stop-color:var(--rad-metal-2)"/>
+    </linearGradient>
+    <linearGradient id="lever" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" style="stop-color:var(--rad-metal-2)"/><stop offset=".4" style="stop-color:var(--rad-metal-hi)"/><stop offset="1" style="stop-color:var(--rad-metal)"/>
+    </linearGradient>
+    <pattern id="knurl" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="5" height="5" style="fill:var(--rad-metal)"/><rect width="2.5" height="2.5" style="fill:var(--rad-metal-2)"/>
+    </pattern>
+    <pattern id="ribs" width="8" height="7" patternUnits="userSpaceOnUse"><rect width="8" height="7" style="fill:var(--rad-anod-2)"/><rect width="8" height="3" style="fill:var(--rad-anod-hi)"/></pattern>
+    <pattern id="holes" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="5.5" cy="5.5" r="2.2" style="fill:var(--rad-edge)"/></pattern>
+    <linearGradient id="roll" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" style="stop-color:var(--rad-edge);stop-opacity:.8"/><stop offset=".35" style="stop-color:var(--rad-hi);stop-opacity:.12"/><stop offset=".55" style="stop-color:var(--rad-edge);stop-opacity:0"/><stop offset="1" style="stop-color:var(--rad-edge);stop-opacity:.85"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-hi);stop-opacity:.10"/><stop offset=".4" style="stop-color:var(--rad-hi);stop-opacity:0"/>
+    </linearGradient>
+
+    <filter id="bevel" x="-5%" y="-5%" width="110%" height="110%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="14" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="7" specularConstant=".45" specularExponent="30" result="s" style="lighting-color:var(--rad-hi)"><feDistantLight azimuth="270" elevation="42"/></feSpecularLighting>
+      <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+      <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k2="1" k3=".28"/>
+    </filter>
+    <filter id="bevel-sm" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="3" specularConstant=".6" specularExponent="22" result="s" style="lighting-color:var(--rad-hi)"><feDistantLight azimuth="270" elevation="45"/></feSpecularLighting>
+      <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+      <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k2="1" k3=".38"/>
+    </filter>
+    <!-- recesses: the shade falls in from the top edge -->
+    <filter id="inset" x="-10%" y="-10%" width="120%" height="120%">
+      <feComponentTransfer in="SourceAlpha" result="inv"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
+      <feGaussianBlur in="inv" stdDeviation="5"/><feOffset dy="6" result="o"/>
+      <feFlood style="flood-color:var(--rad-edge)" flood-opacity=".95"/><feComposite in2="o" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="sh"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge>
+    </filter>
+    <filter id="lift" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="4" style="flood-color:var(--rad-edge)" flood-opacity=".8"/></filter>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="soft" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="18"/></filter>
+    <clipPath id="face"><path d="M188 266 H912 A122 122 0 0 1 1034 388 V938 A194 194 0 0 1 840 1132 H260 A194 194 0 0 1 66 938 V388 A122 122 0 0 1 188 266 Z"/></clipPath>
+  </defs>
+
+  <!-- contact shadow -->
+  <ellipse cx="550" cy="1160" rx="470" ry="16" style="fill:var(--rad-edge)" opacity=".95" filter="url(#soft)"/>
+
+  <!-- folding T antenna -->
+  <g filter="url(#bevel)">
+    <path d="M497 100 H603 L614 262 H486 Z" style="fill:url(#ant)"/>
+    <path d="M198 24 H902 Q930 24 935 50 L941 90 Q944 110 922 110 H178 Q156 110 159 90 L165 50 Q170 24 198 24 Z" style="fill:url(#ant)"/>
+  </g>
+
+  <!-- shell, then the carbon faceplate -->
+  <path d="M180 250 H920 A130 130 0 0 1 1050 380 V938 A210 210 0 0 1 840 1148 H260 A210 210 0 0 1 50 938 V380 A130 130 0 0 1 180 250 Z" style="fill:url(#shell)" filter="url(#bevel)"/>
+  <g clip-path="url(#face)">
+    <rect x="50" y="250" width="1000" height="900" style="fill:url(#cf)"/>
+    <rect x="50" y="250" width="1000" height="900" style="fill:url(#key)"/>
+    <rect x="50" y="250" width="1000" height="900" style="fill:url(#vign)"/>
+  </g>
+  <path d="M188 266 H912 A122 122 0 0 1 1034 388" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="2"/>
+
+  <!-- top: four 3-position toggles, the S1 / S2 dials on a recessed bar -->
+  <rect x="336" y="282" width="428" height="70" rx="35" class="well" filter="url(#inset)"/>
+  <g class="dial" transform="translate(392 317)"><circle r="27" style="fill:url(#knurl)" filter="url(#lift)"/><circle r="20" style="fill:url(#anod)"/><text y="6" class="lbl on">S1</text></g>
+  <g class="dial" transform="translate(708 317)"><circle r="27" style="fill:url(#knurl)" filter="url(#lift)"/><circle r="20" style="fill:url(#anod)"/><text y="6" class="lbl on">S2</text></g>
+  <g class="sw">
+    <g transform="translate(132 348)"><circle r="27" class="well" filter="url(#inset)"/><circle r="20" style="fill:url(#anod)" filter="url(#bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#silver)"/><g filter="url(#lift)" transform="rotate(-24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#lever)"/></g></g>
+    <g transform="translate(248 324)"><circle r="27" class="well" filter="url(#inset)"/><circle r="20" style="fill:url(#anod)" filter="url(#bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#silver)"/><g filter="url(#lift)" transform="rotate(-24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#lever)"/></g></g>
+    <g transform="translate(852 324)"><circle r="27" class="well" filter="url(#inset)"/><circle r="20" style="fill:url(#anod)" filter="url(#bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#silver)"/><g filter="url(#lift)" transform="rotate(24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#lever)"/></g></g>
+    <g transform="translate(968 348)"><circle r="27" class="well" filter="url(#inset)"/><circle r="20" style="fill:url(#anod)" filter="url(#bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#silver)"/><g filter="url(#lift)" transform="rotate(24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#lever)"/></g></g>
+    <g class="lbl"><text x="182" y="300">SA</text><text x="300" y="290">SB</text><text x="800" y="290">SC</text><text x="918" y="300">SD</text></g>
+  </g>
+
+  <!-- speaker badge -->
+  <ellipse cx="550" cy="440" rx="86" ry="38" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
+  <ellipse cx="550" cy="440" rx="72" ry="26" class="well"/>
+  <ellipse cx="550" cy="440" rx="66" ry="21" style="fill:url(#holes)"/>
+
+  <!-- gimbals: a full LED ring round each opening, a metal cup, the frame and the stick -->
+  <g class="rings">
+    <g class="glow" filter="url(#glow)"><circle cx="270" cy="578" r="134"/><circle cx="830" cy="578" r="134"/></g>
+    <circle class="ring" cx="270" cy="578" r="134"/><circle class="ring" cx="830" cy="578" r="134"/>
+  </g>
+  <g class="gimbal" transform="translate(270 578)">
+    <circle r="128" class="well" filter="url(#inset)"/>
+    <circle r="118" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
+    <circle cx="-96" cy="-50" r="5" class="screw"/><circle cx="96" cy="-50" r="5" class="screw"/><circle cx="-96" cy="50" r="5" class="screw"/><circle cx="96" cy="50" r="5" class="screw"/>
+    <rect x="-86" y="-64" width="172" height="128" rx="12" style="fill:url(#silver)" filter="url(#bevel-sm)"/>
+    <rect x="-64" y="-42" width="128" height="84" rx="8" class="well" filter="url(#inset)"/>
+    <rect x="-30" y="-18" width="60" height="36" rx="6" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
+    <rect x="-7" y="0" width="14" height="34" rx="5" style="fill:url(#lever)"/>
+    <g transform="translate(0 36)" filter="url(#lift)"><circle r="22" style="fill:url(#knurl)"/><circle r="22" style="fill:url(#anod)" opacity=".35"/><circle r="9" style="fill:url(#silver)"/></g>
+  </g>
+  <g class="gimbal" transform="translate(830 578)">
+    <circle r="128" class="well" filter="url(#inset)"/>
+    <circle r="118" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
+    <circle cx="-96" cy="-50" r="5" class="screw"/><circle cx="96" cy="-50" r="5" class="screw"/><circle cx="-96" cy="50" r="5" class="screw"/><circle cx="96" cy="50" r="5" class="screw"/>
+    <rect x="-86" y="-64" width="172" height="128" rx="12" style="fill:url(#silver)" filter="url(#bevel-sm)"/>
+    <rect x="-64" y="-42" width="128" height="84" rx="8" class="well" filter="url(#inset)"/>
+    <rect x="-30" y="-18" width="60" height="36" rx="6" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
+    <g filter="url(#lift)"><circle r="22" style="fill:url(#knurl)"/><circle r="22" style="fill:url(#anod)" opacity=".35"/><circle r="9" style="fill:url(#silver)"/></g>
+  </g>
+
+  <!-- power, with its LED ring -->
+  <g transform="translate(550 574)">
+    <circle r="40" class="well" filter="url(#inset)"/>
+    <circle r="31" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
+    <g class="pwr-led"><circle r="34" filter="url(#glow)"/><circle r="34"/><path d="M-9 -7 A12 12 0 1 0 9 -7 M0 -15 V-2"/></g>
+  </g>
+
+  <!-- trims T3 / T2 and the lanyard loop -->
+  <g class="trim">
+    <rect x="467" y="640" width="30" height="64" rx="11" class="well" filter="url(#inset)"/><rect x="472" y="660" width="20" height="26" rx="5" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
+    <rect x="603" y="640" width="30" height="64" rx="11" class="well" filter="url(#inset)"/><rect x="608" y="660" width="20" height="26" rx="5" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
+    <rect x="236" y="757" width="64" height="30" rx="11" class="well" filter="url(#inset)"/><rect x="256" y="762" width="26" height="20" rx="5" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
+    <rect x="800" y="757" width="64" height="30" rx="11" class="well" filter="url(#inset)"/><rect x="818" y="762" width="26" height="20" rx="5" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
+  </g>
+  <ellipse cx="550" cy="706" rx="20" ry="15" fill="none" style="stroke:url(#silver)" stroke-width="7" filter="url(#lift)"/>
+  <g class="lbl"><text x="446" y="700">T3</text><text x="656" y="700">T2</text><text x="322" y="782">T4</text><text x="778" y="782">T1</text></g>
+
+  <!-- buttons 1-6, each lit from below -->
+  <g class="keys">
+    <g class="glow" filter="url(#glow)"><circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/></g>
+    <circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/>
+  </g>
+  <g fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".18" stroke-width="2"><circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/></g>
+  <g class="lbl"><text x="384" y="746">1</text><text x="440" y="746">2</text><text x="496" y="746">3</text><text x="604" y="746">4</text><text x="660" y="746">5</text><text x="716" y="746">6</text></g>
+
+  <!-- SYS, MDL and the four keys left of the screen -->
+  <g filter="url(#bevel-sm)"><circle cx="146" cy="770" r="31" style="fill:url(#anod)"/><circle cx="954" cy="770" r="31" style="fill:url(#anod)"/>
+    <rect x="210" y="845" width="86" height="38" rx="19" style="fill:url(#anod)"/><rect x="210" y="903" width="86" height="38" rx="19" style="fill:url(#anod)"/>
+    <rect x="210" y="961" width="86" height="38" rx="19" style="fill:url(#anod)"/><rect x="210" y="1019" width="86" height="38" rx="19" style="fill:url(#anod)"/></g>
+  <g class="lbl on sm"><text x="146" y="777">SYS</text><text x="954" y="777">MDL</text><text x="253" y="870">RTN</text><text x="253" y="928">PAGE&gt;</text><text x="253" y="986">PAGE&lt;</text><text x="253" y="1044">TELE</text></g>
+
+  <!-- scroll wheel -->
+  <rect x="816" y="828" width="60" height="252" rx="30" class="well" filter="url(#inset)"/>
+  <rect x="824" y="872" width="44" height="164" rx="10" style="fill:url(#ribs)"/>
+  <rect x="824" y="872" width="44" height="164" rx="10" style="fill:url(#roll)"/>
+
+  <!-- screen: a black glass panel; the live screen sits on top in HTML -->
+  <rect x="336" y="816" width="428" height="296" rx="14" class="bezel" filter="url(#inset)"/>
+</svg>
+
+        <div class="lcd"><video id="fly" src="media/fly.mp4" poster="media/fly.png" muted playsinline loop preload="auto" aria-label="QuadDeck's FLY page in the EdgeTX simulator"></video></div>
+      </div></div>
+      <div class="ctl">
+        <div class="segs" role="group" aria-label="Chapters"><button data-i="0" aria-label="Won’t arm"><i></i></button><button data-i="1" aria-label="PREARM"><i></i></button><button data-i="2" aria-label="In flight"><i></i></button><button data-i="3" aria-label="Link lost"><i></i></button><button data-i="4" aria-label="Landed"><i></i></button></div>
+        <button class="pp" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ps" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="pl" d="M4 2.5v11l9-5.5z"/></svg></button>
+      </div>
+    </div>
     <div class="chapters">
-      <article class="ch hero on" data-t="0" data-e="36" data-zoom="full">
-        <h1>Your quad’s dashboard, on your radio</h1>
-        <p class="lead">A free EdgeTX widget for Betaflight quads on ExpressLRS.</p>
-        <div class="actions"><a class="btn primary" href="install.html">Install in your browser</a><a class="btn" href="guide/">Read the guide</a></div>
-        <p class="meta">Public beta 0.13.0, for colour touch radios. The screen is the real widget, recorded in the EdgeTX simulator.</p>
-      </article>
       <article class="ch" data-t="0" data-e="5.9" data-zoom="screen"><h2>Won’t arm? It says why.</h2><p>Each arming flag, with the fix.</p></article>
       <article class="ch" data-t="6" data-e="12.1" data-zoom="full"><h2>PREARM, then arm.</h2><p>The rings breathe amber at PREARM and turn green when armed.</p></article>
       <article class="ch" data-t="12.2" data-e="24" data-zoom="screen"><h2>In flight, nothing moves.</h2><p>Link, battery and time left, in big numbers. No pop-ups.</p></article>
       <article class="ch" data-t="24.1" data-e="29.8" data-zoom="full"><h2>Link lost: the last values stay.</h2><p>The last GPS fix stays on screen, and the rings blink red.</p></article>
       <article class="ch" data-t="29.9" data-e="36" data-zoom="screen"><h2>Landed: what the pack did.</h2><p>Time, mAh, sag and link, with what to change.</p></article>
     </div>
-    <div class="pin"><div class="cam" data-zoom="full"><div class="radio" data-look="idle">
-<svg class="tx" viewBox="0 0 1000 1150" role="img" aria-label="A drawn RadioMaster TX15 Max with QuadDeck on its screen">
-  <defs>
-    <!-- carbon twill: each tow has its own sheen, so the weave catches the light -->
-    <linearGradient id="towA" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--rad-body)"/><stop offset=".5" style="stop-color:var(--rad-weave)"/><stop offset="1" style="stop-color:var(--rad-body)"/></linearGradient>
-    <linearGradient id="towB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rad-body-2)"/><stop offset=".5" style="stop-color:var(--rad-body)"/><stop offset="1" style="stop-color:var(--rad-body-2)"/></linearGradient>
-    <pattern id="cf" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="8" height="8" style="fill:url(#towA)"/><rect x="8" y="8" width="8" height="8" style="fill:url(#towA)"/>
-      <rect x="8" width="8" height="8" style="fill:url(#towB)"/><rect y="8" width="8" height="8" style="fill:url(#towB)"/>
-    </pattern>
-    <radialGradient id="key" cx=".22" cy=".12" r=".95">
-      <stop offset="0" style="stop-color:var(--rad-hi);stop-opacity:.10"/>
-      <stop offset=".55" style="stop-color:var(--rad-hi);stop-opacity:0"/>
-      <stop offset="1" style="stop-color:var(--rad-edge);stop-opacity:.45"/>
-    </radialGradient>
-    <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" style="stop-color:var(--rad-metal-hi)"/><stop offset=".35" style="stop-color:var(--rad-metal)"/><stop offset="1" style="stop-color:var(--rad-metal-2)"/>
-    </linearGradient>
-    <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" style="stop-color:var(--rad-metal)"/><stop offset=".5" style="stop-color:var(--rad-metal-2)"/><stop offset="1" style="stop-color:var(--rad-well)"/>
-    </linearGradient>
-    <radialGradient id="dome" cx=".35" cy=".3" r=".8">
-      <stop offset="0" style="stop-color:var(--rad-metal-hi)"/><stop offset=".45" style="stop-color:var(--rad-metal)"/><stop offset="1" style="stop-color:var(--rad-metal-2)"/>
-    </radialGradient>
-    <radialGradient id="darkdome" cx=".35" cy=".3" r=".85">
-      <stop offset="0" style="stop-color:var(--rad-well-line)"/><stop offset="1" style="stop-color:var(--rad-well)"/>
-    </radialGradient>
-    <linearGradient id="lever" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" style="stop-color:var(--rad-cream-2)"/><stop offset=".35" style="stop-color:var(--rad-cream)"/><stop offset="1" style="stop-color:var(--rad-cream-2)"/>
-    </linearGradient>
-    <linearGradient id="roller" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" style="stop-color:var(--rad-well)"/><stop offset=".35" style="stop-color:var(--rad-metal-2)"/><stop offset=".6" style="stop-color:var(--rad-well-line)"/><stop offset="1" style="stop-color:var(--rad-well)"/>
-    </linearGradient>
-    <pattern id="knurl" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="5" height="5" style="fill:var(--rad-metal)"/><rect width="2.5" height="2.5" style="fill:var(--rad-metal-2)"/>
-    </pattern>
-    <pattern id="ribs" width="8" height="6" patternUnits="userSpaceOnUse"><rect width="8" height="6" style="fill:var(--rad-well)"/><rect width="8" height="2" style="fill:var(--rad-well-line)"/></pattern>
-    <pattern id="holes" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.6" style="fill:var(--rad-edge)"/></pattern>
-    <linearGradient id="diffuser" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" style="stop-color:var(--rad-hi);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--rad-hi);stop-opacity:.04"/>
-    </linearGradient>
-
-    <!-- one key light, top left: soft bevel on raised parts -->
-    <filter id="bevel" x="-5%" y="-5%" width="110%" height="110%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="16" result="b"/>
-      <feSpecularLighting in="b" surfaceScale="9" specularConstant=".5" specularExponent="34" result="s" style="lighting-color:var(--rad-hi)"><feDistantLight azimuth="225" elevation="40"/></feSpecularLighting>
-      <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
-      <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k2="1" k3=".32"/>
-    </filter>
-    <filter id="bevel-sm" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="3.5" result="b"/>
-      <feSpecularLighting in="b" surfaceScale="3" specularConstant=".7" specularExponent="16" result="s" style="lighting-color:var(--rad-hi)"><feDistantLight azimuth="225" elevation="42"/></feSpecularLighting>
-      <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
-      <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k2="1" k3=".6"/>
-    </filter>
-    <!-- recesses: shadow falls in from the top left edge -->
-    <filter id="inset" x="-10%" y="-10%" width="120%" height="120%">
-      <feComponentTransfer in="SourceAlpha" result="inv"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
-      <feGaussianBlur in="inv" stdDeviation="7"/><feOffset dx="4" dy="7" result="o"/>
-      <feFlood style="flood-color:var(--rad-edge)" flood-opacity=".95"/><feComposite in2="o" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="sh"/>
-      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge>
-    </filter>
-    <filter id="lift" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="5" dy="9" stdDeviation="6" style="flood-color:var(--rad-edge)" flood-opacity=".75"/></filter>
-    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
-    <filter id="soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
-  </defs>
-
-  <!-- contact shadow -->
-  <ellipse cx="500" cy="1128" rx="420" ry="18" style="fill:var(--rad-edge)" opacity=".9" filter="url(#soft)"/>
-
-  <!-- handle rail and body -->
-  <rect x="150" y="96" width="700" height="50" rx="22" style="fill:url(#rail)" filter="url(#bevel-sm)"/>
-  <g filter="url(#bevel)"><rect x="30" y="120" width="940" height="1000" rx="190" style="fill:url(#cf)"/></g>
-  <rect x="30" y="120" width="940" height="1000" rx="190" style="fill:url(#key)"/>
-
-  <!-- top: switches, levers lit from the top left -->
-  <g class="sw">
-    <g transform="translate(132 222)"><circle r="44" class="well" filter="url(#inset)"/><polygon points="0,-19 16,-9 16,9 0,19 -16,9 -16,-9" style="fill:url(#dome)"/><g filter="url(#lift)" transform="rotate(-18)"><rect x="-13" y="-70" width="26" height="66" rx="13" style="fill:url(#lever)"/><ellipse cx="-3" cy="-58" rx="5" ry="8" style="fill:var(--rad-hi)" opacity=".35"/></g></g>
-    <g transform="translate(250 206)"><circle r="44" class="well" filter="url(#inset)"/><polygon points="0,-19 16,-9 16,9 0,19 -16,9 -16,-9" style="fill:url(#dome)"/><g filter="url(#lift)" transform="rotate(-6)"><rect x="-13" y="-70" width="26" height="66" rx="13" style="fill:url(#lever)"/><ellipse cx="-3" cy="-58" rx="5" ry="8" style="fill:var(--rad-hi)" opacity=".35"/></g></g>
-    <g transform="translate(750 206)"><circle r="44" class="well" filter="url(#inset)"/><polygon points="0,-19 16,-9 16,9 0,19 -16,9 -16,-9" style="fill:url(#dome)"/><g filter="url(#lift)" transform="rotate(6)"><rect x="-13" y="-70" width="26" height="66" rx="13" style="fill:url(#lever)"/><ellipse cx="-3" cy="-58" rx="5" ry="8" style="fill:var(--rad-hi)" opacity=".35"/></g></g>
-    <g transform="translate(868 222)"><circle r="44" class="well" filter="url(#inset)"/><polygon points="0,-19 16,-9 16,9 0,19 -16,9 -16,-9" style="fill:url(#dome)"/><g filter="url(#lift)" transform="rotate(18)"><rect x="-13" y="-70" width="26" height="66" rx="13" style="fill:url(#lever)"/><ellipse cx="-3" cy="-58" rx="5" ry="8" style="fill:var(--rad-hi)" opacity=".35"/></g></g>
-    <g class="lbl"><text x="84" y="290">SA</text><text x="250" y="282">SB</text><text x="750" y="282">SC</text><text x="916" y="290">SD</text></g>
-    <g transform="translate(398 232)"><circle r="40" class="well" filter="url(#inset)"/><circle r="29" style="fill:url(#darkdome)" filter="url(#bevel-sm)"/><rect x="-2.5" y="-26" width="5" height="13" rx="2.5" class="tick"/></g>
-    <g transform="translate(602 232)"><circle r="40" class="well" filter="url(#inset)"/><circle r="29" style="fill:url(#darkdome)" filter="url(#bevel-sm)"/><rect x="-2.5" y="-26" width="5" height="13" rx="2.5" class="tick"/></g>
-    <g class="lbl"><text x="398" y="300">S1</text><text x="602" y="300">S2</text></g>
-    <rect x="448" y="200" width="104" height="58" rx="14" style="fill:url(#plate)" opacity=".55" filter="url(#bevel-sm)"/>
-  </g>
-
-  <!-- speaker -->
-  <rect x="420" y="306" width="160" height="66" rx="33" class="well" filter="url(#inset)"/>
-  <rect x="436" y="318" width="128" height="42" rx="21" style="fill:url(#holes)" opacity=".9"/>
-
-  <!-- gimbals: LED rings behind a diffuser that is there even when dark -->
-  <g class="rings">
-    <g class="glow" filter="url(#glow)"><circle cx="250" cy="510" r="158"/><circle cx="750" cy="510" r="158"/></g>
-    <circle class="ring" cx="250" cy="510" r="158"/><circle class="ring" cx="750" cy="510" r="158"/>
-  </g>
-  <g fill="none" style="stroke:url(#diffuser)" stroke-width="12"><circle cx="250" cy="510" r="158"/><circle cx="750" cy="510" r="158"/></g>
-  <g class="gimbal" transform="translate(250 510)">
-    <circle r="150" class="well" filter="url(#inset)"/>
-    <rect x="-96" y="-96" width="192" height="192" rx="36" style="fill:url(#plate)" opacity=".75" filter="url(#bevel-sm)"/>
-    <circle cx="-74" cy="-74" r="6" class="screw"/><circle cx="74" cy="-74" r="6" class="screw"/><circle cx="-74" cy="74" r="6" class="screw"/><circle cx="74" cy="74" r="6" class="screw"/>
-    <circle r="68" class="boot" filter="url(#inset)"/><circle r="56" class="ridge"/><circle r="44" class="ridge"/>
-    <g transform="translate(0 26)" filter="url(#lift)"><circle r="31" style="fill:url(#knurl)"/><circle r="31" style="fill:url(#dome)" opacity=".55"/><circle r="31" fill="none" class="rim"/></g>
-  </g>
-  <g class="gimbal" transform="translate(750 510)">
-    <circle r="150" class="well" filter="url(#inset)"/>
-    <rect x="-96" y="-96" width="192" height="192" rx="36" style="fill:url(#plate)" opacity=".75" filter="url(#bevel-sm)"/>
-    <circle cx="-74" cy="-74" r="6" class="screw"/><circle cx="74" cy="-74" r="6" class="screw"/><circle cx="-74" cy="74" r="6" class="screw"/><circle cx="74" cy="74" r="6" class="screw"/>
-    <circle r="68" class="boot" filter="url(#inset)"/><circle r="56" class="ridge"/><circle r="44" class="ridge"/>
-    <g filter="url(#lift)"><circle r="31" style="fill:url(#knurl)"/><circle r="31" style="fill:url(#dome)" opacity=".55"/><circle r="31" fill="none" class="rim"/></g>
-  </g>
-
-  <!-- power -->
-  <g transform="translate(500 510)">
-    <circle r="46" class="well" filter="url(#inset)"/>
-    <circle r="34" style="fill:url(#darkdome)" filter="url(#bevel-sm)"/>
-    <g class="pwr-led"><path d="M-12 -9 A16 16 0 1 0 12 -9 M0 -19 V-3" filter="url(#glow)"/><path d="M-12 -9 A16 16 0 1 0 12 -9 M0 -19 V-3"/></g>
-  </g>
-
-  <!-- trims -->
-  <g class="trim" filter="url(#bevel-sm)"><rect x="380" y="616" width="24" height="74" rx="12"/><rect x="596" y="616" width="24" height="74" rx="12"/>
-    <rect x="236" y="756" width="82" height="24" rx="12"/><rect x="682" y="756" width="82" height="24" rx="12"/></g>
-  <g class="lbl"><text x="350" y="660">T3</text><text x="650" y="660">T2</text><text x="277" y="814">T4</text><text x="723" y="814">T1</text></g>
-
-  <!-- buttons 1-6: domes with an LED under them -->
-  <g class="keys">
-    <g class="glow" filter="url(#glow)"><circle cx="350" cy="730" r="15"/><circle cx="410" cy="730" r="15"/><circle cx="470" cy="730" r="15"/><circle cx="530" cy="730" r="15"/><circle cx="590" cy="730" r="15"/><circle cx="650" cy="730" r="15"/></g>
-    <circle cx="350" cy="730" r="15"/><circle cx="410" cy="730" r="15"/><circle cx="470" cy="730" r="15"/><circle cx="530" cy="730" r="15"/><circle cx="590" cy="730" r="15"/><circle cx="650" cy="730" r="15"/>
-  </g>
-  <g fill="none" style="stroke:url(#diffuser)" stroke-width="3"><circle cx="350" cy="730" r="16"/><circle cx="410" cy="730" r="16"/><circle cx="470" cy="730" r="16"/><circle cx="530" cy="730" r="16"/><circle cx="590" cy="730" r="16"/><circle cx="650" cy="730" r="16"/></g>
-  <g class="lbl"><text x="350" y="702">1</text><text x="410" y="702">2</text><text x="470" y="702">3</text><text x="530" y="702">4</text><text x="590" y="702">5</text><text x="650" y="702">6</text></g>
-
-  <!-- left keys -->
-  <g filter="url(#bevel-sm)"><circle cx="118" cy="800" r="32" class="key"/>
-    <rect x="76" y="866" width="88" height="36" rx="18" class="key"/><rect x="76" y="914" width="88" height="36" rx="18" class="key"/><rect x="84" y="962" width="88" height="36" rx="18" class="key"/></g>
-  <g class="lbl sm"><text x="118" y="806">SYS</text><text x="120" y="890">RTN</text><text x="120" y="938">PAGE</text><text x="128" y="986">TELE</text></g>
-
-  <!-- right: MDL and the roller -->
-  <circle cx="882" cy="800" r="28" class="key" filter="url(#bevel-sm)"/><text x="882" y="806" class="lbl sm">MDL</text>
-  <rect x="856" y="860" width="50" height="152" rx="25" class="well" filter="url(#inset)"/>
-  <rect x="862" y="866" width="38" height="140" rx="19" style="fill:url(#ribs)"/>
-  <rect x="862" y="866" width="38" height="140" rx="19" style="fill:url(#roller)" opacity=".7"/>
-
-  <!-- screen: a recess; the live screen sits on top in HTML -->
-  <rect x="294" y="794" width="412" height="285" rx="18" class="bezel" filter="url(#inset)"/>
-</svg>
-
-      <div class="lcd"><video id="fly" src="media/fly.mp4" poster="media/fly.png" muted playsinline loop preload="auto" aria-label="QuadDeck's FLY page in the EdgeTX simulator"></video></div>
-    </div></div></div>
   </div>
 </section>
 
@@ -207,18 +236,29 @@
 </div></section>
 
 <section id="how" class="block" aria-labelledby="h-how"><div class="container">
-  <h2 id="h-how">How it talks to the quad</h2>
-  <ol class="flow">
-    <li class="node first"><b>QuadDeck</b><span>on the radio</span></li>
-    <li class="link"><span>MSP inside CRSF</span></li>
-    <li class="node"><b>ELRS module</b><span>in the radio</span></li>
-    <li class="link both"><span>2.4 GHz, telemetry back</span><i class="pkt" aria-hidden="true"></i></li>
-    <li class="node"><b>Receiver</b><span>on the quad</span></li>
-    <li class="link"><span>serial</span></li>
-    <li class="node"><b>Betaflight</b><span>flight controller</span></li>
-  </ol>
-  <p class="groups" aria-hidden="true"><span>Your radio</span><span>Your quad</span></p>
-  <p class="flownote">It reads first. It writes only while disarmed, after you confirm, and reads every value back.</p>
+  <div class="how-head">
+    <div><h2 id="h-how">How it talks to the quad</h2>
+    <p class="lead">In Betaflight’s own protocol, MSP, carried inside the ELRS link.</p></div>
+    <div class="seg" role="tablist" aria-label="Show"><button role="tab" aria-selected="true" data-run="read">Read a value</button><button role="tab" aria-selected="false" data-run="save">Save a change</button></div>
+  </div>
+  <div class="wire" id="wire">
+    <div class="st"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 9V4M18 4h12"/><rect x="5" y="9" width="38" height="30" rx="9"/><circle cx="15" cy="19" r="4.5"/><circle cx="33" cy="19" r="4.5"/><rect x="17" y="27" width="14" height="8" rx="1.5"/></svg><b>QuadDeck</b><span>on the radio</span></div>
+    <div class="hop"><span>CRSF</span></div>
+    <div class="st"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="17" width="28" height="22" rx="3"/><rect x="11" y="23" width="10" height="10" rx="1"/><path d="M33 28h6V6"/></svg><b>ELRS module</b><span>in the radio</span></div>
+    <div class="hop air"><span>2.4 GHz</span></div>
+    <div class="st"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="25" width="22" height="14" rx="2"/><path d="M24 25V9M17 9h14"/></svg><b>Receiver</b><span>on the quad</span></div>
+    <div class="hop"><span>CRSF</span></div>
+    <div class="st"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="4"/><circle cx="13" cy="13" r="2"/><circle cx="35" cy="13" r="2"/><circle cx="13" cy="35" r="2"/><circle cx="35" cy="35" r="2"/><rect x="18" y="18" width="12" height="12" rx="1"/></svg><b>Betaflight</b><span>flight controller</span></div>
+    <i class="pkt" aria-hidden="true"></i>
+  </div>
+  <div class="how-body">
+    <div class="frame" id="frame" aria-live="polite">
+      <p class="fk">CRSF frame <b id="ftype">0x7A</b> <span id="fdir">request</span></p>
+      <div class="msp"><p class="fk">MSP <b id="fcmd">111</b></p><p id="fwhat">read the rates</p></div>
+    </div>
+    <ol class="seq" id="seq"></ol>
+  </div>
+  <p class="flownote">Reading changes nothing. It writes only while disarmed, after you confirm.</p>
 </div></section>
 
 <section id="safety" class="block" aria-labelledby="h-safety"><div class="container">
@@ -258,62 +298,6 @@
   <p>Made by Eden Banim. MIT licence. Not affiliated with Betaflight, ExpressLRS or EdgeTX.</p>
 </div></footer>
 
-<script>
-(() => {
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const vid = document.getElementById('fly'), radio = document.querySelector('.radio'), cam = document.querySelector('.cam'), story = document.querySelector('.story');
-  // the rings follow the screen: the widget's default lights in each scene
-  const look = (t) => t < 6 ? 'idle' : t < 12.15 ? 'prearm' : t < 24.05 ? 'armed' : t < 29.85 ? 'lost' : 'idle';
-  let seg = null;
-  const sync = () => {
-    if (seg && (vid.currentTime >= seg.e || vid.currentTime < seg.t - 0.3)) vid.currentTime = seg.t;
-    radio.dataset.look = story.dataset.look = look(vid.currentTime);
-  };
-  vid.addEventListener('timeupdate', sync);
-  const chs = [...document.querySelectorAll('.ch')];
-  const show = (c) => {
-    chs.forEach((x) => x.classList.toggle('on', x === c));
-    cam.dataset.zoom = c.dataset.zoom;
-    seg = { t: +c.dataset.t, e: +c.dataset.e };
-    if (still) { vid.currentTime = (seg.t + seg.e) / 2; sync(); return; }
-    if (vid.currentTime < seg.t || vid.currentTime >= seg.e) vid.currentTime = seg.t;
-    vid.play().catch(() => {});
-  };
-  const wide = matchMedia('(min-width: 60rem)').matches;
-  const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && show(e.target)),
-    { rootMargin: wide ? '-45% 0px -45% 0px' : '-60% 0px -28% 0px' });
-  chs.forEach((c) => io.observe(c));
-  if (!still) vid.play().catch(() => {});
-
-  // the page explorer: the tab bar on the screen is live
-  const V = {
-    FLY: [['Pre-flight', 'prearm', 'A pre-flight check, and the next step to arm.'], ['Won’t arm', 'throttle', 'The arming flag in plain words, with the fix.'],
-      ['Armed', 'armed', 'Sticks, link, battery and time left.'], ['Link lost', 'lost', 'The last values and the last GPS fix stay.'], ['Summary', 'summary', 'What the pack did, and what to change.']],
-    TUNE: [['Tiles', 'tune', 'Rates, PIDs, filters, profiles, and a history to undo any change.'], ['Rates', 'rates', 'Betaflight’s rates, with the curve. Save asks first, then checks.'],
-      ['PIDs', 'pids', 'The PID sliders from Betaflight; 1.00 is the default.']],
-    LINK: [['Link', 'link', 'Link margin: how much further before the link fails. ELRS settings and VTX.'], ['Find my quad', 'find', 'Path loss as you walk: lower is closer, with a beep.']],
-    SWITCH: [['Modes', 'switches', 'Each Betaflight mode, its switch, and whether it is on now.'], ['Simulator', 'sim', 'Fly a sim wirelessly, with your quads’ rates.']],
-    CRAFT: [['Tiles', 'craft', 'This quad, its packs, logs, lights and settings.'], ['This quad', 'quad', 'Recognised by its flight controller, with what changed since last time.'],
-      ['Logs', 'logs', 'Every pack: time, lowest volts and link.'], ['TXled', 'lights', 'The gimbal rings and buttons, by state.'], ['PIT mode', 'pit', 'Digital VTX PIT mode on a switch, tested before use.']],
-  };
-  const shot = document.getElementById('xshot'), cap = document.getElementById('xcap'), views = document.getElementById('views');
-  const tabs = [...document.querySelectorAll('.tabs [role=tab]')];
-  const view = (v, btn) => {
-    shot.src = 'media/s/' + v[1] + '.png'; shot.alt = v[2]; cap.textContent = v[2];
-    views.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === btn));
-  };
-  const tab = (name) => {
-    tabs.forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name));
-    views.replaceChildren(...V[name].map((v) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = v[0]; b.onclick = () => view(v, b); return b; }));
-    view(V[name][0], views.firstChild);
-  };
-  tabs.forEach((b, i) => {
-    b.onclick = () => tab(b.dataset.tab);
-    b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); tab(n.dataset.tab); } };
-  });
-  Object.values(V).flat().forEach((v) => { new Image().src = 'media/s/' + v[1] + '.png'; });
-  tab('TUNE');
-})();
-</script>
+<script src="site.js"></script>
 </body>
 </html>
