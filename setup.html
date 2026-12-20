@@ -13,9 +13,10 @@
 <style>
 /* setup: the site's bar and tokens; one step at a time beside the radio, which wakes when the card is read */
 .setup { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--gap-columns); align-items: start; padding-block: var(--space-xl) var(--space-3xl); }
-.setup .rig { position: sticky; top: 72px; aspect-ratio: 1 / 1.04; }
+/* the radio as on the main page: flat, in the same frame, the step's part lit and the rest dimmed */
+.setup .rig { position: sticky; top: 72px; aspect-ratio: 1100 / 1180; max-height: calc(100dvh - 96px); margin-inline: auto; width: 100%; }
 .setup .rig .r2.other { opacity: 0.45; }
-.setup .rig .rest { position: absolute; inset: auto 0 var(--space-md); text-align: center; color: var(--color-muted); font-size: var(--text-sm); }
+.setup .meta { font-size: var(--text-sm); color: var(--color-muted); margin-top: var(--space-lg); }
 .steps { display: flex; gap: var(--space-2xs); margin: 0 0 var(--space-xl); padding: 0; list-style: none; }
 .steps li { flex: 1; height: 3px; border-radius: 2px; background: var(--color-paper-3); transition: background var(--dur-long) var(--ease-out); }
 .steps li.done { background: var(--color-muted); }
@@ -28,13 +29,7 @@
 .step p { max-width: 36rem; }
 .muted, .step small { color: var(--color-muted); }
 .row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; margin-top: var(--space-lg); }
-.btn { font: inherit; font-weight: 700; border: 0; cursor: pointer; border-radius: var(--radius-pill); padding: var(--space-sm) var(--space-lg); background: var(--color-paper-3); color: var(--color-ink); transition: transform var(--dur-micro) var(--ease-out), background var(--dur-short) var(--ease-out); }
-.btn:hover { background: var(--color-rule); }
-.btn:active { transform: scale(0.97); }
-.btn.primary { background: var(--color-accent); color: var(--color-accent-ink); }
-.btn.primary:hover { filter: brightness(1.06); }
-.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-.btn:focus-visible, .pick:focus-within, select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.pick:focus-within, select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 /* the radio, read: a few big facts, the switches as EdgeTX has them */
 .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg) var(--space-md); margin: var(--space-lg) 0; }
 .facts div { border-top: 1px solid var(--color-rule); padding-top: var(--space-xs); transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out); }
@@ -48,8 +43,8 @@
 .pick:hover { border-color: var(--color-muted); }
 .pick:has(input:checked) { border-color: var(--color-accent); }
 .pick input { accent-color: var(--color-accent); margin-top: var(--space-2xs); }
-.chip { display: inline-block; margin-left: var(--space-xs); padding: 0 var(--space-xs); border-radius: var(--radius-pill); background: var(--color-paper-3); font-size: var(--text-xs); }
-.chip.acc { background: var(--color-accent); color: var(--color-accent-ink); }
+.tag { display: inline-block; margin-left: var(--space-xs); padding: 0 var(--space-xs); border-radius: var(--radius-pill); background: var(--color-paper-3); font-size: var(--text-xs); }
+.tag.acc { background: var(--color-accent); color: var(--color-accent-ink); }
 .note { border: 1px solid var(--color-rule); border-radius: var(--radius-card); padding: var(--space-sm) var(--space-md); margin: var(--space-md) 0; background: var(--color-paper-2); }
 .note.err { border-color: var(--color-error); }
 .note.ok { border-color: var(--color-success); }
@@ -60,7 +55,7 @@ progress { width: 100%; height: 6px; accent-color: var(--color-accent); }
 pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-radius: var(--radius-card); max-height: 240px; overflow: auto; font-size: var(--text-xs); white-space: pre-wrap; }
 @media (max-width: 60rem) {
   .setup { grid-template-columns: minmax(0, 1fr); }
-  .setup .rig { position: relative; top: 0; order: -1; max-width: 26rem; width: 100%; margin-inline: auto; }
+  .setup .rig { position: relative; top: 0; order: -1; max-width: 24rem; width: 100%; margin-inline: auto; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -92,6 +87,7 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
       <div id="noapi" class="note err" hidden>This browser can’t open a drive. Open this page in Chrome or Edge on a computer.</div>
       <div id="e0" class="note err" hidden></div>
       <div class="row"><button class="btn primary" id="pickSd">Connect your radio</button></div>
+      <p class="meta" id="rest">Waiting for your radio.</p>
     </section>
 
     <section class="step" id="s1" hidden>
@@ -149,8 +145,15 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
       <details><summary class="muted">What it did, file by file</summary><pre id="log"></pre></details>
     </section>
   </div>
-  <div class="rig radio" id="rig" aria-label="Your radio"><p class="rest" id="rest">Waiting for your radio</p></div>
+  <div class="rig radio" id="rig" aria-label="Your radio"></div>
 </main>
+
+<footer class="foot"><div class="container foot-in">
+  <a class="mark" href="./"><img src="media/logo.png" alt="" width="28" height="28"><span class="name">Quad<span>Deck</span></span></a>
+  <nav aria-label="More"><a href="guide/">Guide</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a><a href="https://github.com/EdenBn/QuadDeck/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/EdenBn/QuadDeck/issues">Report a problem</a></nav>
+  <p>Made by Eden Banim. MIT licence. Not affiliated with Betaflight, ExpressLRS or EdgeTX.</p>
+  <p>Provided as is, without warranty. You use it at your own risk; the author is not responsible for any damage or loss.</p>
+</div></footer>
 <img id="screenPic" src="media/s/switches.png" alt="" hidden>
 <script src="leds.js"></script>
 <script>// QuadDeck · © 2026 Eden Banim · MIT
@@ -449,9 +452,12 @@ function step(n) {
   [].forEach.call($("steps").children, function (li, i) { li.className = i === n ? "on" : i < n ? "done" : ""; });
   $("steps").setAttribute("aria-label", "Step " + (n + 1) + " of 6");
   if (window.scrollY > 200) window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  RIG.n = n; if (RIG.r && RIG.awake) RIG.r.focus(LIT[n]);
   var h = $("s" + n).querySelector("h1, h2"); if (h && n) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 
+// what each step is about stays lit: the switches it read, the screen for the model, the rings for the lights
+var LIT = [[], ["SA", "SB", "SC", "SD", "SE", "SF"], ["screen"], ["L", "R", "keys"], [], ["screen"]];
 // the radio, drawn: a TX15 asleep until the card is read, then the detected radio wakes with the lights' hello
 var RIG = { r: null, leds: null, mk: null, specs: null };
 Promise.all([import("./radio2d.js"), import("./radios.js")]).then(function (m) {
@@ -460,7 +466,8 @@ Promise.all([import("./radio2d.js"), import("./radios.js")]).then(function (m) {
 }).catch(function () { $("rest").textContent = ""; });
 function draw(spec) {
   var rig = $("rig"), old = rig.querySelector("svg"); if (old) old.remove();
-  RIG.r = RIG.mk(rig, spec); RIG.spec = spec;
+  RIG.r = RIG.mk(rig, spec, spec.board === "tx15" ? { view: [0, 0, 1100, 1180] } : {}); RIG.spec = spec;
+  RIG.r.el.classList.add("flat"); RIG.r.focus(LIT[RIG.n || 0]);
   if (!RIG.leds) { RIG.leds = window.QDLeds(rig, "v=1\non=1\nov.arm=1\n"); RIG.leds.onLed(function (i, r, g, b) { if (RIG.awake) RIG.r.led(i, r, g, b); }); }
   RIG.r.state({ link: false });
 }
@@ -577,8 +584,8 @@ function showModels() {
   S.models.forEach(function (m) {
     if (m.quaddeck || !m.valid) return;
     h += pick("src", m.file, "<b>" + esc(m.name) + "</b> <small>" + m.file + "</small>" +
-      '<span class="chip">' + KIND[m.kind] + "</span>" + (m.file === S.radio.current ? '<span class="chip">in use</span>' : "") +
-      (m.file === sug ? '<span class="chip acc">suggested</span>' : "") +
+      '<span class="tag">' + KIND[m.kind] + "</span>" + (m.file === S.radio.current ? '<span class="tag">in use</span>' : "") +
+      (m.file === sug ? '<span class="tag acc">suggested</span>' : "") +
       (m.kind === "sim" ? "<br><small>No radio link: fine for sims; for real quads pick your ELRS model.</small>" : ""), !qd && m.file === sug);
   });
   $("models").innerHTML = h || '<div class="note err">No EdgeTX models found on this card.</div>';
@@ -617,7 +624,7 @@ function showLights() {
       h += "<p>In <b>" + esc(S.models.filter(function (m) { return m.file === S.src; })[0].name) + "</b> these are set as switches. Tick the ones you don't use, to free them in the QuadDeck model (the model you picked is not changed):</p>";
       set.forEach(function (s) {
         var used = s.uses.length ? "used in: " + s.uses.join(", ") + ". Keep it unless you know you don't need it." : "not used anywhere in the model";
-        h += pick("free", s.id, "<b>" + s.id + "</b>" + (s.name ? " " + esc(s.name) : "") + ' <span class="chip">' + esc(s.type) + "</span><br><small>" + used + "</small>", !s.uses.length, "checkbox");
+        h += pick("free", s.id, "<b>" + s.id + "</b>" + (s.name ? " " + esc(s.name) : "") + ' <span class="tag">' + esc(s.type) + "</span><br><small>" + used + "</small>", !s.uses.length, "checkbox");
       });
     }
     h += "</div>";
