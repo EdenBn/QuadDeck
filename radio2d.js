@@ -7,8 +7,8 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let uid = 0;                           // lever length: pointing away, tipped toward the pilot
 
 const outline = (b, dy = 0, grow = 0) => {
-  const x0 = b.x0 - grow, x1 = b.x1 + grow, t = b.top + dy - grow, bt = b.bottom + dy + grow, rt = b.rTop + grow, rb = b.rBottom + grow;
-  return `M${x0 + rt} ${t}H${x1 - rt}A${rt} ${rt} 0 0 1 ${x1} ${t + rt}V${bt - rb}A${rb} ${rb} 0 0 1 ${x1 - rb} ${bt}H${x0 + rb}A${rb} ${rb} 0 0 1 ${x0} ${bt - rb}V${t + rt}A${rt} ${rt} 0 0 1 ${x0 + rt} ${t}Z`;
+  const x0 = b.x0 - grow, x1 = b.x1 + grow, t = b.top + dy - grow, bt = b.bottom + dy + grow, rt = b.rTop + grow, ry = (b.ryTop ?? b.rTop) + grow, rb = b.rBottom + grow;   // top corners may be oval
+  return `M${x0 + rt} ${t}H${x1 - rt}A${rt} ${ry} 0 0 1 ${x1} ${t + ry}V${bt - rb}A${rb} ${rb} 0 0 1 ${x1 - rb} ${bt}H${x0 + rb}A${rb} ${rb} 0 0 1 ${x0} ${bt - rb}V${t + ry}A${rt} ${ry} 0 0 1 ${x0 + rt} ${t}Z`;
 };
 
 export function radio2d(host, spec) {
@@ -30,7 +30,7 @@ export function radio2d(host, spec) {
     <radialGradient id="r2ball" cx=".36" cy=".3" r=".75">${stop(0, 'metal-hi')}${stop(0.55, 'metal')}${stop(1, 'metal-lo')}</radialGradient>
     <radialGradient id="r2cap" cx=".4" cy=".3" r=".8">${stop(0, 'cap-hi')}${stop(1, 'cap')}</radialGradient>
     <linearGradient id="r2btn" x1="0" y1="0" x2="0" y2="1">${stop(0, 'cap-hi')}${stop(0.5, 'cap')}${stop(1, 'cap-lo')}</linearGradient>
-    <linearGradient id="r2plate" x1="0" y1="0" x2=".35" y2="1">${stop(0, 'frame-hi')}${stop(1, 'frame')}</linearGradient>
+    <linearGradient id="r2plate" x1="0" y1="0" x2=".35" y2="1">${stop(0, 'plate-hi')}${stop(0.6, 'plate')}${stop(1, 'plate-lo')}</linearGradient>
     <linearGradient id="r2drum" x1="0" y1="0" x2="1" y2="0">${stop(0, 'edge')}${stop(0.32, 'cap-hi')}${stop(0.48, 'rim')}${stop(0.66, 'cap-hi')}${stop(1, 'edge')}</linearGradient>
     <linearGradient id="r2ends" x1="0" y1="0" x2="0" y2="1">${stop(0, 'edge', 0.9)}${stop(0.2, 'edge', 0)}${stop(0.8, 'edge', 0)}${stop(1, 'edge', 0.9)}</linearGradient>
     <linearGradient id="r2glass" x1="0" y1="0" x2="1" y2="1">${stop(0, 'light', 0.11)}${stop(0.45, 'light', 0.03)}${stop(0.46, 'light', 0)}</linearGradient>
@@ -54,8 +54,9 @@ export function radio2d(host, spec) {
   P(`<ellipse cx="${(b.x0 + b.x1) / 2 + 12}" cy="${b.bottom + 16}" rx="${(b.x1 - b.x0) * 0.47}" ry="18" style="fill:var(--r2-shade)" opacity=".6" filter="url(#r2floor)"/>`);
   if (spec.antenna) {
     const [p0, p1, pt, pb] = spec.antenna.post, [a0, a1, at, ab] = spec.antenna.bar;
-    P(`<path d="M${p0 + 8} ${pt}H${p1 - 8}L${p1} ${pb}H${p0}Z" fill="var(--r2-ant)"/><path d="M${p0 + 14} ${pt}H${p0 + 30}L${p0 + 26} ${pb}H${p0 + 8}Z" fill="var(--r2-ant-hi)" opacity=".25"/>`);
-    P(`<rect x="${a0}" y="${at}" width="${a1 - a0}" height="${ab - at}" rx="${(ab - at) / 2}" fill="var(--r2-ant)" filter="url(#r2bev)"/>`);
+    // a post that flares into the body, under a bar whose ends slope in underneath
+    P(`<path d="M${p0 + 22} ${pt}H${p1 - 22}C${p1 - 22} ${pb - 44} ${p1 + 8} ${pb - 12} ${p1 + 34} ${pb}H${p0 - 34}C${p0 - 8} ${pb - 12} ${p0 + 22} ${pb - 44} ${p0 + 22} ${pt}Z" fill="var(--r2-ant)"/><path d="M${p0 + 30} ${pt}H${p0 + 44}V${pb - 50}H${p0 + 30}Z" fill="var(--r2-ant-hi)" opacity=".25"/>`);
+    P(`<path d="M${a0 + 6} ${at + 14}Q${a0} ${at} ${a0 + 18} ${at}H${a1 - 18}Q${a1} ${at} ${a1 - 6} ${at + 14}L${a1 - 16} ${ab}H${a0 + 16}Z" fill="var(--r2-ant)" stroke="var(--r2-ant)" stroke-width="12" stroke-linejoin="round" filter="url(#r2bev)"/>`);
   }
   P(`<path d="${outline(b, -34)}" fill="url(#r2top)" stroke="var(--r2-edge)" stroke-width="3"/><path d="M${b.x0 + b.rTop} ${b.top - 31}H${b.x1 - b.rTop}" stroke="var(--r2-light)" stroke-opacity=".25" stroke-width="3"/>`);
   Object.entries(spec.shoulders || {}).forEach(([n, x]) => {
@@ -65,6 +66,8 @@ export function radio2d(host, spec) {
   P(`<path d="${outline(b)}" fill="url(#r2face)" filter="url(#r2bevel)"/><path d="${outline(b)}" fill="url(#r2sheen)"/>`);
   P(`<path d="${outline(b)}" fill="none" stroke="var(--r2-edge)" stroke-width="4"/><path d="${outline(b, 0, -16)}" fill="none" stroke="var(--r2-edge)" stroke-opacity=".5" stroke-width="2"/><path d="${outline(b, 1.5, -17.5)}" fill="none" stroke="var(--r2-light)" stroke-opacity=".08" stroke-width="2"/>`);
 
+  // grip seams: where the raised middle of the face meets the grips
+  (spec.seams || []).forEach((d) => P(`<path d="${d}" fill="none" stroke="var(--r2-edge)" stroke-width="4" stroke-linecap="round"/><path d="${d}" transform="translate(3 2)" fill="none" stroke="var(--r2-light)" stroke-opacity=".1" stroke-width="2"/>`));
   // the top band: S1 and S2 sit in a recess
   if (spec.dialBar) { const [x0, y0, x1, y1] = spec.dialBar; P(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="${(y1 - y0) / 2}" fill="var(--r2-well)" filter="url(#r2in)"/>`); }
   Object.values(spec.dials || {}).forEach(([x, y]) => P(`<g transform="translate(${x} ${y})" filter="url(#r2sh)"><circle r="27" fill="var(--r2-edge)"/><circle r="25" fill="url(#r2cap)" stroke="var(--r2-cap-hi)" stroke-width="5" stroke-dasharray="2.4 2.4"/><circle r="15" fill="url(#r2btn)"/><circle r="15" fill="url(#r2dome)"/><rect x="-2" y="-14" width="4" height="9" rx="2" fill="var(--r2-metal-hi)" opacity=".75"/></g>`));
@@ -76,18 +79,20 @@ export function radio2d(host, spec) {
 
   // toggles: a hex nut in a well, a tapered steel lever pointing up (away); armed tips it toward you
   Object.entries(spec.toggles || {}).forEach(([n, [x, y, rot]]) => {
+    const o = x < (b.x0 + b.x1) / 2 ? -13 : 13;   // the lever bends outward near its tip
     P(`<g transform="translate(${x} ${y}) rotate(${rot})"><circle r="28" fill="var(--r2-well)" filter="url(#r2in)"/><polygon points="${hex(21)}" fill="url(#r2chrome)" stroke="var(--r2-edge)" stroke-width="1.5"/><circle r="12" fill="url(#r2ball)" stroke="var(--r2-metal-lo)"/>
-      <g class="lever" data-n="${n}" filter="url(#r2sh)"><path d="M-7.5 0L-5 -50H5L7.5 0Z" fill="url(#r2chrome)"/><circle cy="-53" r="10" fill="url(#r2ball)"/></g></g>`);
+      <g class="lever" data-n="${n}" filter="url(#r2sh)"><path d="M-7.5 0L-5.5 -30L${o - 5} -52H${o + 5}L5.5 -30L7.5 0Z" fill="url(#r2chrome)" stroke-linejoin="round"/><circle cx="${o}" cy="-55" r="10" fill="url(#r2ball)"/></g></g>`);
   });
 
   // gimbals: a deep round pocket, its LED ring at the rim, the square gimbal plate with four screws, the stick
   const sticks = [], leds = [];
+  const gm = { pocket: 143, plate: [220, 188], slot: [140, 92], ...spec.gimbal }, [pw, ph] = gm.plate, [slw, slh] = gm.slot;
   (spec.gimbals || []).forEach(([x, y], k) => {
-    const screws = [[-86, -70], [86, -70], [-86, 70], [86, 70]].map(([a, c]) => `<circle cx="${a}" cy="${c}" r="8" fill="var(--r2-well)"/><circle cx="${a}" cy="${c}" r="5.5" fill="url(#r2ball)"/>`).join('');
-    P(`<g transform="translate(${x} ${y})"><circle r="148" fill="var(--r2-light)" opacity=".06"/><circle r="143" fill="var(--r2-well)" filter="url(#r2in)"/>
-      <clipPath id="${id}g${k}"><circle r="127"/></clipPath>
-      <g clip-path="url(#${id}g${k})"><rect x="-110" y="-94" width="220" height="188" rx="24" fill="url(#r2plate)" filter="url(#r2bev)"/>${screws}</g>
-      <rect x="-70" y="-46" width="140" height="92" rx="12" fill="var(--r2-well)" filter="url(#r2in)"/><rect x="-60" y="-6" width="120" height="12" rx="6" fill="url(#r2chrome)" opacity=".45"/><circle r="21" fill="var(--r2-edge)"/>
+    const screws = [[-pw / 2 + 24, -ph / 2 + 24], [pw / 2 - 24, -ph / 2 + 24], [-pw / 2 + 24, ph / 2 - 24], [pw / 2 - 24, ph / 2 - 24]].map(([a, c]) => `<circle cx="${a}" cy="${c}" r="8" fill="var(--r2-well)"/><circle cx="${a}" cy="${c}" r="5.5" fill="url(#r2ball)"/>`).join('');
+    P(`<g transform="translate(${x} ${y})"><circle r="${gm.pocket + 5}" fill="var(--r2-light)" opacity=".06"/><circle r="${gm.pocket}" fill="var(--r2-well)" filter="url(#r2in)"/>
+      <clipPath id="${id}g${k}"><circle r="${gm.pocket - 16}"/></clipPath>
+      <g clip-path="url(#${id}g${k})"><rect x="${-pw / 2}" y="${-ph / 2}" width="${pw}" height="${ph}" rx="20" fill="url(#r2plate)" filter="url(#r2bev)"/><path d="M0 ${-ph / 2}V${ph / 2}M${-pw / 2} 0H${pw / 2}" stroke="var(--r2-edge)" stroke-opacity=".35" stroke-width="3"/>${screws}</g>
+      <rect x="${-slw / 2}" y="${-slh / 2}" width="${slw}" height="${slh}" rx="12" fill="var(--r2-well)" filter="url(#r2in)"/><rect x="${-slw / 2 + 10}" y="-6" width="${slw - 20}" height="12" rx="6" fill="url(#r2chrome)" opacity=".45"/><circle r="21" fill="var(--r2-edge)"/>
       <g class="stick"><rect class="stem" x="-6" y="0" width="12" height="1" rx="5" fill="url(#r2chrome)"/><g class="knob" filter="url(#r2sh)"><circle r="25" fill="var(--r2-metal-lo)"/><circle r="23" fill="url(#r2ball)" stroke="var(--r2-metal-lo)" stroke-width="5" stroke-dasharray="2 2.2"/><circle r="11" fill="url(#r2ball)" stroke="var(--r2-metal-lo)"/></g></g></g>`);
     sticks.push(null);
   });

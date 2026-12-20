@@ -1,4 +1,4 @@
-@import url("./tokens.css?v=dba71c95");
+@import url("./tokens.css?v=432611e3");
 @import url("./base.css?v=e497f235");
 
 body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); }
@@ -234,34 +234,8 @@ h2 { font-size: var(--text-section); line-height: 1.02; }
 .r2 .dim { fill: var(--color-dim); opacity: 0; pointer-events: none; transition: opacity var(--dur-long) var(--ease-out); }
 .r2.focusing .dim { opacity: 1; }
 .r2.flat { transform: none; }
-.rf { display: block; width: 100%; height: 100%; overflow: visible; }
-.rf .lever line, .rf .stem { stroke-linecap: round; }
-.rf .led { fill: none; stroke-linecap: round; stroke-width: 12; }
-.rf .led.key { stroke-width: 0; }
-.rf .led.on { stroke: var(--c); stroke-opacity: var(--o); filter: drop-shadow(0 0 10px var(--c)); }
-.rf .led.key.on { fill: var(--c); fill-opacity: var(--o); }
-.rf .knob, .rf .lever, .rf .sh .cap { transition: transform var(--dur-short) var(--ease-out); }
-.rf .sh.down .cap { transform: translateY(14px); }
-.rf.line .body, .rf.line .well, .rf.line .cap, .rf.line .btn, .rf.line .scr { fill: var(--color-paper); stroke: var(--color-muted); stroke-width: 5; }
-.rf.line .body { fill: var(--color-paper-2); }
-.rf.line .knob, .rf.line .tip { fill: var(--color-paper-2); stroke: var(--color-ink); stroke-width: 5; }
-.rf.line .lever line, .rf.line .stem { stroke: var(--color-ink); stroke-width: 5; }
-.rf.line .led { stroke: var(--color-rule); }
-.rf.line .led.key { fill: var(--color-rule); }
-.rf.line .scr.mono { fill: var(--color-paper-3); }
-.rf.line .ink { fill: var(--color-muted); }
-.rf.solid .body { fill: var(--r2-face); }
-.rf.solid .cap, .rf.solid .btn { fill: var(--r2-cap); }
-.rf.solid .well { fill: var(--r2-well); }
-.rf.solid .knob, .rf.solid .tip { fill: var(--r2-metal); }
-.rf.solid .lever line, .rf.solid .stem { stroke: var(--r2-metal); stroke-width: 12; }
-.rf.solid .led { stroke: var(--r2-cap-hi); }
-.rf.solid .led.key { fill: var(--r2-cap-hi); }
-.rf.solid .scr { fill: var(--r2-bezel); }
-.rf.solid .scr.mono { fill: var(--r2-mono); }
-.rf.solid .ink { fill: var(--r2-mono-ink); }
 @media (prefers-reduced-motion: reduce) {
-  .r2 .knob, .r2 .stem, .r2 .lever, .r2 .sh .cap, .r2 .dim, .rf .knob, .rf .lever, .rf .sh .cap { transition: none; }
+  .r2 .knob, .r2 .stem, .r2 .lever, .r2 .sh .cap, .r2 .dim { transition: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cam, .lcd::after, .tries .chip, .rail, .rail button::before, .rail span, .tx .knob, .tx .stem, .tx .sh .cap, .tx .sa .lever, .tx .lbl text { transition: none; }

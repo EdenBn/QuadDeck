@@ -3,27 +3,29 @@
 // RadioMaster TX15: measured off the 2D drawing; depth and grips from photos of the radio's side
 export const TX15 = {
   name: 'RadioMaster TX15', board: 'tx15',
-  body: { x0: 50, x1: 1050, top: 250, bottom: 1148, rTop: 130, rBottom: 210, depth: 260, grips: true },
+  // measured off RadioMaster's front diagram: 1 px there = 1.2255 units here; the outline from its traced silhouette
+  body: { x0: 50, x1: 1050, top: 250, bottom: 1167, rTop: 160, ryTop: 196, rBottom: 232, depth: 260, grips: true },
+  seams: ['M126 608C150 804 175 1012 261 1165', 'M974 608C950 804 925 1012 839 1165'],
   antenna: { post: [486, 614, 100, 262], bar: [159, 941, 24, 110] },
   // [x, y, tilt in the drawing, positions]
-  toggles: { SA: [132, 348, -24, 3], SB: [248, 324, 0, 3], SC: [852, 324, 0, 3], SD: [968, 348, 24, 3] },
+  toggles: { SA: [152, 357, -24, 3], SB: [263, 326, 0, 3], SC: [837, 326, 0, 3], SD: [948, 357, 24, 3] },
   shoulders: { SE: 220, SF: 880 },
-  dials: { S1: [392, 317], S2: [708, 317] }, dialBar: [336, 282, 764, 352],
-  speaker: [550, 440, 86, 38], badge: 'TX15',
-  gimbals: [[270, 578], [830, 578]],
+  dials: { S1: [409, 332], S2: [691, 332] }, dialBar: [366, 289, 734, 375],
+  speaker: [549, 455, 92, 37], badge: 'TX15',
+  gimbals: [[286, 571], [814, 571]], gimbal: { pocket: 137, plate: [233, 214], slot: [190, 86] },
   // LED rings as lights.lua: 0-9 right ring from 190°, 10-19 left ring from 10°, clockwise; 20-25 buttons 1-6
-  rings: { r: 134, list: [{ g: 1, first: 0, at: 190 }, { g: 0, first: 10, at: 10 }] },
-  keys6: { xs: [384, 440, 496, 604, 660, 716], y: 772, first: 20 },
-  power: [550, 574],
-  trims: [[482, 672, 'v'], [618, 672, 'v'], [268, 772, 'h'], [832, 772, 'h']],
-  loop: [550, 706],
-  round: { SYS: [146, 770], MDL: [954, 770] },
-  pills: { RTN: [253, 864], 'PAGE>': [253, 922], 'PAGE<': [253, 980], TELE: [253, 1038] },
-  wheel: [846, 954, 252],
-  screen: { x: 550, y: 964, w: 428, h: 296, lcd: [400, 267] },
-  labels: [['SA', 182, 300], ['SB', 300, 290], ['SC', 800, 290], ['SD', 918, 300], ['S1', 440, 322], ['S2', 660, 322],
-    ['T3', 446, 700], ['T2', 656, 700], ['T4', 322, 782], ['T1', 778, 782],
-    ['1', 384, 746], ['2', 440, 746], ['3', 496, 746], ['4', 604, 746], ['5', 660, 746], ['6', 716, 746]],
+  rings: { r: 129, list: [{ g: 1, first: 0, at: 190 }, { g: 0, first: 10, at: 10 }] },
+  keys6: { xs: [383, 437, 494, 606, 663, 717], y: 779, first: 20 },
+  power: [549, 577],
+  trims: [[485, 675, 'v'], [615, 675, 'v'], [265, 785, 'h'], [835, 785, 'h']],
+  loop: [549, 706],
+  round: { SYS: [150, 779], MDL: [950, 779] },
+  pills: { RTN: [249, 871], 'PAGE>': [249, 926], 'PAGE<': [249, 984], TELE: [249, 1040] },
+  wheel: [852, 970, 257],
+  screen: { x: 548, y: 969, w: 429, h: 282, lcd: [400, 262] },
+  labels: [['SA', 200, 318], ['SB', 308, 300], ['SC', 792, 300], ['SD', 900, 318], ['S1', 452, 337], ['S2', 648, 337],
+    ['T3', 449, 700], ['T2', 651, 700], ['T4', 315, 795], ['T1', 785, 795],
+    ['1', 383, 752], ['2', 437, 752], ['3', 494, 752], ['4', 606, 752], ['5', 663, 752], ['6', 717, 752]],
 };
 
 // RadioMaster Boxer (draft): switches from EdgeTX hw_defs (SA/SD 2-pos, SB/SC 3-pos on the front, SE latching / SF
