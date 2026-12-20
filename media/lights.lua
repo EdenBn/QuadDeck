@@ -162,11 +162,11 @@ function OV.heat(t, s, R, k)
 end
 
 -- F1 RPM (key "rpm", off by default): shift lights, as on an F1 steering wheel: armed, the throttle fills both rings from the
--- bottom, green, then red, then blue at the top; the six light one by one in the same colours; near full throttle
--- everything flashes blue, 2.5 a second ("shift now", under the 3 / s limit). With a Stick look a white LED shows
+-- bottom, green (cruise, to 40 %), amber (punch, to 75 %), red at the top; the six light one by one in the same
+-- colours; over 95 % everything flashes red, 2.5 a second ("shift now", under the 3 / s limit). With a Stick look a white LED shows
 -- where each stick points, on top of it all.
 local function thr01(s) return min(1, max(0, ((s.thr or -1024) + 1024) / 2048)) end
-local function f1(x) return x < 1 / 3 and GREEN or x < 2 / 3 and RED or BLUE end
+local function f1(x) return x < 0.4 and GREEN or x < 0.75 and AMBER or RED end   -- cruise / punch / near the top
 function OV.rpm(t, s, R, k, calm, Lt)
   if not s.armed or R.left == nil then return end
   if Lt.stickLook then                                 -- with a Stick look: a white LED where the stick points, on top
@@ -174,7 +174,7 @@ function OV.rpm(t, s, R, k, calm, Lt)
     if m > 0.15 and (x * R.x[k] + y * R.y[k]) / m > 0.94 then return WHITE[1], WHITE[2], WHITE[3] end
   end
   local v = thr01(s)
-  if v > 0.95 then if t % 400 < 200 then return BLUE[1], BLUE[2], BLUE[3] end return 0, 0, 0 end
+  if v > 0.95 then if t % 400 < 200 then return RED[1], RED[2], RED[3] end return 0, 0, 0 end
   if not below(R, k, v) then return 0, 0, 0 end
   local c = f1((R.y[k] + 1) / 2)
   return c[1], c[2], c[3]
@@ -518,8 +518,8 @@ return function(out, layout)
       -- automatic: a button set as a switch keeps the model's ON / OFF colours, even on failsafe
       if mode == "all" or (mode == "auto" and not (s.inUse and s.inUse[j])) then
         if fs then r, g, b = fs, 0, 0
-        elseif shift then                              -- shift lights: green, red, blue; near full all six flash blue
-          local c = shift > 0.95 and BLUE or f1((j - 0.5) / 6)
+        elseif shift then                              -- shift lights: green, amber, red; near full all six flash red
+          local c = shift > 0.95 and RED or f1((j - 0.5) / 6)
           local on = shift >= j / 7 and not (shift > 0.95 and now % 400 >= 200)
           r, g, b = on and c[1] * cap or 0, on and c[2] * cap or 0, on and c[3] * cap or 0
         elseif sys then
