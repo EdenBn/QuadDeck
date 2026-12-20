@@ -4,7 +4,6 @@
   const wide = matchMedia('(min-width: 60rem)');
   const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
   const clamp = (x) => Math.min(1, Math.max(0, x));
-  const smooth = (x) => x * x * (3 - 2 * x);
 
   // ---- the story: one radio, its chapters. Video chapters play the simulator recording; still chapters show a
   // screenshot while the LEDs run a short scene. Desktop: the scroll drives the camera. Phone: swipe or let it play.
@@ -13,6 +12,12 @@
   const segs = chs.map((c, k) => { const b = document.createElement('button'); b.setAttribute('aria-label', c.querySelector('h2').textContent); b.append(document.createElement('i')); b.onclick = () => go(chs[k]); return b; });
   $('.segs').replaceChildren(...segs);
   const anchors = [lede, ...chs];
+  // desktop: a timeline down the left edge, a tick a chapter; the name shows on hover, a tap goes there
+  const rail = document.createElement('nav'); rail.className = 'rail'; rail.setAttribute('aria-label', 'Chapters');
+  const ticks = chs.map((c) => { const b = document.createElement('button'), n = document.createElement('span');
+    n.textContent = c.querySelector('h2').textContent; b.append(n); b.onclick = () => go(c); return b; });
+  rail.append(...ticks); document.body.append(rail);
+  new IntersectionObserver(([e]) => rail.classList.toggle('in', e.isIntersecting), { rootMargin: '-40% 0px -40% 0px' }).observe($('.chapters'));
   // the widget's lights, TXled on with the arm-state overlay, from its own light engine
   // [chip, TXled setting, state over time (s) or a holiday show]
   const BASE = 'v=1\non=1\nov.arm=1\n';
@@ -116,6 +121,8 @@
     const i = chs.indexOf(el);
     chs.forEach((c) => c.classList.toggle('on', c === el));
     radio.dataset.focus = el.dataset.focus || '';
+    ticks.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); b.setAttribute('aria-current', k === i); });
+    if (wide.matches) frame(zoomOf(el));                // a step to the chapter's framing, never half way
     segs.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); b.setAttribute('aria-current', k === i); b.style.removeProperty('--p'); });
     if (!wide.matches && !intro) frame(zoomOf(el));
     tryOff(); reset(); el0 = 0;
@@ -151,7 +158,7 @@
     leds.state(scene(t));
   });
 
-  // desktop: between chapters the camera eases from one framing to the next, held still near each chapter
+  // desktop: the chapter nearest the middle leads; it hands over only well past half way (no flicker at the line)
   let ticking = false;
   const onScroll = () => {
     ticking = false;
@@ -161,13 +168,24 @@
     let i = 0;
     while (i < c.length - 2 && c[i + 1] <= mid) i++;
     const f = clamp((mid - c[i]) / (c[i + 1] - c[i]));
-    const g = smooth(clamp((f - 0.3) / 0.4));
-    const z0 = zoomOf(anchors[i]), z1 = zoomOf(anchors[i + 1]);
-    frame(still ? (f < 0.5 ? z0 : z1) : z0 + (z1 - z0) * g);
     anchors.forEach((a, k) => { a.style.opacity = 0.18 + 0.82 * (1 - clamp((Math.abs(c[k] - mid) - innerHeight * 0.08) / (innerHeight * 0.36))); });
-    show(anchors[f < 0.5 ? i : i + 1]);
+    let pick = anchors[f < 0.5 ? i : i + 1];
+    if ((cur === anchors[i] && f < 0.62) || (cur === anchors[i + 1] && f > 0.38)) pick = cur;
+    show(pick);
   };
-  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  // semi-locked: when the scrolling stops inside the story, the page glides to the nearest chapter (a new scroll wins)
+  let idle = 0;
+  const settle = () => {
+    if (!wide.matches || !rail.classList.contains('in')) return;
+    const mid = innerHeight / 2;
+    let d = Infinity;
+    chs.forEach((c) => { const r = c.getBoundingClientRect(), x = r.top + r.height / 2 - mid; if (Math.abs(x) < Math.abs(d)) d = x; });
+    if (Math.abs(d) > 4 && Math.abs(d) < innerHeight * 0.45) scrollTo({ top: scrollY + d, behavior: still ? 'auto' : 'smooth' });
+  };
+  addEventListener('scroll', () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
+    clearTimeout(idle); idle = setTimeout(settle, 220);
+  }, { passive: true });
   addEventListener('resize', onScroll);
 
   // phone: the chapter strip is a swipeable row

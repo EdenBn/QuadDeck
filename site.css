@@ -41,7 +41,17 @@ h2 { font-size: var(--text-section); line-height: 1.02; }
 .ch p { font-size: var(--text-lead); color: var(--color-ink-2); margin-top: var(--space-md); max-width: 30ch; line-height: 1.45; }
 .pin { grid-column: 2; grid-row: 1 / span 2; align-self: start; position: sticky; top: 61px; height: calc(100dvh - 61px); display: grid; place-items: center; overflow: clip; }
 .pin { --fade: linear-gradient(90deg, transparent, var(--mask) 12%, var(--mask) 88%, transparent); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
-.cam { width: min(100%, calc((100dvh - 61px) * 0.86 * 1100 / 1180)); aspect-ratio: 1100 / 1180; transform-origin: 50% 81.6%; will-change: transform; }
+.cam { width: min(100%, calc((100dvh - 61px) * 0.86 * 1100 / 1180)); aspect-ratio: 1100 / 1180; transform-origin: 50% 81.6%; will-change: transform; transition: transform 800ms var(--ease-spring); }
+.js .rail { position: fixed; left: var(--space-sm); top: 50%; transform: translateY(-50%); z-index: var(--z-raised); display: none; flex-direction: column; opacity: 0; pointer-events: none; transition: opacity var(--dur-short) var(--ease-out); }
+.js .rail.in { opacity: 1; pointer-events: auto; }
+.rail button { position: relative; width: 32px; height: 22px; padding: 0; background: none; border: 0; cursor: pointer; }
+.rail button::before { content: ""; position: absolute; left: 4px; top: 10px; width: 22px; height: 2px; border-radius: 1px; background: var(--color-paper-3); transform-origin: left; transform: scaleX(0.45); transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
+.rail .done::before { background: var(--color-muted); }
+.rail .on::before { transform: none; background: var(--color-accent); }
+.rail button:hover::before { background: var(--color-ink); }
+.js .rail span { position: absolute; left: 34px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-pill); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); color: var(--color-ink); font-size: var(--text-sm); opacity: 0; pointer-events: none; transition: opacity var(--dur-micro) var(--ease-out); }
+.rail button:hover span, .rail button:focus-visible span { opacity: 1; }
+@media (min-width: 60rem) { .js .rail { display: flex; } }
 .ctl { position: absolute; bottom: var(--space-sm); left: 50%; transform: translateX(-50%); z-index: var(--z-raised); display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-3xs) var(--space-3xs) var(--space-3xs) var(--space-sm); border-radius: var(--radius-pill); background: var(--color-bar); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); border: var(--rule-hair) solid var(--color-rule); }
 .segs { display: flex; }
 .segs button { width: 34px; height: 40px; padding: 0 var(--space-2xs); background: none; border: 0; cursor: pointer; }
@@ -179,7 +189,7 @@ h2 { font-size: var(--text-section); line-height: 1.02; }
   .lede .lead { margin-top: var(--space-sm); }
   .pin { position: relative; top: auto; height: auto; display: block; overflow: clip; margin-inline: calc(-1 * var(--gutter)); padding-bottom: 60px; }
   .pin { --fade: linear-gradient(180deg, transparent, var(--mask) 10%, var(--mask) 100%); }
-  .cam { width: min(100%, 30rem); margin-inline: auto; transition: transform 800ms var(--ease-spring); }
+  .cam { width: min(100%, 30rem); margin-inline: auto; }
   .ctl { bottom: var(--space-2xs); }
   .segs button { width: 20px; padding: 0 var(--space-3xs); }     .chapters { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: var(--space-xl); margin-inline: calc(-1 * var(--gutter)); }
   .chapters::-webkit-scrollbar { display: none; }
@@ -200,5 +210,5 @@ h2 { font-size: var(--text-section); line-height: 1.02; }
 }
 @media (prefers-reduced-transparency: reduce) { .bar, .ctl { background: var(--color-paper); backdrop-filter: none; -webkit-backdrop-filter: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .cam, .lcd::after, .tries .chip { transition: none; }
+  .cam, .lcd::after, .tries .chip, .rail, .rail button::before, .rail span { transition: none; }
 }
