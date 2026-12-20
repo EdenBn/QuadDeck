@@ -155,12 +155,15 @@ function OV.heat(t, s, R, k)
 end
 
 -- RPM, a rev counter (off by default): armed, the throttle colours both rings, cyan at idle through green and
--- yellow to red; the six light one by one like shift lights (the buttons part is in Lt.step)
+-- yellow to red; near full throttle red and yellow take turns, 2.5 a second ("shift now", under the 3 / s
+-- limit); the six light one by one like shift lights and blink with it (the buttons part is in Lt.step)
 local RPM = { { 0, 200, 255 }, GREEN, YELLOW, RED }
 local function thr01(s) return min(1, max(0, ((s.thr or -1024) + 1024) / 2048)) end
 function OV.rpm(t, s, R, k)
   if not s.armed or R.left == nil then return end
-  local x = min(2.999, thr01(s) * 3)
+  local v = thr01(s)
+  if v > 0.95 then local c = t % 400 < 200 and RED or YELLOW; return c[1], c[2], c[3] end
+  local x = min(2.999, v * 3)
   local i = floor(x)
   return mix(RPM[i + 1], RPM[i + 2], x - i)
 end
@@ -479,9 +482,9 @@ return function(out, layout)
       -- automatic: a button set as a switch keeps the model's ON / OFF colours, even on failsafe
       if mode == "all" or (mode == "auto" and not (s.inUse and s.inUse[j])) then
         if fs then r, g, b = fs, 0, 0
-        elseif shift then                              -- shift lights: green, yellow, red; near full all six blink, 2 / s
+        elseif shift then                              -- shift lights: green, yellow, red; near full all six blink with the rings
           local c = j <= 2 and GREEN or j <= 4 and YELLOW or RED
-          local on = shift >= j / 7 and not (shift > 0.95 and now % 500 >= 250)
+          local on = shift >= j / 7 and not (shift > 0.95 and now % 400 >= 200)
           r, g, b = on and c[1] * cap or 0, on and c[2] * cap or 0, on and c[3] * cap or 0
         elseif sys then
           r, g, b = button(Lt, now, j, cap)
