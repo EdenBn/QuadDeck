@@ -333,5 +333,23 @@ do
   local L2 = newLights(o2)
   ok(#L2.layout.left == 0 and #L2.layout.right == 0 and #L2.layout.buttons == 6, "no rings: buttons only")
 end
+-- RPM: armed, both rings coloured by throttle (cyan idle .. red full); the six as shift lights; off when disarmed
+do
+  local o2 = fake(); local L2 = newLights(o2)
+  L2.config(base({ overlays = { rpm = true }, buttons = "all" }))
+  L2.step(0, with(DIS, { thr = 1024 }))
+  ok(is(o2.led[LEFT], 100, 100, 100), "rpm: nothing while disarmed")
+  L2.step(100, with(DIS, { armed = true, thr = -1024 }))
+  ok(is(o2.led[LEFT], 0, 200, 255) and is(o2.led[RIGHT], 0, 200, 255), "rpm idle: both rings cyan")
+  ok(is(o2.led[BTN], 0, 0, 0), "rpm idle: shift lights off")
+  L2.step(200, with(DIS, { armed = true, thr = 0 }))
+  ok(o2.led[LEFT][1] > 100 and o2.led[LEFT][2] > 150 and o2.led[LEFT][3] < 100, "rpm half: between green and yellow")
+  ok(o2.led[BTN][2] > 0 and o2.led[BTN + 2][1] > 0 and is(o2.led[BTN + 5], 0, 0, 0), "rpm half: green and yellow lit, red not yet")
+  L2.step(300, with(DIS, { armed = true, thr = 1024 }))
+  ok(is(o2.led[LEFT], 255, 0, 0), "rpm full: red")
+  local a1 = o2.led[BTN + 5][1]
+  L2.step(550, with(DIS, { armed = true, thr = 1024 }))
+  ok((a1 > 0) ~= (o2.led[BTN + 5][1] > 0), "rpm full: the six blink (2 / s)")
+end
 print(fails == 0 and "all lights tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

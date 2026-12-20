@@ -662,7 +662,7 @@ local LT_EFFECTS = { { "solid", "Solid" }, { "breathe", "Breathe" }, { "stick", 
   { "rainbow", "Rainbow" }, { "police", "Police" }, { "off", "Off" } }
 local LT_COLOURS = { { 255, 255, 255 }, { 255, 0, 0 }, { 255, 90, 0 }, { 255, 200, 0 }, { 0, 220, 60 }, { 0, 200, 200 },
   { 0, 60, 255 }, { 160, 0, 255 } }
-local LT_OVERLAYS = { { "heat", "Throttle heat" }, { "gauge", "Pack / LQ" }, { "arm", "Arm state" }, { "gps", "GPS sats" } }
+local LT_OVERLAYS = { { "heat", "Throttle heat" }, { "rpm", "RPM" }, { "gauge", "Pack / LQ" }, { "arm", "Arm state" }, { "gps", "GPS sats" } }
 local function effName(e) for _, x in ipairs(LT_EFFECTS) do if x[1] == e then return x[2] end end return e end
 local function swatch(x, y, w, h, col) box(x, y, w, h, lcd.RGB(col[1], col[2], col[3]), 4) end
 local function lookLine(l) return effName(l.effect) .. " - " .. floor(l.bright * 100 + 0.5) .. "%" end
