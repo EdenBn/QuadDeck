@@ -356,7 +356,7 @@ do
   ok(is(o2.led[LEFT], 0, 0, 0) and is(o2.led[BTN + 5], 0, 0, 0), "f1 rpm full: flashes (2.5 / s)")
 end
 
--- F1 RPM with a Stick look: the rings follow the sticks, the six show F1 RPM.
+-- F1 RPM with a Stick look: F1 RPM as ever, a white LED where each stick points.
 -- Stick with a background: the ring in the background colour, the look's colour where the stick points
 do
   local o4 = fake(); local L4 = newLights(o4)
@@ -366,9 +366,16 @@ do
   L4.step(100, with(DIS, { armed = true, thr = 1024, rud = 0 }))      -- left stick straight up, full throttle
   local top, bot = o4.led[LEFT], o4.led[LEFT]
   for i = 10, 19 do local c = o4.led[i]; if c[1] > top[1] then top = c end; if c[3] > bot[3] then bot = c end end
+  local white, blue = 0, 0
+  for i = 10, 19 do if is(o4.led[i], 200, 200, 200) then white = white + 1 elseif is(o4.led[i], 0, 80, 255) then blue = blue + 1 end end
+  ok(white == 1 and blue == 9, "F1 RPM with Stick: full throttle flashes blue, one white LED at the stick")
+  ok(is(o4.led[BTN], 0, 80, 255), "F1 RPM with Stick: the six flash blue at full throttle")
+  L4.config(base({ armed = { effect = "stick", color = { 255, 0, 0 }, color2 = { 0, 0, 255 }, bright = 1 } }))
+  L4.step(300, with(DIS, { armed = true, thr = 1024, rud = 0 }))
+  top, bot = o4.led[LEFT], o4.led[LEFT]
+  for i = 10, 19 do local c = o4.led[i]; if c[1] > top[1] then top = c end; if c[3] > bot[3] then bot = c end end
   ok(top[1] > 200 and top[3] < 60, "stick with background: red where the stick points")
   ok(bot[3] > 100 and bot[1] == 0, "stick with background: blue away from it")
-  ok(is(o4.led[BTN], 0, 80, 255), "F1 RPM with Stick: the six flash blue at full throttle")
 end
 
 -- Overlays that cannot share the rings: an old saved clash keeps the one that showed; heat + GPS fit

@@ -257,7 +257,7 @@ CRAFT → **TXled** (the lights controller) → the **On / Off** switch at the t
 
 **The lights tell you what happens** (Feedback, on by default, disarmed only). When a quad connects, one soft light runs once round both rings and the free buttons fade in and out: you see QuadDeck found it without looking at the screen. Changing tab sends a light across the radio in that direction – left ring, SW1 to SW6, right ring – and back the other way; a sub-page blinks the free buttons once. During a write the free buttons run, then flash green or red. Feedback **Off** stops all of these; failsafe still shows.
 
-**F1 RPM** (off by default) works like the shift lights on an F1 steering wheel: in flight the throttle fills both rings from the bottom, green, then red, then blue at the top, and the six buttons light one by one in the same colours. Near full throttle everything flashes blue, the "shift now" light. With a **Stick** look the rings keep following the sticks and F1 RPM runs on the six buttons only.
+**F1 RPM** (off by default) works like the shift lights on an F1 steering wheel: in flight the throttle fills both rings from the bottom, green, then red, then blue at the top, and the six buttons light one by one in the same colours. Near full throttle everything flashes blue, the "shift now" light. With a **Stick** look one white LED on each ring shows where its stick points, on top of F1 RPM.
 
 **Stick** look: each ring brightens where its stick points. Pick a **Background** colour too, and the ring glows in that colour with the look's colour where the stick points (red on blue, say).
 
