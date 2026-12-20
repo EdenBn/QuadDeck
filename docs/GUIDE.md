@@ -257,7 +257,7 @@ CRAFT → **TXled** (the lights controller) → the **On / Off** switch at the t
 
 **The lights tell you what happens** (Feedback, on by default, disarmed only). When a quad connects, one soft light runs once round both rings and the free buttons fade in and out: you see QuadDeck found it without looking at the screen. Changing tab sends a light across the radio in that direction – left ring, SW1 to SW6, right ring – and back the other way; a sub-page blinks the free buttons once. During a write the free buttons run, then flash green or red. Feedback **Off** stops all of these; failsafe still shows.
 
-**RPM** (off by default) works like a rev counter: in flight both rings change colour with the throttle, cyan at idle, then green, yellow and red at full. The six buttons light one by one like shift lights, and near full throttle they blink twice a second.
+**RPM** (off by default) works like a rev counter: in flight both rings change colour with the throttle, cyan at idle, then green, yellow and red at full. The six buttons light one by one like shift lights. Near full throttle the rings take turns red and yellow and the buttons blink with them, like a "shift now" light.
 
 **How the layers work** (top wins).  
 **Rings:** failsafe (red double blink) › feedback (connect, page sweep) › overlays you turned on (Find, arm state, gauge, GPS, RPM, heat — RPM and heat in flight only) › the look you are editing › a switch's look (the newest one on) › Armed / Disarmed look.  

@@ -345,11 +345,12 @@ do
   L2.step(200, with(DIS, { armed = true, thr = 0 }))
   ok(o2.led[LEFT][1] > 100 and o2.led[LEFT][2] > 150 and o2.led[LEFT][3] < 100, "rpm half: between green and yellow")
   ok(o2.led[BTN][2] > 0 and o2.led[BTN + 2][1] > 0 and is(o2.led[BTN + 5], 0, 0, 0), "rpm half: green and yellow lit, red not yet")
-  L2.step(300, with(DIS, { armed = true, thr = 1024 }))
+  L2.step(400, with(DIS, { armed = true, thr = 1024 }))
   ok(is(o2.led[LEFT], 255, 0, 0), "rpm full: red")
   local a1 = o2.led[BTN + 5][1]
-  L2.step(550, with(DIS, { armed = true, thr = 1024 }))
-  ok((a1 > 0) ~= (o2.led[BTN + 5][1] > 0), "rpm full: the six blink (2 / s)")
+  L2.step(600, with(DIS, { armed = true, thr = 1024 }))
+  ok(is(o2.led[LEFT], 255, 200, 0), "rpm full: red and yellow take turns (2.5 / s)")
+  ok((a1 > 0) ~= (o2.led[BTN + 5][1] > 0), "rpm full: the six blink with the rings")
 end
 print(fails == 0 and "all lights tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)
