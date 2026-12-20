@@ -71,7 +71,7 @@ end`;
   };
 
   const load = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
-  const ready = Promise.all([load('vendor/fengari-web.js'), fetch('media/lights.lua').then((r) => r.text())]).then(([, src]) => {
+  const ready = Promise.all([load('vendor/fengari-web.js'), fetch('media/lights.lua?v=3c165560').then((r) => r.text())]).then(([, src]) => {
     window.qdSrc = src;
     fengari.load(GLUE)();
     lua = true;
