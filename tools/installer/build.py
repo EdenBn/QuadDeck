@@ -17,3 +17,9 @@ out = root / "dist" / "QuadDeck-installer.html"
 out.parent.mkdir(exist_ok=True)
 out.write_text(page, encoding="utf-8", newline="\n")
 print(out, len(files), "files", out.stat().st_size // 1024, "KB")
+# the setup page in the site's design: the same logic and files, the radio in 3D
+page = (here / "setup.src.html").read_text(encoding="utf-8")
+page = page.replace("/*SETUP*/", (here / "setup.js").read_text(encoding="utf-8"), 1)
+page = page.replace("/*QDMODEL*/", (here / "qd-model.js").read_text(encoding="utf-8"), 1)
+page = page.replace("/*FILES*/{}", json.dumps(files, indent=0), 1)
+(root / "dist" / "setup.html").write_text(page, encoding="utf-8", newline="\n")

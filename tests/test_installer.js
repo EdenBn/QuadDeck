@@ -24,5 +24,9 @@ if (fs.existsSync(dir + "model5.yml")) {
   const a = Q.freeSixPos(Q.makeModel(fs.readFileSync(dir + "model1.yml", "utf8"), true), ["SW1", "SW2", "SW3", "SW4", "SW5", "SW6"]);
   ok(a === fs.readFileSync(dir + "model5.yml", "utf8"), "makeModel = txmodel.ps1 (model5)");
 }
+// what the card says about the radio itself
+const rf = Q.radioFacts("semver: 2.12.2\r\nboard: tx15\r\nstickMode: 1\r\nglobalTimer: 162052\r\ninternalModule: TYPE_CROSSFIRE\r\nswitchConfig: \r\n   SA:\r\n      name: \"\"\r\n      type: 3POS\r\n   SF:\r\n      name: \"Arm\"\r\n      type: TOGGLE\r\n   SW1:\r\n      type: 2POS\r\ncurrModelFilename: \"model5.yml\"\r\n");
+ok(rf.mode === 2 && rf.hours === 45 && rf.link === "ELRS" && rf.switches.SA.type === "3POS" && rf.switches.SF.name === "Arm" && rf.switches.SF.type === "TOGGLE" && rf.switches.SW1.type === "2POS", "radioFacts: " + JSON.stringify(rf));
+ok(Q.radioFacts("").mode === null && Q.radioFacts("").link === null, "radioFacts on an empty file");
 console.log(fails ? fails + " failed" : "all installer tests passed");
 process.exit(fails ? 1 : 0);
