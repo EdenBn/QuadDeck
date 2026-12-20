@@ -163,12 +163,16 @@ end
 
 -- F1 RPM (key "rpm", off by default): shift lights, as on an F1 steering wheel: armed, the throttle fills both rings from the
 -- bottom, green, then red, then blue at the top; the six light one by one in the same colours; near full throttle
--- everything flashes blue, 2.5 a second ("shift now", under the 3 / s limit). With a Stick look the rings follow the
--- sticks and only the six show F1 RPM.
+-- everything flashes blue, 2.5 a second ("shift now", under the 3 / s limit). With a Stick look a white LED shows
+-- where each stick points, on top of it all.
 local function thr01(s) return min(1, max(0, ((s.thr or -1024) + 1024) / 2048)) end
 local function f1(x) return x < 1 / 3 and GREEN or x < 2 / 3 and RED or BLUE end
 function OV.rpm(t, s, R, k, calm, Lt)
-  if not s.armed or R.left == nil or Lt.stickLook then return end   -- a Stick look keeps the rings; F1 RPM is on the six
+  if not s.armed or R.left == nil then return end
+  if Lt.stickLook then                                 -- with a Stick look: a white LED where the stick points, on top
+    local x, y, m = stick(s, R)
+    if m > 0.15 and (x * R.x[k] + y * R.y[k]) / m > 0.94 then return WHITE[1], WHITE[2], WHITE[3] end
+  end
   local v = thr01(s)
   if v > 0.95 then if t % 400 < 200 then return BLUE[1], BLUE[2], BLUE[3] end return 0, 0, 0 end
   if not below(R, k, v) then return 0, 0, 0 end
