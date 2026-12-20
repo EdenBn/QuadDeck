@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QuadDeck: your quad’s dashboard on your EdgeTX radio</title>
+<title>QuadDeck: a free EdgeTX widget for Betaflight and ExpressLRS</title>
 <meta name="description" content="A free EdgeTX widget for Betaflight quads on ExpressLRS: why it won't arm, rates and PIDs, ELRS and VTX settings, pack summaries, find my quad.">
 <meta property="og:title" content="QuadDeck">
-<meta property="og:description" content="Your quad's dashboard, on your radio. A free EdgeTX widget for Betaflight and ExpressLRS.">
+<meta property="og:description" content="Your quad, on your radio. A free EdgeTX widget for Betaflight and ExpressLRS.">
 <meta property="og:image" content="https://edenbn.github.io/QuadDeck/media/og.png">
 <meta name="theme-color" content="#141414">
 <link rel="icon" href="media/logo.png">
@@ -18,7 +18,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><div class="container bar-in">
   <a class="mark" href="./" aria-label="QuadDeck home"><img src="media/logo.png" alt="" width="32" height="32"><span class="name">Quad<span>Deck</span></span></a>
-  <nav aria-label="Main"><a href="#pages">Pages</a><a href="#how">How it works</a><a href="#safety">Safety</a><a href="guide/">Guide</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a></nav>
+  <nav aria-label="Main"><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#pages">Try it</a><a href="guide/">Guide</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a></nav>
   <a class="btn primary sm" href="install.html">Install</a>
 </div></header>
 
@@ -26,7 +26,7 @@
 <section class="story" aria-label="QuadDeck on a radio">
   <div class="container story-in">
     <div class="lede hero" data-t="0" data-e="36" data-zoom="full">
-      <h1>Your quad’s dashboard, on your radio</h1>
+      <h1>Your quad, on your radio</h1>
       <p class="lead">A free EdgeTX widget for Betaflight quads on ExpressLRS.</p>
       <div class="actions"><a class="btn primary" href="install.html">Install in your browser</a><a class="btn" href="guide/">Read the guide</a></div>
       <p class="meta">Public beta 0.13.0, for colour touch radios. The screen is the real widget, recorded in the EdgeTX simulator.</p>
@@ -106,6 +106,12 @@
     <filter id="lift" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="4" style="flood-color:var(--rad-edge)" flood-opacity=".8"/></filter>
     <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
     <filter id="soft" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="18"/></filter>
+    <!-- the dimming layer: what a chapter is not about goes dark -->
+    <filter id="feather" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+    <clipPath id="body"><path d="M180 250 H920 A130 130 0 0 1 1050 380 V938 A210 210 0 0 1 840 1148 H260 A210 210 0 0 1 50 938 V380 A130 130 0 0 1 180 250 Z"/><path d="M497 100 H603 L614 262 H486 Z"/><path d="M198 24 H902 Q930 24 935 50 L941 90 Q944 110 922 110 H178 Q156 110 159 90 L165 50 Q170 24 198 24 Z"/></clipPath>
+    <mask id="m-screen"><rect width="1100" height="1180" style="fill:var(--mask-on)"/><g filter="url(#feather)"><rect x="318" y="798" width="464" height="332" rx="34" style="fill:var(--mask)"/></g></mask>
+    <mask id="m-leds"><rect width="1100" height="1180" style="fill:var(--mask-on)"/><g filter="url(#feather)"><circle cx="270" cy="578" r="166" style="fill:var(--mask)"/><circle cx="830" cy="578" r="166" style="fill:var(--mask)"/><rect x="350" y="722" width="400" height="74" rx="37" style="fill:var(--mask)"/></g></mask>
+    <mask id="m-save"><rect width="1100" height="1180" style="fill:var(--mask-on)"/><g filter="url(#feather)"><rect x="318" y="798" width="464" height="332" rx="34" style="fill:var(--mask)"/><rect x="350" y="722" width="400" height="74" rx="37" style="fill:var(--mask)"/></g></mask>
     <clipPath id="face"><path d="M188 266 H912 A122 122 0 0 1 1034 388 V938 A194 194 0 0 1 840 1132 H260 A194 194 0 0 1 66 938 V388 A122 122 0 0 1 188 266 Z"/></clipPath>
   </defs>
 
@@ -208,6 +214,9 @@
 
   <!-- screen: a black glass panel; the live screen sits on top in HTML -->
   <rect x="336" y="816" width="428" height="296" rx="14" class="bezel" filter="url(#inset)"/>
+  <g class="spot" clip-path="url(#body)" aria-hidden="true">
+    <rect class="screen" width="1100" height="1180" mask="url(#m-screen)"/><rect class="leds" width="1100" height="1180" mask="url(#m-leds)"/><rect class="save" width="1100" height="1180" mask="url(#m-save)"/>
+  </g>
 </svg>
 
         <div class="lcd"><img id="still" src="media/s/quad.png" alt="" hidden width="960" height="640"><video id="fly" src="media/fly.mp4" poster="media/fly.png" muted playsinline loop preload="auto" aria-label="QuadDeck's FLY page in the EdgeTX simulator"></video></div>
@@ -218,18 +227,56 @@
       </div>
     </div>
     <div class="chapters">
-      <article class="ch" data-t="0" data-e="5.9" data-zoom="screen"><h2>Won’t arm? It says why.</h2><p>Each arming flag, with the fix.</p></article>
-      <article class="ch" data-t="6" data-e="12.1" data-zoom="full"><h2>PREARM, then arm.</h2><p>The rings breathe amber at PREARM, then flash green as it arms.</p></article>
-      <article class="ch" data-t="12.2" data-e="24" data-zoom="screen"><h2>In flight, nothing moves.</h2><p>Link, battery and time left, in big numbers. The left ring fills with throttle.</p></article>
-      <article class="ch" data-shot="media/s/lr7-lost.png" data-leds="lost" data-zoom="full"><h2>Link lost: the last values stay.</h2><p>On the 7″, its last GPS fix, 1.4 km out. The rings blink red, twice a second.</p></article>
-      <article class="ch" data-shot="media/s/apex5-summary.png" data-leds="idle" data-zoom="screen"><h2>Landed: what the pack did.</h2><p>The 5″ on 6S: time, mAh, sag and amps, with what to change.</p></article>
-      <article class="ch" data-shot="media/s/quad.png" data-leds="hello" data-zoom="screen"><h2>A new quad? It knows it.</h2><p>Known by its flight controller. A light runs round as it connects.</p></article>
-      <article class="ch" data-shot="media/s/rates.png" data-leds="save" data-zoom="screen"><h2>Tune, then save, checked.</h2><p>Only while disarmed. The buttons fill, then flash green once read back.</p></article>
-      <article class="ch" data-shot="media/s/find.png" data-leds="find" data-zoom="full"><h2>Lost it in the grass?</h2><p>The rings tick faster, blue to yellow, as you get closer.</p></article>
-      <article class="ch" data-shot="media/s/sim.png" data-leds="idle" data-zoom="screen"><h2>A sim, with no menus.</h2><p>Two taps and the radio is a wireless joystick, with your quads’ rates.</p></article>
+      <article class="ch" data-t="0" data-e="5.9" data-focus="screen" data-zoom="screen"><h2>Won’t arm? It says why.</h2><p>Each arming flag, with the fix.</p></article>
+      <article class="ch" data-t="6" data-e="12.1" data-focus="leds" data-zoom="full"><h2>PREARM, then arm.</h2><p>The rings breathe amber at PREARM, then flash green as it arms.</p></article>
+      <article class="ch" data-t="12.2" data-e="24" data-focus="screen" data-zoom="screen"><h2>In flight, nothing moves.</h2><p>Link, battery and time left, in big numbers. The left ring fills with throttle.</p></article>
+      <article class="ch" data-shot="media/s/lr7-lost.png" data-focus="leds" data-leds="lost" data-zoom="full"><h2>Link lost: the last values stay.</h2><p>On a 7″ with GPS, where it was last seen. The rings blink red.</p></article>
+      <article class="ch" data-shot="media/s/apex5-summary.png" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>Landed: what the pack did.</h2><p>Time, mAh, sag and amps, with what to change.</p></article>
+      <article class="ch" data-shot="media/s/quad.png" data-focus="leds" data-leds="hello" data-zoom="full"><h2>A new quad? It knows it.</h2><p>Known by its flight controller. A light runs round as it connects.</p></article>
+      <article class="ch" data-shot="media/s/rates.png" data-focus="save" data-leds="save" data-zoom="screen"><h2>Tune, then save, checked.</h2><p>Only while disarmed, and checked after. The buttons show it saving.</p></article>
+      <article class="ch" data-shot="media/s/find.png" data-focus="leds" data-leds="find" data-zoom="full"><h2>Lost it in the grass?</h2><p>Walk, and the rings tick faster as you get closer.</p></article>
+      <article class="ch" data-shot="media/s/sim.png" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>A sim, with no menus.</h2><p>Two taps and the radio is a wireless joystick, with your quads’ rates.</p></article>
     </div>
   </div>
 </section>
+
+<section id="how" class="block" aria-labelledby="h-how"><div class="container">
+  <div class="how-head">
+    <div><h2 id="h-how">How it talks to the quad</h2>
+    <p class="lead">In Betaflight’s own protocol, MSP, carried inside the ELRS link.</p></div>
+    <div class="seg" role="tablist" aria-label="Show"><button role="tab" aria-selected="true" data-run="read">Read a value</button><button role="tab" aria-selected="false" data-run="save">Save a change</button></div>
+  </div>
+  <div class="wire" id="wire">
+    <div class="st"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 9V4M18 4h12"/><rect x="5" y="9" width="38" height="30" rx="9"/><circle cx="15" cy="19" r="4.5"/><circle cx="33" cy="19" r="4.5"/><rect x="17" y="27" width="14" height="8" rx="1.5"/></svg><b>QuadDeck</b><span>on the radio</span></div>
+    <div class="hop"><span>CRSF</span></div>
+    <div class="st"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="17" width="28" height="22" rx="3"/><rect x="11" y="23" width="10" height="10" rx="1"/><path d="M33 28h6V6"/></svg><b>ELRS module</b><span>in the radio</span></div>
+    <div class="hop air"><span>2.4 GHz</span></div>
+    <div class="st"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="25" width="22" height="14" rx="2"/><path d="M24 25V9M17 9h14"/></svg><b>Receiver</b><span>on the quad</span></div>
+    <div class="hop"><span>CRSF</span></div>
+    <div class="st"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="4"/><circle cx="13" cy="13" r="2"/><circle cx="35" cy="13" r="2"/><circle cx="13" cy="35" r="2"/><circle cx="35" cy="35" r="2"/><rect x="18" y="18" width="12" height="12" rx="1"/></svg><b>Betaflight</b><span>flight controller</span></div>
+    <i class="pkt" aria-hidden="true"></i>
+  </div>
+  <div class="how-body">
+    <div class="frame" id="frame" aria-live="polite">
+      <p class="fk">CRSF frame <b id="ftype">0x7A</b> <span id="fdir">request</span></p>
+      <div class="msp"><p class="fk">MSP <b id="fcmd">111</b></p><p id="fwhat">read the rates</p></div>
+    </div>
+    <ol class="seq" id="seq"></ol>
+  </div>
+  <p class="flownote">Reading changes nothing. It writes only while disarmed, after you confirm.</p>
+</div></section>
+
+<section id="safety" class="block" aria-labelledby="h-safety"><div class="container">
+  <h2 id="h-safety">Six rules it keeps</h2>
+  <ol class="rules">
+    <li><h3>Never while armed</h3><p>It checks the arm state right before every write.</p></li>
+    <li><h3>Every write checked</h3><p>Shown first, backed up, saved, then read back.</p></li>
+    <li><h3>Recognising writes nothing</h3><p>Knowing the quad only reads.</p></li>
+    <li><h3>Still in flight</h3><p>No pop-ups or page changes while armed.</p></li>
+    <li><h3>Its own folder only</h3><p>On the SD card, it writes only its own files.</p></li>
+    <li><h3>Hands back what it borrows</h3><p>Packet rate, power and switches return as they were.</p></li>
+  </ol>
+</div></section>
 
 <section id="pages" class="block" aria-labelledby="h-pages"><div class="container explorer">
   <div class="xcam"><div class="cam near"><div class="radio">
@@ -306,6 +353,12 @@
     <filter id="b-lift" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="4" style="flood-color:var(--rad-edge)" flood-opacity=".8"/></filter>
     <filter id="b-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
     <filter id="b-soft" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="18"/></filter>
+    <!-- the dimming layer: what a chapter is not about goes dark -->
+    <filter id="b-feather" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+    <clipPath id="b-body"><path d="M180 250 H920 A130 130 0 0 1 1050 380 V938 A210 210 0 0 1 840 1148 H260 A210 210 0 0 1 50 938 V380 A130 130 0 0 1 180 250 Z"/><path d="M497 100 H603 L614 262 H486 Z"/><path d="M198 24 H902 Q930 24 935 50 L941 90 Q944 110 922 110 H178 Q156 110 159 90 L165 50 Q170 24 198 24 Z"/></clipPath>
+    <mask id="b-m-screen"><rect width="1100" height="1180" style="fill:var(--mask-on)"/><g filter="url(#b-feather)"><rect x="318" y="798" width="464" height="332" rx="34" style="fill:var(--mask)"/></g></mask>
+    <mask id="b-m-leds"><rect width="1100" height="1180" style="fill:var(--mask-on)"/><g filter="url(#b-feather)"><circle cx="270" cy="578" r="166" style="fill:var(--mask)"/><circle cx="830" cy="578" r="166" style="fill:var(--mask)"/><rect x="350" y="722" width="400" height="74" rx="37" style="fill:var(--mask)"/></g></mask>
+    <mask id="b-m-save"><rect width="1100" height="1180" style="fill:var(--mask-on)"/><g filter="url(#b-feather)"><rect x="318" y="798" width="464" height="332" rx="34" style="fill:var(--mask)"/><rect x="350" y="722" width="400" height="74" rx="37" style="fill:var(--mask)"/></g></mask>
     <clipPath id="b-face"><path d="M188 266 H912 A122 122 0 0 1 1034 388 V938 A194 194 0 0 1 840 1132 H260 A194 194 0 0 1 66 938 V388 A122 122 0 0 1 188 266 Z"/></clipPath>
   </defs>
 
@@ -408,6 +461,9 @@
 
   <!-- screen: a black glass panel; the live screen sits on top in HTML -->
   <rect x="336" y="816" width="428" height="296" rx="14" class="bezel" filter="url(#b-inset)"/>
+  <g class="spot" clip-path="url(#b-body)" aria-hidden="true">
+    <rect class="screen" width="1100" height="1180" mask="url(#b-m-screen)"/><rect class="leds" width="1100" height="1180" mask="url(#b-m-leds)"/><rect class="save" width="1100" height="1180" mask="url(#b-m-save)"/>
+  </g>
 </svg>
 
     <div class="lcd"><img id="xshot" src="media/s/tune.png" alt="" width="960" height="640">
@@ -419,49 +475,10 @@
   <div class="xside">
     <h2 id="h-pages">Try it</h2>
     <p class="lead">Tap a tab on the screen, then a view. The lights do what the radio does.</p>
-    <div class="seg" id="crafts" role="group" aria-label="Demo quad"><button aria-pressed="true" data-craft="AIR75">AIR75<small>1S</small></button><button aria-pressed="false" data-craft="APEX5">APEX5<small>5″</small></button><button aria-pressed="false" data-craft="LR7">LR7<small>7″ LR</small></button></div>
     <div class="views" id="views"></div>
-    <div class="views" id="shows" hidden aria-label="Light shows"></div>
+    <div class="views" id="shows" hidden aria-label="TXled looks"></div>
     <p class="xcap" id="xcap" aria-live="polite">Rates, PIDs, filters, profiles, and a history to undo any change.</p>
   </div>
-</div></section>
-
-<section id="how" class="block" aria-labelledby="h-how"><div class="container">
-  <div class="how-head">
-    <div><h2 id="h-how">How it talks to the quad</h2>
-    <p class="lead">In Betaflight’s own protocol, MSP, carried inside the ELRS link.</p></div>
-    <div class="seg" role="tablist" aria-label="Show"><button role="tab" aria-selected="true" data-run="read">Read a value</button><button role="tab" aria-selected="false" data-run="save">Save a change</button></div>
-  </div>
-  <div class="wire" id="wire">
-    <div class="st"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 9V4M18 4h12"/><rect x="5" y="9" width="38" height="30" rx="9"/><circle cx="15" cy="19" r="4.5"/><circle cx="33" cy="19" r="4.5"/><rect x="17" y="27" width="14" height="8" rx="1.5"/></svg><b>QuadDeck</b><span>on the radio</span></div>
-    <div class="hop"><span>CRSF</span></div>
-    <div class="st"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="17" width="28" height="22" rx="3"/><rect x="11" y="23" width="10" height="10" rx="1"/><path d="M33 28h6V6"/></svg><b>ELRS module</b><span>in the radio</span></div>
-    <div class="hop air"><span>2.4 GHz</span></div>
-    <div class="st"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="25" width="22" height="14" rx="2"/><path d="M24 25V9M17 9h14"/></svg><b>Receiver</b><span>on the quad</span></div>
-    <div class="hop"><span>CRSF</span></div>
-    <div class="st"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="4"/><circle cx="13" cy="13" r="2"/><circle cx="35" cy="13" r="2"/><circle cx="13" cy="35" r="2"/><circle cx="35" cy="35" r="2"/><rect x="18" y="18" width="12" height="12" rx="1"/></svg><b>Betaflight</b><span>flight controller</span></div>
-    <i class="pkt" aria-hidden="true"></i>
-  </div>
-  <div class="how-body">
-    <div class="frame" id="frame" aria-live="polite">
-      <p class="fk">CRSF frame <b id="ftype">0x7A</b> <span id="fdir">request</span></p>
-      <div class="msp"><p class="fk">MSP <b id="fcmd">111</b></p><p id="fwhat">read the rates</p></div>
-    </div>
-    <ol class="seq" id="seq"></ol>
-  </div>
-  <p class="flownote">Reading changes nothing. It writes only while disarmed, after you confirm.</p>
-</div></section>
-
-<section id="safety" class="block" aria-labelledby="h-safety"><div class="container">
-  <h2 id="h-safety">Six rules it keeps</h2>
-  <ol class="rules">
-    <li><h3>Never while armed</h3><p>It checks the arm state right before every write.</p></li>
-    <li><h3>Every write checked</h3><p>Shown first, backed up, saved, then read back.</p></li>
-    <li><h3>Recognising writes nothing</h3><p>Knowing the quad only reads.</p></li>
-    <li><h3>Still in flight</h3><p>No pop-ups or page changes while armed.</p></li>
-    <li><h3>Its own folder only</h3><p>On the SD card, it writes only its own files.</p></li>
-    <li><h3>Hands back what it borrows</h3><p>Packet rate, power and switches return as they were.</p></li>
-  </ol>
 </div></section>
 
 <section id="install" class="block close" aria-labelledby="h-install"><div class="container close-in">
@@ -489,6 +506,7 @@
   <p>Made by Eden Banim. MIT licence. Not affiliated with Betaflight, ExpressLRS or EdgeTX.</p>
 </div></footer>
 
+<a class="totop" href="#main" aria-label="Back to the top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></a>
 <script src="leds.js"></script>
 <script src="site.js"></script>
 </body>

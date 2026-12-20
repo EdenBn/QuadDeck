@@ -1,4 +1,5 @@
 (() => {
+  document.documentElement.classList.add('js');   // the back-to-top button waits for the scroll only with scripts on
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wide = matchMedia('(min-width: 60rem)');
   const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
@@ -55,6 +56,7 @@
     cur = el;
     const i = chs.indexOf(el);
     chs.forEach((c) => c.classList.toggle('on', c === el));
+    radio.dataset.focus = el.dataset.focus || '';
     segs.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); b.setAttribute('aria-current', k === i); b.style.removeProperty('--p'); });
     if (!wide.matches && !intro) frame(zoomOf(el));
     reset(); el0 = 0;
@@ -133,33 +135,44 @@
   }, { threshold: 0.6 }).observe(cam.parentElement);
   setPlay(playing);
   setup();
+  // back to the top, once the story is behind you
+  const top = $('.totop');
+  addEventListener('scroll', () => top.classList.toggle('on', scrollY > innerHeight * 1.5), { passive: true });
 
   // ---- try it: a second radio; the tab bar on its screen is live, and each view sets its lights as the radio would
-  // [chip, screenshot, caption, lights]: lights is a state, or find / lights (the TXled shows) / save
+  // [chip, screenshot, caption, lights]: lights is a state, or find / lights (the TXled shows) / save.
+  // Each view on the quad it suits: GPS and long range on the 7", amps and 6S on the 5", the rest on the whoop.
   const V = {
-    FLY: [['Pre-flight', 'prearm', 'A pre-flight check, and the next step to arm. The rings breathe amber.', 'prearm'], ['Won’t arm', 'throttle', 'The arming flag in plain words, with the fix.', 'idle'],
-      ['Armed', 'armed', 'Sticks, link, battery and time left. The left ring fills with throttle.', 'armed'], ['Link lost', 'lost', 'The last values and the last GPS fix stay. The rings blink red.', 'lost'], ['Summary', 'summary', 'What the pack did, and what to change.', 'idle']],
+    FLY: [['Pre-flight', 'lr7-preflight', 'A check before the first arm: pack, GPS and link. The rings breathe amber.', 'prearm'], ['Won’t arm', 'throttle', 'The arming flag in plain words, with the fix.', 'idle'],
+      ['Armed', 'apex5-armed', 'Link, battery, amps and time left. The left ring fills with throttle.', 'armed'], ['Link lost', 'lr7-lost', 'The last values and where it was. The rings blink red.', 'lost'], ['Summary', 'apex5-summary', 'What the pack did, and what to change.', 'idle']],
     TUNE: [['Tiles', 'tune', 'Rates, PIDs, filters, profiles, and a history to undo any change.', 'idle'], ['Rates', 'rates', 'Betaflight’s rates, with the curve. Save asks first; the buttons show it saving.', 'save'],
-      ['PIDs', 'pids', 'The PID sliders from Betaflight; 1.00 is the default.', 'idle']],
-    LINK: [['Link', 'link', 'Link margin: how much further before the link fails. ELRS settings and VTX.', 'idle'], ['Find my quad', 'find', 'Path loss as you walk, with a beep; the rings tick faster as you get closer.', 'find']],
+      ['PIDs', 'pids', 'The PID sliders from Betaflight; 1.00 is the default.', 'idle'], ['Try first', 'tune-trying', 'Fly new values for a pack before saving them, then keep them or go back.', 'idle'],
+      ['Rates type', 'tune-convert', 'Change the rates type and keep the same feel.', 'idle']],
+    LINK: [['Link', 'lr7-link', 'How much further before the link fails.', 'idle'], ['Presets', 'link-presets', 'ELRS settings for racing, freestyle or long range, or your own for each quad.', 'idle'], ['VTX', 'link-vtx', 'Band, channel and power of an analog VTX, from the radio.', 'idle'], ['Find my quad', 'find', 'Walk, and the rings tick faster as you get closer.', 'find']],
     SWITCH: [['Modes', 'switches', 'Each Betaflight mode, its switch, and whether it is on now.', 'idle'], ['Simulator', 'sim', 'Fly a sim wirelessly, with your quads’ rates.', 'idle']],
-    CRAFT: [['Tiles', 'craft', 'This quad, its packs, logs, lights and settings.', 'idle'], ['This quad', 'quad', 'Recognised by its flight controller, with what changed since last time.', 'idle'],
-      ['Logs', 'logs', 'Every pack: time, lowest volts and link.', 'idle'], ['TXled', 'lights', 'The gimbal rings and buttons, by state. Tap a show below.', 'lights'], ['PIT mode', 'pit', 'Digital VTX PIT mode on a switch, tested before use.', 'idle']],
+    CRAFT: [['Tiles', 'craft', 'This quad, its packs, logs, lights and settings.', 'idle'], ['This quad', 'lr7-quad', 'Recognised by its flight controller, with what changed since last time.', 'idle'],
+      ['Logs', 'logs', 'Every pack: time, lowest volts and link.', 'idle'], ['Trends', 'craft-trends', 'Hover and pack capacity over weeks: worn props, ageing packs.', 'idle'], ['TXled', 'lights', 'The rings and the six buttons, your way. Tap a look below.', 'lights'], ['PIT mode', 'pit', 'Video PIT mode on a switch, tested before use.', 'idle']],
   };
-  // the 5" and 7" demo crafts: their own screens where the craft changes what you see
-  const CRAFT = {
-    APEX5: { prearm: 'apex5-preflight', armed: 'apex5-armed', lost: ['apex5-lost', 'The last values stay. This quad has no GPS.'], summary: 'apex5-summary', link: 'apex5-link', craft: 'apex5-craft', pit: 'apex5-pit' },
-    LR7: { prearm: ['lr7-preflight', 'Pre-flight on the 7″: LiHV pack, GPS satellites and link margin.'], armed: 'lr7-armed', lost: ['lr7-lost', 'The last GPS fix stays, with how far out it was.'], summary: 'lr7-summary', link: ['lr7-link', 'The Long range preset: 50 Hz, more power.'], craft: 'lr7-craft', quad: 'lr7-quad' },
-  };
-  let craft = 'AIR75';
-  const SHOWS = [['Christmas', 'xmas'], ['Hanukkah', 'hanukkah'], ['Birthday', 'birthday'], ['Halloween', 'halloween'], ['Police', 'police']];
+  // [chip, TXled setting, state over time (s) or a holiday show]
+  const BASE = 'v=1\non=1\nov.arm=1\n';
+  const circle = (t) => ({ link: true, rud: 900 * Math.sin(t * 1.3), thr: 900 * Math.cos(t * 1.3), ail: 900 * Math.sin(t * 0.9 + 1), ele: 900 * Math.cos(t * 0.9 + 1) });
+  const SHOWS = [
+    ['Follow the sticks', BASE + 'd.effect=stick\nd.color=0,220,60\nd.bright=0.5\n', circle],
+    ['Throttle heat', BASE, (t) => ({ link: true, armed: true, thr: -100 + 900 * Math.sin(t * 0.8) })],
+    ['Pack and link', BASE + 'ov.gauge=1\n', (t) => ({ link: true, pack: 0.6 - 0.45 * ((t / 12) % 1), lq: 95 - 40 * ((t / 9) % 1) })],
+    ['Breathe', BASE + 'd.effect=breathe\nd.color=0,80,255\nd.bright=0.5\n'],
+    ['Gradient', BASE + 'd.effect=gradient\nd.color=255,0,160\nd.color2=0,80,255\nd.bright=0.5\n'],
+    ['Police', BASE, null, 'police'], ['Christmas', BASE, null, 'xmas'], ['Hanukkah', BASE, null, 'hanukkah'], ['Birthday', BASE, null, 'birthday'], ['Halloween', BASE, null, 'halloween'],
+  ];
+  let lt = 0;
   const STATES = { idle: { link: true }, prearm: { link: true, prearm: true }, armed: { link: true, armed: true, thr: -300 }, lost: { armed: true, failsafe: true } };
   const xr = $('.xcam .radio'), xcam = $('.xcam .cam'), shot = $('#xshot'), xcap = $('#xcap'), views = $('#views'), shows = $('#shows');
   const xl = window.QDLeds(xr, 'v=1\non=1\nov.arm=1\n');
   const tabs = $$('.tabs [role=tab]');
   let xt = 0, tabNow = 'TUNE';
   const lights = (k) => {
-    clearInterval(xt); xl.act('find'); xl.act('loading', false); xl.act('theme');
+    clearInterval(xt); clearInterval(lt); xl.act('find'); xl.act('loading', false); xl.act('theme'); xl.cfg(BASE);
+    shows.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
     shows.hidden = k !== 'lights';
     xl.state(STATES[k] || STATES.idle);
     xcam.classList.toggle('near', !['prearm', 'armed', 'lost', 'find', 'lights'].includes(k));
@@ -169,8 +182,7 @@
     if (k === 'save') xt = setInterval(() => { e = (e + 0.1) % 7; if (e >= 1 && e < 4) xl.act('loading', (e - 1) / 3); if (e >= 4 && e < 4.1) { xl.act('loading', false); xl.act('flash', true); } }, 100);
   };
   const view = (v, btn) => {
-    const o = CRAFT[craft] && CRAFT[craft][v[1]], f = o ? [].concat(o) : [v[1]], cap = f[1] || v[2];
-    shot.src = 'media/s/' + f[0] + '.png'; shot.alt = cap; xcap.textContent = cap;
+    shot.src = 'media/s/' + v[1] + '.png'; shot.alt = v[2]; xcap.textContent = v[2];
     views.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === btn));
     lights(v[3]);
   };
@@ -178,24 +190,26 @@
     const d = Object.keys(V).indexOf(name) - Object.keys(V).indexOf(tabNow);
     tabNow = name;
     tabs.forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name));
-    const own = CRAFT[craft] && V[name].filter((v) => CRAFT[craft][v[1]]);
-    if (own && !own.length) setCraft('AIR75');
-    const list = CRAFT[craft] ? own : V[name];
+    const list = V[name];
     views.replaceChildren(...list.map((v) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = v[0]; b.onclick = () => view(v, b); return b; }));
     view(list[0], views.firstChild);
     if (d) xl.act('nav', d < 0 ? -1 : 1);   // the radio's page sweep, left to right
   };
-  shows.replaceChildren(...SHOWS.map(([n, k]) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.setAttribute('aria-pressed', 'false');
-    b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; shows.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b && on)); xl.act('theme', on ? k : undefined); }; return b; }));
+  shows.replaceChildren(...SHOWS.map(([n, cfg, run, show]) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      shows.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b && on));
+      clearInterval(lt); xl.act('theme'); xl.cfg(on ? cfg : BASE); xl.state(STATES.idle);
+      if (!on) return;
+      if (show) xl.act('theme', show);
+      if (run) { const t0 = performance.now(); const f = () => xl.state(run((performance.now() - t0) / 1000)); f(); if (!still) lt = setInterval(f, 66); }
+    }; return b; }));
   tabs.forEach((b, i) => {
     b.onclick = () => tab(b.dataset.tab);
     b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); tab(n.dataset.tab); } };
   });
-  const cbs = $$('#crafts button');
-  const setCraft = (c) => { craft = c; cbs.forEach((b) => b.setAttribute('aria-pressed', b.dataset.craft === c)); };
-  cbs.forEach((b) => { b.onclick = () => { setCraft(b.dataset.craft); if (CRAFT[craft] && !V[tabNow].some((v) => CRAFT[craft][v[1]])) tabNow = 'FLY'; tab(tabNow); }; });
   tab('TUNE');
-  [...Object.values(V).flat().map((v) => v[1]), ...Object.values(CRAFT).flatMap((c) => Object.values(c).map((o) => [].concat(o)[0]))].forEach((f) => { new Image().src = 'media/s/' + f + '.png'; });
+  Object.values(V).flat().forEach((v) => { new Image().src = 'media/s/' + v[1] + '.png'; });
 
   // ---- how it talks: each step is a round trip; the packet walks the four stations, the frame shows what it carries
   // (MSP numbers and frame types as in the widget's msp.lua and tune.lua)
