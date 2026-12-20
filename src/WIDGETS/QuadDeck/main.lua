@@ -29,6 +29,8 @@ local options = {
   { "TimerTip", BOOL, 0 }, -- CRAFT suggests a timer from this craft's usual air time
   { "SagComp", BOOL, 0 },  -- FLY: small second line with the voltage at rest estimated from the sag
   { "ArmedPic", BOOL, 0 }, -- your own picture while armed (img/armed/<craft>.png or all.png)
+  -- last: EdgeTX keeps option values by position, so a new one goes at the end
+  { "DemoCraft", VALUE, 1, 1, 3 }, -- which sample craft: 1 whoop (1S), 2 5" freestyle (6S), 3 7" long range (6S LiHV, GPS)
 }
 
 local VERSION = "0.13.0"
@@ -2033,7 +2035,7 @@ local function create(zone, opts)
   if mkdir and fstat and not fstat(DIR .. "logs") then mkdir(DIR .. "logs") end
   if mkdir and fstat and not fstat(DIR .. "crafts") then mkdir(DIR .. "crafts") end
   wgt.logs = newLogs(fsx, DIR .. "logs/")
-  if opts.Demo == 1 then wgt.logs = loadScript(DIR .. "demo.lua")()(P).logs(newLogs) end
+  if opts.Demo == 1 then wgt.logs = loadScript(DIR .. "demo.lua")()(P, opts.DemoCraft).logs(newLogs) end
   wgt.flight = newFlight()
   local function realCurrent() local b = wgt.st.fc.battery; return b and b.realCurrent end
   function wgt.calRead()
@@ -2048,7 +2050,7 @@ local function create(zone, opts)
     return wgt.flight.timeLeft(b and b.capacity, realCurrent())
   end
   function wgt.summary()
-    if wgt.demo then wgt.cap = 450; return wgt.demo.summary() end
+    if wgt.demo then wgt.cap = wgt.demo.cap; return wgt.demo.summary() end
     local b = wgt.st.fc.battery
     wgt.cap = b and b.capacity or 0
     return wgt.flight.summary(b and b.capacity, realCurrent())
@@ -2095,7 +2097,7 @@ local function create(zone, opts)
       end
     end
   end
-  if opts.Demo == 1 then wgt.demo = loadScript(DIR .. "demo.lua")()(P) end
+  if opts.Demo == 1 then wgt.demo = loadScript(DIR .. "demo.lua")()(P, opts.DemoCraft) end
   chOverride = wgt.demo and wgt.demo.ch
   function wgt.useMsp(m)
     wgt.msp = m
@@ -2167,7 +2169,11 @@ end
 local function update(wgt, opts)
   wgt.options = opts
   local demo = opts.Demo == 1
-  if demo and not wgt.demo then wgt.demo = loadScript(DIR .. "demo.lua")()(P) end
+  if demo and not (wgt.demo and wgt.demo.k == (opts.DemoCraft or 1)) then
+    wgt.demo = loadScript(DIR .. "demo.lua")()(P, opts.DemoCraft)
+    wgt.logs = wgt.demo.logs(newLogs)              -- that craft's sample log
+    wgt.fix, wgt.armSpot = nil, nil                -- no GPS fix carried over from the craft before
+  end
   if not demo then wgt.demo = nil end
   chOverride = wgt.demo and wgt.demo.ch
   wgt.useMsp(wgt.demo and wgt.demo.msp() or wgt.realMsp)

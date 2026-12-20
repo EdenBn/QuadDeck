@@ -307,6 +307,7 @@ Widget settings (tap the widget, hold, **Widget settings**). They are the first-
 | TimerTip | off | Suggest a timer from your usual air time. |
 | SagComp | off | Show the estimated voltage at rest while armed. |
 | ArmedPic | off | Your own picture while armed. |
+| DemoCraft | 1 | Which sample quad Demo shows: 1 a 1S whoop, 2 a 6S 5" freestyle (analog video, current sensor), 3 a 6S LiHV 7" long range with GPS. |
 
 **Armed picture:** put your own PNG or JPG in `/WIDGETS/QuadDeck/img/armed/`, named after the quad (`AIR75.png`) or `all.png`. When you arm, it shows with a bar keeping ARMED, timer, battery and LQ. Tap to return to FLY. Below Betaflight's minimum cell voltage or when the link drops it returns to FLY by itself.
 

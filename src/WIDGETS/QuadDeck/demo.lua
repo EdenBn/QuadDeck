@@ -2,8 +2,21 @@
   QuadDeck · Demo option: sample data for the simulator and guide screenshots.
   Cycles through scenes every 6 s (arming flag, PREARM, armed, low battery, link lost). Sticks move.
   Nothing is sent to any FC; the real state layer is not used while Demo is on.
+  Three sample crafts (option DemoCraft): 1 a 1S whoop, 2 a 6S 5" freestyle (analog, current sensor, no GPS),
+  3 a 6S LiHV 7" long range (GPS, 50 Hz). Scene volts are per cell; amps, mAh and times scale per craft.
 ]]
-return function(P)
+-- v = volts a cell; mah / a / t scale the whoop's values; cap mAh; rssi and the packet rate set the margin
+local CRAFTS = {
+  { name = "AIR75", uid = "3A010203040506070809C902", cells = 1, cap = 450, mah = 1, a = 1, t = 1, rate = "500Hz", floor = -105, rateI = 5, powI = 3,
+    rssi = -58, sats = 9, video = "digital", chg = "Rates Pitch; Capacity 450 to 650 mAh", hTime = "176,185,192,188,201,178,196,190,205,192", hCap = "530,525,528,520,515,522,518,530" },
+  { name = "APEX5", uid = "3A0102030405060708095F05", cells = 6, cap = 1300, mah = 2.75, a = 4.8, t = 1.1, rate = "250Hz", floor = -108, rateI = 3, powI = 3,
+    rssi = -66, video = "analog", chg = "Rates Roll; Motor idle 5.5 to 6.0 %", hTime = "205,212,198,221,209,215,200,218,207,211", hCap = "1290,1285,1280,1276,1270,1272,1268,1265" },
+  { name = "LR7", uid = "3A01020304050607080971C7", cells = 6, cap = 1800, mah = 3.7, a = 2.1, t = 2.9, rate = "50Hz", floor = -115, rateI = 0, powI = 4,
+    rssi = -86, sats = 11, video = "digital", chg = "GPS Rescue; Min sats 8 to 10", hv = "1", lr = "1", full = 4.35,
+    hTime = "540,566,552,580,571,548,590,575,562,584", hCap = "1810,1805,1798,1800,1792,1795,1788,1790" },
+}
+return function(P, k)
+  local K = CRAFTS[k] or CRAFTS[1]
   local SCENES = {
     { link = "up", armed = false, flags = { "THROTTLE" }, thr = 300 },
     { link = "up", armed = false, flags = {}, prearm = true },
@@ -20,7 +33,13 @@ return function(P)
   }
   local BOXIDS = { 0, 1, 13, 35, 36, 40, 49 }
   local BOXNAMES = { "ARM", "ANGLE", "BEEPER", "FLIP OVER AFTER CRASH", "PREARM", "VTX PWR", "LAUNCH CONTROL" }
-  local D = {}
+  local D = { k = CRAFTS[k] and k or 1, cap = K.cap }
+  K.pwr = K.lr and 250 or 100
+  for _, s in ipairs(SCENES) do                            -- per craft, once: the values inputs() hands out
+    s.V, s.M, s.A = (s.v or K.full or 4.32) * K.cells, math.floor((s.mah or 0) * K.mah), (s.a or 0.3) * K.a
+    s.R = s.link == "up" and K.rssi - (s.lq and 9 or 0) or nil
+    s.G = K.sats and { lat = 45.12341 + (s.armed and (K.lr and 0.0118 or 0.0021) or 0), lon = 7.56782 + (s.armed and (K.lr and 0.0063 or 0.0004) or 0) }
+  end
   -- pretend FC memory shared by the state and the MSP answers (analog VTX only with wgt.demoAnalog)
   local batT, bat, mem
   local function batCfg()                                  -- parsed once per write, not every frame
@@ -30,7 +49,7 @@ return function(P)
   mem = {
     [111] = { 7, 54, 67, 67, 67, 0, 50, 0, 0x6C, 0x07, 54, 7, 7, 54, 0, 100, 0xE8, 0x03, 0xE8, 0x03, 0xE8, 0x03, 3 },
     [140] = { 1, 100, 100, 100, 100, 100, 100, 100, 100 },
-    [32] = { 33, 43, 35, 0xC2, 0x01, 1, 1, 0x4A, 0x01, 0xAE, 0x01, 0x5E, 0x01 },   -- battery: 3.30 / 4.30 / 3.50 V, 450 mAh
+    [32] = { 33, 43, 35, K.cap % 256, math.floor(K.cap / 256), 1, 1, 0x4A, 0x01, 0xAE, 0x01, 0x5E, 0x01 },   -- battery: 3.30 / 4.30 / 3.50 V
     [88] = { 3, 5, 4, 2, 0, 0x89, 0x16, 1, 0, 0, 0, 1, 5, 8, 4 },
     [40] = { 2, 6, 10, 1, 0x90, 0x01, 0, 0, 6, 80, 2, 0, 0, 0, 0 },
     [56] = { 1, 5, 10, 0, 110, 10, 1 },
@@ -49,15 +68,14 @@ return function(P)
   function D.inputs(wgt)
     local s, t = cur(wgt), getTime() / 100
     local wave = function(f, a) return math.floor(math.sin(t * f) * a) end
+    local up = s.link == "up"
     return {
-      link = s.link == "up", lq = s.link == "up" and (s.lq or 100) or 0, rssi = s.link == "up" and -58 or nil,
-      rss1 = s.link == "up" and -58 or nil, rss2 = s.link == "up" and -64 or nil, snr = s.link == "up" and 9 or nil,
-      pwr = s.link == "up" and 100 or nil,
-      rate = "500Hz", floor = -105, v = s.v or 4.32, mah = s.mah or 0, a = s.a or 0.3, fm = s.armed and "ACRO" or "ACRO*",
+      link = up, lq = up and (s.lq or 100) or 0, rssi = s.R, rss1 = s.R, rss2 = up and s.R - 6 or nil, snr = up and 9 or nil,
+      pwr = up and K.pwr or nil, rate = K.rate, floor = K.floor, v = s.V, mah = s.M, a = s.A, fm = s.armed and "ACRO" or "ACRO*",
       ail = s.armed and wave(1.3, 500) or 0, ele = s.armed and wave(0.9, 400) or 0,
       thr = s.armed and (wave(0.7, 300) - 200) or (s.thr or -1024), rud = s.armed and wave(1.7, 250) or 0,
       txV = getValue("tx-voltage") or 7.7,
-      gps = { lat = 45.12341 + (s.armed and 0.0021 or 0), lon = 7.56782 + (s.armed and 0.0004 or 0) }, sats = 9,
+      gps = s.G, sats = K.sats,
     }
   end
 
@@ -75,38 +93,42 @@ return function(P)
     local s, st = cur(wgt), wgt.st
     st.link, st.armed, st.lastArmed, st.reading = s.link, s.armed, s.lastArmed or false, nil
     st.newCraft = false
-    st.craft = st.craft and st.craft.demo and st.craft or { demo = true, name = "AIR75", video = "digital", cells = 1,
-      uid = "3A010203040506070809C902", hTime = "185,192,201,178,196", hCap = "520,515,530", dayN = 2, dayT = 381, dayLq = 62, dayLqN = 2, frame = "Quad X", propsOut = "1", chg = "Rates Pitch; Capacity 450 to 650 mAh", dayD = (function() local d = getDateTime and getDateTime(); return d and (d.year * 400 + d.mon * 32 + d.day) or 0 end)() }
+    st.craft = st.craft and st.craft.demo == D.k and st.craft or { demo = D.k, name = K.name, video = K.video, cells = K.cells,
+      hv = K.hv, lr = K.lr, uid = K.uid, hTime = "185,192,201,178,196", hCap = "520,515,530", dayN = 2, dayT = 381, dayLq = 62, dayLqN = 2, frame = "Quad X", propsOut = "1", chg = K.chg, dayD = (function() local d = getDateTime and getDateTime(); return d and (d.year * 400 + d.mon * 32 + d.day) or 0 end)() }
     local old = st.fc and st.fc.status
-    st.craft.lastMah = 455
+    st.craft.lastMah = math.floor(455 * K.mah)
     st.craft.hHover = st.craft.hHover or "38,39,38,40,39,41,40,41,42,41"
-    st.craft.hTime = "176,185,192,188,201,178,196,190,205,192"
-    st.craft.hCap = st.craft.hCap or "530,525,528,520,515,522,518,530"
-    st.craft.video = wgt.demoAnalog and "analog" or "digital"
+    st.craft.hTime = K.hTime
+    st.craft.hCap = st.craft.hCap or K.hCap
+    local analog = wgt.demoAnalog or K.video == "analog"
+    st.craft.video = analog and "analog" or "digital"
     st.craft.pitOk = st.craft.pitOk or 1
     st.fc = { api = { major = 1, minor = 46, v = 1.46 }, variant = "Betaflight", version = "4.5.2", board = "SPEEDYBEEF405V4", ranges = ranges, boxIds = BOXIDS, boxNames = BOXNAMES, namesAsked = true,
-      vtx = P.vtx(wgt.demoAnalog and mem[88] or { 5 }), flash = P.flash(mem[70]), mixer = P.mixer(mem[42]),
+      vtx = P.vtx(analog and mem[88] or { 5 }), flash = P.flash(mem[70]), mixer = P.mixer(mem[42]),
       battery = batCfg(), status = { flags = s.flags or {},
         pidProfile = old and old.pidProfile or 1, rateProfile = old and old.rateProfile or 1, pidCount = 4, rateCount = 4 } }
     if s.link == "lost" and not wgt.lostAt then wgt.lostAt = getTime() - 1200 end
     if s.link ~= "lost" then wgt.lostAt = nil end
   end
 
-  function D.timeLeft() local s = cur(); return s.armed and (s.lq and 48 or 95) or nil end
+  function D.timeLeft() local s = cur(); return s.armed and math.floor((s.lq and 48 or 95) * K.t) or nil end
 
-  -- pack summary scene: a 1S 450 mAh whoop pack, two arms, flown a bit deep
+  -- pack summary scene: two arms, flown a bit deep (the whoop's pack, scaled to the craft)
   function D.summaryScene() return cur().summary and (not D.closed or getTime() - D.closed > 600) or false end
   function D.summary()
-    local line, t = {}, 0
+    local line, t, dt = {}, 0, 2 * K.t
     for k = 0, 95 do
       local v = 4.15 - k * 0.0045 - (k % 9 == 4 and 0.18 or 0) - (k > 47 and k < 50 and 0.05 or 0)
       local lq = (k > 60 and k < 70) and (100 - (k - 60) * 5) or 100
       if k == 48 then line[#line + 1] = { t, false } else line[#line + 1] = { t, v, lq } end
-      t = t + 2
+      t = t + dt
     end
-    return { arms = 2, time = 192, mah = 455, pctCap = 101, vLoadMin = 3.55, restAfter = 3.71, restBefore = 4.33,
-      aPeak = 11.6, aAvg = 4.1, punch = 6, above80 = 9, hover = 41, stick = { 72, 81, 45 }, minMargin = 7,
-      line = line, capEst = 520, health = { { 3, "101% of the pack used" }, { 1, "Rest 3.71 V/cell after landing" } } }
+    local mah = math.floor(455 * K.mah)
+    local pct = math.floor(mah * 100 / K.cap + 0.5)
+    return { arms = 2, time = math.floor(192 * K.t), mah = mah, pctCap = pct, vLoadMin = 3.55, restAfter = 3.71, restBefore = K.full or 4.33,
+      aPeak = 11.6 * K.a, aAvg = 4.1 * K.a, punch = K.lr and 0 or 6, above80 = K.lr and 0 or 9, hover = K.lr and 33 or 41,
+      stick = K.lr and { 31, 38, 22 } or { 72, 81, 45 }, minMargin = 7,
+      line = line, capEst = math.floor(K.cap * 1.15 / 10) * 10, health = { { pct > 100 and 3 or 2, pct .. "% of the pack used" }, { 1, "Rest 3.71 V/cell after landing" } } }
   end
 
   -- a pretend FC for TUNE: answers at once, keeps what is written (ACTUAL rates, simplified tuning on)
@@ -125,7 +147,7 @@ return function(P)
       if cmd == 250 then saved = m.last end
       m.last = cmd
       if cmd == 150 then return cb({ 125, 0, 0, 0, 0, 0, cur().armed and 1 or 0, 0, 0, 0, prof[1], 20, 0, 4, prof[2], 0, 26, 0, 0, 0, 0, 0, 0, 0, 4 }) end
-      if cmd == 130 then local v = math.floor((cur().v or 4.32) * 100 + 0.5); return cb({ 1, 194, 1, math.floor(v / 10), 0, 0, 0, 0, 0, v % 256, math.floor(v / 256) }) end
+      if cmd == 130 then local v = math.floor((cur().v or K.full or 4.32) * K.cells * 100 + 0.5); return cb({ K.cells, K.cap % 256, math.floor(K.cap / 256), math.min(255, math.floor(v / 10)), 0, 0, 0, 0, 0, v % 256, math.floor(v / 256) }) end
       if cmd == 137 then
         local B = BANDS[payload[1]]
         local b = { payload[1], 8 }
@@ -185,8 +207,8 @@ return function(P)
   function D.elrs(newElrs)
     local function z(t) local b = {}; for k = 1, #t do b[k] = string.byte(t, k) end; b[#b + 1] = 0; return b end
     local function cat(...) local t = {}; for _, a in ipairs({ ... }) do for _, v in ipairs(a) do t[#t + 1] = v end end; return t end
-    local F = { cat({ 0, 9 }, z("Packet Rate"), z("50Hz;100Hz Full;150Hz;250Hz;333Hz Full;500Hz;D250;D500;F500;F1000"), { 5, 0, 9, 5 }, z("")),
-      cat({ 0, 9 }, z("Max Power"), z("10;25;50;100;250"), { 3, 0, 4, 3 }, z("mW")),
+    local F = { cat({ 0, 9 }, z("Packet Rate"), z("50Hz;100Hz Full;150Hz;250Hz;333Hz Full;500Hz;D250;D500;F500;F1000"), { K.rateI, 0, 9, 5 }, z("")),
+      cat({ 0, 9 }, z("Max Power"), z("10;25;50;100;250"), { K.powI, 0, 4, 3 }, z("mW")),
       cat({ 0, 13 }, z("Enable WiFi"), { 0, 20 }, z("")), cat({ 0, 13 }, z("BLE Joystick"), { 0, 20 }, z("")),
       cat({ 0, 9 }, z("Dynamic"), z("Off;On;AUX9"), { 1, 0, 2, 1 }, z("")),
       cat({ 0, 9 }, z("Telem Ratio"), z("Std;Off;1:128;1:64;1:32;1:16;1:8;1:4;1:2;Race"), { 0, 0, 9, 0 }, z("")) }
@@ -209,7 +231,7 @@ return function(P)
       size = function(p) return files[p] and #files[p] end }
     local L = newLogs(fs, "/demo/")
     local d = getDateTime and getDateTime() or { year = 2026, mon = 12, day = 12 }
-    local uid = "3A010203040506070809C902"
+    local uid = K.uid
     local plan = { { -2, 10, 2, 190, 3.42, 1, 1 }, { -2, 10, 25, 201, 3.38, 2, 1 }, { -2, 10, 47, 186, 3.35, 3, 1 },
       { -1, 17, 5, 178, 3.44, 1, 1 }, { -1, 17, 30, 196, 3.31, 2, 2 }, { 0, 9, 40, 185, 3.40, 3, 1 }, { 0, 10, 4, 192, 3.29, 1, 2 } }
     local k = 0
@@ -218,10 +240,11 @@ return function(P)
       local p = plan[k]
       if not p then return false end
       local line = {}
-      for t = 0, p[4], 6 do line[#line + 1] = { t, 3.95 - 0.5 * t / p[4] - (t % 20 == 0 and 0.08 or 0), 100 - (t > p[4] * 0.6 and 30 or 0) } end
-      line[#line + 1] = { p[4], false }
-      L.add(uid, { time = p[4], vLoadMin = p[5], mah = 400 + p[6] * 10, pack = p[6], health = p[7] > 1 and { { 2, "x" } } or {},
-        capEst = 520 - p[6] * 5 }, line, { year = d.year, mon = d.mon, day = math.max(1, d.day + p[1]), hour = p[2], min = p[3] })
+      local T = math.floor(p[4] * K.t)
+      for t = 0, T, 6 * K.t do line[#line + 1] = { t, 3.95 - 0.5 * t / T - (t % 20 == 0 and 0.08 or 0), 100 - (t > T * 0.6 and 30 or 0) } end
+      line[#line + 1] = { T, false }
+      L.add(uid, { time = T, vLoadMin = p[5], mah = math.floor((400 + p[6] * 10) * K.mah), pack = p[6], health = p[7] > 1 and { { 2, "x" } } or {},
+        capEst = math.floor((520 - p[6] * 5) * K.cap / 450) }, line, { year = d.year, mon = d.mon, day = math.max(1, d.day + p[1]), hour = p[2], min = p[3] })
       return true
     end
     return L

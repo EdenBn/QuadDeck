@@ -100,5 +100,28 @@ do
 end
 local bg = H.count(W.background, wgt)
 ok(bg <= LIMIT, "background " .. bg .. " instructions")
+-- the other two demo crafts: every page runs within the budget, with their own pack and link
+-- (FLY in its armed scene: the scene changes rebuild FLY, measured with the whoop above)
+for k, want in ipairs({ false, { "APEX5", 6, nil }, { "LR7", 6, "1" } }) do
+  if want then
+    H.now = (H.now // 3600 + 1) * 3600 + 1210
+    H.files = {}                                  -- a fresh card: no files left from the tests above
+    local W2, w2 = H.load({ Demo = 1, DemoCraft = k })
+    for _, page in ipairs(list) do
+      local tab, sub = string.match(page, "^(%w+)/?(%w*)$")
+      if w2.page ~= tab then w2.goPage(tab) end
+      w2.goSub(tab, sub ~= "" and sub or (tab == "SWITCHES" and "MODES" or nil))
+      H.now = H.now + 5
+      local build, most = H.count(W2.refresh, w2, 0, nil), 0
+      for _ = 1, 20 do H.now = H.now + 5; most = math.max(most, H.count(W2.refresh, w2, 0, nil)) end
+      ok(not w2.failed and build <= LIMIT and most <= LIMIT,
+        string.format("%s %-17s build %5d, refresh %5d %s", want[1], page, build, most, tostring(w2.failed or "")))
+    end
+    local c, i = w2.st.craft, w2.inp
+    ok(c and c.name == want[1] and c.cells == want[2] and c.hv == want[3], want[1] .. ": name, cells, LiHV")
+    ok(i and i.v and i.v > 20, want[1] .. ": 6S pack volts " .. tostring(i and i.v))
+    ok((i.sats ~= nil) == (k == 3), want[1] .. ": GPS only on the long range craft")
+  end
+end
 print(fails == 0 and "all budget tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)
