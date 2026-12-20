@@ -58,10 +58,8 @@ h2 { font-size: var(--text-section); line-height: 1.02; }
 .radio { position: relative; height: 100%; --ring: var(--led-white); --ring-op: 0.5; }
 .tx { display: block; width: 100%; height: 100%; }
 .tx .well { fill: var(--rad-well); stroke: var(--rad-well-line); stroke-width: 1.5; }
-.tx .lbl text, .tx text.lbl { fill: var(--rad-label); font-family: var(--font-display); font-weight: 700; font-size: 22px; text-anchor: middle; }
-.tx .lbl.sm text { font-size: 17px; }
-.tx .lbl.on text, .tx text.lbl.on { fill: var(--rad-metal-hi); font-size: 15px; }
-.tx .lbl.on.sm text { font-size: 17px; }
+.tx .lbl text, .tx text.lbl { fill: var(--rad-label); fill-opacity: 0.72; font-family: var(--font-body); font-weight: 500; font-size: 15px; text-anchor: middle; }
+.tx .lbl.on text, .tx text.lbl.on { fill-opacity: 0.85; font-size: 13px; }
 .tx .screw { fill: var(--rad-metal-2); stroke: var(--rad-edge); stroke-width: 1.5; }
 .tx .bezel { fill: var(--rad-edge); }
 .tx .ring { fill: none; stroke: var(--ring); stroke-width: 7; opacity: var(--ring-op); transition: stroke var(--dur-long) var(--ease-out); }

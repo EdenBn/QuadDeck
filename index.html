@@ -33,7 +33,7 @@
     </div>
     <div class="pin">
       <div class="cam"><div class="radio" data-look="idle">
-<svg class="tx" viewBox="0 0 1100 1180" role="img" aria-label="A drawn RadioMaster TX15 Max with QuadDeck on its screen">
+<svg class="tx" viewBox="0 0 1100 1180" role="img" aria-label="A drawn RadioMaster TX15 with QuadDeck on its screen">
   <defs>
     <!-- matte painted faceplate: one smooth fall of light, no texture -->
     <linearGradient id="cf" x1="0" y1="0" x2=".25" y2="1">
@@ -63,6 +63,15 @@
     <linearGradient id="lever" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" style="stop-color:var(--rad-metal-2)"/><stop offset=".4" style="stop-color:var(--rad-metal-hi)"/><stop offset="1" style="stop-color:var(--rad-metal)"/>
     </linearGradient>
+    <linearGradient id="gun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-gun-hi)"/><stop offset=".5" style="stop-color:var(--rad-gun)"/><stop offset="1" style="stop-color:var(--rad-anod-2)"/>
+    </linearGradient>
+    <radialGradient id="cap" cx=".4" cy=".32" r=".75">
+      <stop offset="0" style="stop-color:var(--rad-gun-hi)"/><stop offset=".55" style="stop-color:var(--rad-gun)"/><stop offset="1" style="stop-color:var(--rad-anod-2)"/>
+    </radialGradient>
+    <radialGradient id="dome" cx=".42" cy=".3" r=".7">
+      <stop offset="0" style="stop-color:var(--rad-hi);stop-opacity:.45"/><stop offset=".5" style="stop-color:var(--rad-hi);stop-opacity:.06"/><stop offset="1" style="stop-color:var(--rad-edge);stop-opacity:.35"/>
+    </radialGradient>
     <pattern id="knurl" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <rect width="5" height="5" style="fill:var(--rad-metal)"/><rect width="2.5" height="2.5" style="fill:var(--rad-metal-2)"/>
     </pattern>
@@ -116,12 +125,13 @@
     <rect x="50" y="250" width="1000" height="900" style="fill:url(#key)"/>
     <rect x="50" y="250" width="1000" height="900" style="fill:url(#vign)"/>
   </g>
+  <path d="M188 266 H912 A122 122 0 0 1 1034 388 V938 A194 194 0 0 1 840 1132 H260 A194 194 0 0 1 66 938 V388 A122 122 0 0 1 188 266 Z" fill="none" style="stroke:var(--rad-edge)" stroke-opacity=".45" stroke-width="2"/>
   <path d="M188 266 H912 A122 122 0 0 1 1034 388" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="2"/>
 
   <!-- top: four 3-position toggles, the S1 / S2 dials on a recessed bar -->
   <rect x="336" y="282" width="428" height="70" rx="35" class="well" filter="url(#inset)"/>
-  <g class="dial" transform="translate(392 317)"><circle r="27" style="fill:url(#knurl)" filter="url(#lift)"/><circle r="20" style="fill:url(#anod)"/><text y="6" class="lbl on">S1</text></g>
-  <g class="dial" transform="translate(708 317)"><circle r="27" style="fill:url(#knurl)" filter="url(#lift)"/><circle r="20" style="fill:url(#anod)"/><text y="6" class="lbl on">S2</text></g>
+  <g class="dial" transform="translate(392 317)" filter="url(#lift)"><circle r="25" style="fill:url(#cap)"/><circle r="22.5" fill="none" style="stroke:var(--rad-anod-2)" stroke-width="4" stroke-dasharray="1.6 1.6" opacity=".9"/><circle r="17" style="fill:url(#cap)"/><circle r="17" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="1"/></g><text x="440" y="322" class="lbl on">S1</text>
+  <g class="dial" transform="translate(708 317)" filter="url(#lift)"><circle r="25" style="fill:url(#cap)"/><circle r="22.5" fill="none" style="stroke:var(--rad-anod-2)" stroke-width="4" stroke-dasharray="1.6 1.6" opacity=".9"/><circle r="17" style="fill:url(#cap)"/><circle r="17" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="1"/></g><text x="660" y="322" class="lbl on">S2</text>
   <g class="sw">
     <g transform="translate(132 348)"><circle r="27" class="well" filter="url(#inset)"/><circle r="20" style="fill:url(#anod)" filter="url(#bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#silver)"/><g filter="url(#lift)" transform="rotate(-24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#lever)"/></g></g>
     <g transform="translate(248 324)"><circle r="27" class="well" filter="url(#inset)"/><circle r="20" style="fill:url(#anod)" filter="url(#bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#silver)"/><g filter="url(#lift)" transform="rotate(-24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#lever)"/></g></g>
@@ -144,20 +154,20 @@
     <circle r="128" class="well" filter="url(#inset)"/>
     <circle r="118" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
     <circle cx="-96" cy="-50" r="5" class="screw"/><circle cx="96" cy="-50" r="5" class="screw"/><circle cx="-96" cy="50" r="5" class="screw"/><circle cx="96" cy="50" r="5" class="screw"/>
-    <rect x="-86" y="-64" width="172" height="128" rx="12" style="fill:url(#silver)" filter="url(#bevel-sm)"/>
+    <rect x="-86" y="-64" width="172" height="128" rx="12" style="fill:url(#gun)" filter="url(#bevel-sm)"/><rect x="-85" y="-63" width="170" height="126" rx="11" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".14" stroke-width="1.5"/>
     <rect x="-64" y="-42" width="128" height="84" rx="8" class="well" filter="url(#inset)"/>
     <rect x="-30" y="-18" width="60" height="36" rx="6" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
     <rect x="-7" y="0" width="14" height="34" rx="5" style="fill:url(#lever)"/>
-    <g transform="translate(0 36)" filter="url(#lift)"><circle r="22" style="fill:url(#knurl)"/><circle r="22" style="fill:url(#anod)" opacity=".35"/><circle r="9" style="fill:url(#silver)"/></g>
+    <g transform="translate(0 36)" filter="url(#lift)"><circle r="22" style="fill:url(#cap)"/><circle r="19.5" fill="none" style="stroke:var(--rad-anod-2)" stroke-width="4" stroke-dasharray="1.6 1.6" opacity=".9"/><circle r="15" style="fill:url(#cap)"/><circle r="15" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="1"/></g>
   </g>
   <g class="gimbal" transform="translate(830 578)">
     <circle r="128" class="well" filter="url(#inset)"/>
     <circle r="118" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
     <circle cx="-96" cy="-50" r="5" class="screw"/><circle cx="96" cy="-50" r="5" class="screw"/><circle cx="-96" cy="50" r="5" class="screw"/><circle cx="96" cy="50" r="5" class="screw"/>
-    <rect x="-86" y="-64" width="172" height="128" rx="12" style="fill:url(#silver)" filter="url(#bevel-sm)"/>
+    <rect x="-86" y="-64" width="172" height="128" rx="12" style="fill:url(#gun)" filter="url(#bevel-sm)"/><rect x="-85" y="-63" width="170" height="126" rx="11" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".14" stroke-width="1.5"/>
     <rect x="-64" y="-42" width="128" height="84" rx="8" class="well" filter="url(#inset)"/>
     <rect x="-30" y="-18" width="60" height="36" rx="6" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
-    <g filter="url(#lift)"><circle r="22" style="fill:url(#knurl)"/><circle r="22" style="fill:url(#anod)" opacity=".35"/><circle r="9" style="fill:url(#silver)"/></g>
+    <g filter="url(#lift)"><circle r="22" style="fill:url(#cap)"/><circle r="19.5" fill="none" style="stroke:var(--rad-anod-2)" stroke-width="4" stroke-dasharray="1.6 1.6" opacity=".9"/><circle r="15" style="fill:url(#cap)"/><circle r="15" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="1"/></g>
   </g>
 
   <!-- power, with its LED ring -->
@@ -182,7 +192,8 @@
     <g class="glow" filter="url(#glow)"><circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/></g>
     <circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/>
   </g>
-  <g fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".18" stroke-width="2"><circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/></g>
+  <g style="fill:url(#dome)"><circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/></g>
+  <g fill="none" style="stroke:var(--rad-edge)" stroke-opacity=".5" stroke-width="2"><circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/></g>
   <g class="lbl"><text x="384" y="746">1</text><text x="440" y="746">2</text><text x="496" y="746">3</text><text x="604" y="746">4</text><text x="660" y="746">5</text><text x="716" y="746">6</text></g>
 
   <!-- SYS, MDL and the four keys left of the screen -->
