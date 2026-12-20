@@ -1,6 +1,6 @@
 # QuadDeck
 
-A dashboard for Betaflight quads on EdgeTX colour radios. It recognises the quad you plug in, tells you why it won't arm, keeps quiet while you fly, explains each pack when you land, and lets you change the few settings you change in the field, without a laptop.
+A widget for Betaflight quads on EdgeTX colour radios. It recognises the quad you plug in, tells you why it won't arm, keeps quiet while you fly, explains each pack when you land, and lets you change the few settings you change in the field, without a laptop.
 
 > Every screen below is a real screenshot of the widget running in the EdgeTX 2.12 simulator (RadioMaster TX15, 480 × 320), fed with its built-in Demo data. Your screens follow your own quads, switches and Betaflight setup. Guide version 0.13.0.
 

@@ -1,5 +1,5 @@
 --[[
-  QuadDeck - EdgeTX 2.11+ full-screen dashboard widget for Betaflight quads (LVGL)
+  QuadDeck - EdgeTX 2.11+ full-screen widget for Betaflight quads (LVGL)
   © 2026 Eden Banim
   main.lua: widget entry, CRSF frame pump, layout and pages.
   Logic lives in msp.lua (transport), parse.lua (MSP replies), state.lua (what is connected / armed).
@@ -1296,14 +1296,15 @@ local function chart(x, y, w, h, line, idx, lo, hi, title, col, fmt, low)
   if not low then for _, p in ipairs(line) do if p[idx] then low = min(low or 1e9, p[idx]) end end end   -- a saved log
   text(x + 4, y + 1, w - 8, title .. (low and (" - low " .. string.format(fmt, low)) or ""), F_S, C.muted)
   local step = max(1, math.ceil(#line / 48))         -- ~48 points: the shape, not lab precision
+  -- each point is worked out when it is drawn, a few per refresh: the build frame stays small (CPU limit)
+  local sy, sx = (h - 18) / (hi - lo), (w - 6) / tMax
+  local function dot(p)
+    local v = p[idx]
+    if v then box(x + 2 + floor(p[1] * sx), y + h - 3 - floor((min(hi, max(lo, v)) - lo) * sy), 3, 3, col, 1) end
+  end
   for k = 1, #line, step do
     local p = line[k]
-    local v = p[idx]
-    if v then
-      local py = y + h - 3 - floor((min(hi, max(lo, v)) - lo) / (hi - lo) * (h - 18))
-      local px = x + 2 + floor(p[1] / tMax * (w - 6))
-      K.later[#K.later + 1] = function() box(px, py, 3, 3, col, 1) end   -- drawn a few per refresh (CPU limit)
-    end
+    K.later[#K.later + 1] = function() dot(p) end
   end
 end
 

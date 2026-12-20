@@ -108,6 +108,7 @@ return function(P, k)
       battery = batCfg(), status = { flags = s.flags or {},
         pidProfile = old and old.pidProfile or 1, rateProfile = old and old.rateProfile or 1, pidCount = 4, rateCount = 4 } }
     if s.link == "lost" and not wgt.lostAt then wgt.lostAt = getTime() - 1200 end
+    if not (s.summary or wgt.dirty) then D.grow(12) end   -- the summary's pack, a few points per quiet frame before it opens (CPU limit)
     if s.link ~= "lost" then wgt.lostAt = nil end
   end
 
@@ -115,20 +116,26 @@ return function(P, k)
 
   -- pack summary scene: two arms, flown a bit deep (the whoop's pack, scaled to the craft)
   function D.summaryScene() return cur().summary and (not D.closed or getTime() - D.closed > 600) or false end
-  function D.summary()
-    local line, t, dt = {}, 0, 2 * K.t
-    for k = 0, 95 do
+  -- the pack's line, n points at a time; built once per craft: the same pack every time (CPU limit)
+  local line, lv, lq0 = {}, 9, 100
+  function D.grow(n)
+    for k = #line, math.min(95, #line + n - 1) do
       local v = 4.15 - k * 0.0045 - (k % 9 == 4 and 0.18 or 0) - (k > 47 and k < 50 and 0.05 or 0)
       local lq = (k > 60 and k < 70) and (100 - (k - 60) * 5) or 100
-      if k == 48 then line[#line + 1] = { t, false } else line[#line + 1] = { t, v, lq } end
-      t = t + dt
+      local t = k * 2 * K.t
+      if k == 48 then line[k + 1] = { t, false } else line[k + 1] = { t, v, lq }; lv, lq0 = math.min(lv, v), math.min(lq0, lq) end
     end
+  end
+  function D.summary()
+    if D.sum then return D.sum end
+    D.grow(96)
     local mah = math.floor(455 * K.mah)
     local pct = math.floor(mah * 100 / K.cap + 0.5)
-    return { arms = 2, time = math.floor(192 * K.t), mah = mah, pctCap = pct, vLoadMin = 3.55, restAfter = 3.71, restBefore = K.full or 4.33,
+    D.sum = { arms = 2, time = math.floor(192 * K.t), mah = mah, pctCap = pct, vLoadMin = 3.55, restAfter = 3.71, restBefore = K.full or 4.33,
       aPeak = 11.6 * K.a, aAvg = 4.1 * K.a, punch = K.lr and 0 or 6, above80 = K.lr and 0 or 9, hover = K.lr and 33 or 41,
       stick = K.lr and { 31, 38, 22 } or { 72, 81, 45 }, minMargin = 7,
-      line = line, capEst = math.floor(K.cap * 1.15 / 10) * 10, health = { { pct > 100 and 3 or 2, pct .. "% of the pack used" }, { 1, "Rest 3.71 V/cell after landing" } } }
+      line = line, capEst = math.floor(K.cap * 1.15 / 10) * 10, health = { { pct > 100 and 3 or 2, pct .. "% of the pack used" }, { 1, "Rest 3.71 V/cell after landing" } }, lineLo = { nil, lv, lq0 } }
+    return D.sum
   end
 
   -- a pretend FC for TUNE: answers at once, keeps what is written (ACTUAL rates, simplified tuning on)

@@ -123,5 +123,13 @@ for k, want in ipairs({ false, { "APEX5", 6, nil }, { "LR7", 6, "1" } }) do
     ok((i.sats ~= nil) == (k == 3), want[1] .. ": GPS only on the long range craft")
   end
 end
+-- a whole demo cycle on FLY (arming flag, PREARM, armed, low, link lost, pack summary): no call reaches EdgeTX's stop
+do
+  local W3, w3 = H.load({ Demo = 1 })
+  w3.goPage("FLY")
+  local worst = 0
+  for _ = 1, 1500 do H.now = H.now + 5; worst = math.max(worst, H.count(W3.refresh, w3, 0, nil)) end
+  ok(worst < 20000 and not w3.failed, "demo FLY cycle with the pack summary: worst " .. worst)
+end
 print(fails == 0 and "all budget tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)
