@@ -335,8 +335,8 @@ do
   local L2 = newLights(o2)
   ok(#L2.layout.left == 0 and #L2.layout.right == 0 and #L2.layout.buttons == 6, "no rings: buttons only")
 end
--- F1 RPM: armed, the throttle fills both rings from the bottom, green > red > blue; the six fill in the same colours;
--- near full everything flashes blue (2.5 / s); nothing while disarmed
+-- F1 RPM: armed, the throttle fills both rings from the bottom, green > amber > red; the six fill in the same colours;
+-- over 95 % everything flashes red (2.5 / s); nothing while disarmed
 do
   local o2 = fake(); local L2 = newLights(o2)
   L2.config(base({ overlays = { rpm = true }, buttons = "all" }))
@@ -345,13 +345,15 @@ do
   L2.step(100, with(DIS, { armed = true, thr = -1024 }))
   ok(is(o2.led[LEFT], 0, 0, 0) and is(o2.led[BTN], 0, 0, 0), "f1 rpm idle: rings and buttons dark")
   L2.step(200, with(DIS, { armed = true, thr = 0 }))
-  local lit, g, rd, bl = 0, 0, 0, 0
+  local lit, g, am, rd = 0, 0, 0, 0
   for i = 0, 19 do local c = o2.led[i]; if c[1] + c[2] + c[3] > 0 then lit = lit + 1 end
-    if is(c, 0, 220, 60) then g = g + 1 elseif is(c, 255, 0, 0) then rd = rd + 1 elseif is(c, 0, 80, 255) then bl = bl + 1 end end
-  ok(lit > 4 and lit < 16 and g > 0 and rd > 0 and bl == 0, "f1 rpm half: rings half full, green and red, no blue yet")
-  ok(is(o2.led[BTN], 0, 220, 60) and is(o2.led[BTN + 2], 255, 0, 0) and is(o2.led[BTN + 5], 0, 0, 0), "f1 rpm half: green, red lit, blue not yet")
+    if is(c, 0, 220, 60) then g = g + 1 elseif is(c, 255, 140, 0) then am = am + 1 elseif is(c, 255, 0, 0) then rd = rd + 1 end end
+  ok(lit > 4 and lit < 16 and g > 0 and am > 0 and rd == 0, "f1 rpm half: rings half full, green and amber, no red yet")
+  ok(is(o2.led[BTN], 0, 220, 60) and is(o2.led[BTN + 2], 255, 140, 0) and is(o2.led[BTN + 5], 0, 0, 0), "f1 rpm half: green, amber lit, red not yet")
+  L2.step(300, with(DIS, { armed = true, thr = 700 }))
+  ok(is(o2.led[BTN + 4], 255, 0, 0) and is(o2.led[BTN + 5], 0, 0, 0), "f1 rpm 84 %: the first red one on")
   L2.step(400, with(DIS, { armed = true, thr = 1024 }))
-  ok(is(o2.led[LEFT], 0, 80, 255) and is(o2.led[BTN], 0, 80, 255), "f1 rpm full: all blue")
+  ok(is(o2.led[LEFT], 255, 0, 0) and is(o2.led[BTN], 255, 0, 0), "f1 rpm full: all red")
   L2.step(600, with(DIS, { armed = true, thr = 1024 }))
   ok(is(o2.led[LEFT], 0, 0, 0) and is(o2.led[BTN + 5], 0, 0, 0), "f1 rpm full: flashes (2.5 / s)")
 end
@@ -368,8 +370,10 @@ do
   for i = 10, 19 do local c = o4.led[i]; if c[1] > top[1] then top = c end; if c[3] > bot[3] then bot = c end end
   local white, blue = 0, 0
   for i = 10, 19 do if is(o4.led[i], 200, 200, 200) then white = white + 1 elseif is(o4.led[i], 0, 80, 255) then blue = blue + 1 end end
-  ok(white == 1 and blue == 9, "F1 RPM with Stick: full throttle flashes blue, one white LED at the stick")
-  ok(is(o4.led[BTN], 0, 80, 255), "F1 RPM with Stick: the six flash blue at full throttle")
+  ok(white == 1 and blue == 0, "F1 RPM with Stick: one white LED at the stick")
+  local red = 0; for i = 10, 19 do if is(o4.led[i], 255, 0, 0) then red = red + 1 end end
+  ok(red == 9, "F1 RPM with Stick: full throttle flashes red around it")
+  ok(is(o4.led[BTN], 255, 0, 0), "F1 RPM with Stick: the six flash red at full throttle")
   L4.config(base({ armed = { effect = "stick", color = { 255, 0, 0 }, color2 = { 0, 0, 255 }, bright = 1 } }))
   L4.step(300, with(DIS, { armed = true, thr = 1024, rud = 0 }))
   top, bot = o4.led[LEFT], o4.led[LEFT]
