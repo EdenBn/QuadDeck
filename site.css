@@ -142,7 +142,6 @@ h2 { font-size: var(--text-section); line-height: 1.02; }
 .seq button:hover, .seq .on button { color: var(--color-ink); }
 .seq b { font-family: var(--font-display); font-size: var(--text-lg); }
 .seq .on b { color: var(--color-accent); }
-.flownote { margin-top: var(--space-xl); color: var(--color-ink-2); font-size: var(--text-lead); max-width: 52ch; }
 
 .rules { list-style: none; counter-reset: r; margin: var(--space-2xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-2xl); }
 .rules li { counter-increment: r; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--space-md); padding-block: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }

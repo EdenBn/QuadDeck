@@ -29,7 +29,7 @@
       <h1>Your quad, on your radio</h1>
       <p class="lead">A free EdgeTX widget for Betaflight quads on ExpressLRS.</p>
       <div class="actions"><a class="btn primary" href="install.html">Install in your browser</a><a class="btn" href="guide/">Read the guide</a></div>
-      <p class="meta">Public beta 0.13.0, for colour touch radios. The screen is the real widget, recorded in the EdgeTX simulator.</p>
+      <p class="meta">Public beta 0.13.0, for colour touch radios. Real screens, from the EdgeTX simulator.</p>
     </div>
     <div class="pin">
       <div class="cam"><div class="radio">
@@ -228,16 +228,16 @@
     </div>
     <div class="chapters">
       <article class="ch" data-t="0" data-e="5.9" data-focus="screen" data-zoom="screen"><h2>Won’t arm? It says why.</h2><p>Each arming flag, with the fix.</p></article>
-      <article class="ch" data-t="6" data-e="12.1" data-focus="leds" data-zoom="full"><h2>PREARM, then arm.</h2><p>The rings breathe amber at PREARM, then flash green as it arms.</p></article>
-      <article class="ch" data-t="12.2" data-e="24" data-focus="screen" data-zoom="screen"><h2>In flight, nothing moves.</h2><p>Link, battery and time left, in big numbers. The left ring fills with throttle.</p></article>
-      <article class="ch" data-shot="media/s/lr7-lost.png" data-focus="leds" data-leds="lost" data-zoom="full"><h2>Link lost: the last values stay.</h2><p>On a 7″ with GPS, where it was last seen. The rings blink red.</p></article>
+      <article class="ch" data-t="6" data-e="12.1" data-focus="leds" data-zoom="full"><h2>PREARM, then arm.</h2><p>Amber at PREARM, green as it arms.</p></article>
+      <article class="ch" data-t="12.2" data-e="24" data-focus="screen" data-zoom="screen"><h2>In flight, nothing moves.</h2><p>Link, battery and time left, in big numbers.</p></article>
+      <article class="ch" data-shot="media/s/lr7-lost.png" data-focus="leds" data-leds="lost" data-zoom="full"><h2>Link lost: the last values stay.</h2><p>Where it was last seen. The rings turn red.</p></article>
       <article class="ch" data-shot="media/s/apex5-summary.png" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>Landed: what the pack did.</h2><p>Time, mAh, sag and amps, with what to change.</p></article>
-      <article class="ch" data-shot="media/s/quad.png" data-focus="leds" data-leds="hello" data-zoom="full"><h2>A new quad? It knows it.</h2><p>Known by its flight controller. A light runs round as it connects.</p></article>
-      <article class="ch" data-shot="media/s/air75-lihv.png" data-try="lihv" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>LiHV on a whoop? Fixed in one tap.</h2><p>Betaflight counts a full 1S LiHV as 2S and warns at once. One tap sets it right, checked after.</p></article>
-      <article class="ch" data-shot="media/s/rates.png" data-try="tune" data-focus="save" data-leds="save" data-zoom="screen"><h2>Tune, then save, checked.</h2><p>Only while disarmed, and checked after. The buttons show it saving.</p></article>
+      <article class="ch" data-shot="media/s/quad.png" data-focus="leds" data-leds="hello" data-zoom="full"><h2>A new quad? It knows it.</h2><p>Plug in a pack, and it knows which quad it is.</p></article>
+      <article class="ch" data-shot="media/s/air75-lihv.png" data-try="lihv" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>LiHV on a whoop? Fixed in one tap.</h2><p>Betaflight reads a full 1S LiHV as 2S and warns at once. One tap fixes it.</p></article>
+      <article class="ch" data-shot="media/s/rates.png" data-try="tune" data-focus="save" data-leds="save" data-zoom="screen"><h2>Tune, then save, checked.</h2><p>Only while disarmed, and checked after.</p></article>
       <article class="ch" data-shot="media/s/find.png" data-focus="leds" data-leds="find" data-zoom="full"><h2>Lost it in the grass?</h2><p>Walk, and the rings tick faster as you get closer.</p></article>
-      <article class="ch" data-shot="media/s/lights.png" data-try="looks" data-focus="leds" data-leds="looks" data-zoom="full"><h2>Lights, your way.</h2><p>The rings and buttons follow the sticks, fill with throttle, or put on a show. Tap one.</p></article>
-      <article class="ch" data-shot="media/s/sim.png" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>A sim, with no menus.</h2><p>Two taps and the radio is a wireless joystick, with your quads’ rates.</p></article>
+      <article class="ch" data-shot="media/s/lights.png" data-try="looks" data-focus="leds" data-leds="looks" data-zoom="full"><h2>Lights, your way.</h2><p>Follow the sticks, fill with throttle, or put on a show. Tap one.</p></article>
+      <article class="ch" data-shot="media/s/sim.png" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>A sim, with no menus.</h2><p>Two taps, and the radio is a wireless joystick.</p></article>
     </div>
   </div>
 </section>
@@ -265,18 +265,17 @@
     </div>
     <ol class="seq" id="seq"></ol>
   </div>
-  <p class="flownote">Reading changes nothing. It writes only while disarmed, after you confirm.</p>
 </div></section>
 
 <section id="safety" class="block" aria-labelledby="h-safety"><div class="container">
   <h2 id="h-safety">Six rules it keeps</h2>
   <ol class="rules">
-    <li><h3>Never while armed</h3><p>It checks the arm state right before every write.</p></li>
-    <li><h3>Every write checked</h3><p>Shown first, backed up, saved, then read back.</p></li>
+    <li><h3>Never while armed</h3><p>Checked right before every write.</p></li>
+    <li><h3>Every write checked</h3><p>Shown, backed up, saved, read back.</p></li>
     <li><h3>Recognising writes nothing</h3><p>Knowing the quad only reads.</p></li>
-    <li><h3>Still in flight</h3><p>No pop-ups or page changes while armed.</p></li>
-    <li><h3>Its own folder only</h3><p>On the SD card, it writes only its own files.</p></li>
-    <li><h3>Hands back what it borrows</h3><p>Packet rate, power and switches return as they were.</p></li>
+    <li><h3>Still in flight</h3><p>No pop-ups while armed.</p></li>
+    <li><h3>Its own folder only</h3><p>It writes only its own files.</p></li>
+    <li><h3>Hands back what it borrows</h3><p>Rate, power and switches, as they were.</p></li>
   </ol>
 </div></section>
 
@@ -476,7 +475,7 @@
   </div></div></div>
   <div class="xside">
     <h2 id="h-pages">Try it</h2>
-    <p class="lead">Tap a tab on the screen, then a view. The lights do what the radio does.</p>
+    <p class="lead">Tap a tab on the screen, then a view.</p>
     <div class="views" id="views"></div>
     <div class="views" id="shows" hidden aria-label="TXled looks"></div>
     <p class="xcap" id="xcap" aria-live="polite">Rates, PIDs, filters, profiles, and a history to undo any change.</p>
