@@ -26,6 +26,10 @@ local floor, min, max, cos, sin, sqrt, pi = math.floor, math.min, math.max, math
 local EFFECTS = { solid = 1, stick = 1, breathe = 1, gradient = 1, rainbow = 1, police = 1, off = 1 }
 local OVERLAYS = { "find", "arm", "gauge", "gps", "rpm", "heat" }   -- top first
 local OV_DEF = { find = true, heat = true }
+-- overlays that cannot share the rings (the upper one hides the other): one on turns these off.
+-- Heat (left ring) and GPS (right ring) fit together; Find and arm state fit with all.
+local CLASH = { heat = { rpm = true, gauge = true }, rpm = { heat = true, gauge = true, gps = true },
+                gauge = { heat = true, rpm = true, gps = true }, gps = { rpm = true, gauge = true } }
 local BTN = { auto = 1, radio = 1, all = 1 }
 local OLD_BTN = { look = "auto", ind = "auto", pos = "all" }    -- 0.11 names
 local WHITE, GREEN, AMBER, RED = { 200, 200, 200 }, { 0, 220, 60 }, { 255, 140, 0 }, { 255, 0, 0 }
@@ -77,6 +81,9 @@ local function clean(cfg)
   local ov = type(cfg.overlays) == "table" and cfg.overlays or {}
   for _, n in ipairs(OVERLAYS) do
     if type(ov[n]) == "boolean" then c.overlays[n] = ov[n] else c.overlays[n] = OV_DEF[n] == true end
+  end
+  for _, n in ipairs(OVERLAYS) do                     -- an old clash: keep the one that showed (the upper one)
+    if c.overlays[n] then for m in pairs(CLASH[n] or {}) do c.overlays[m] = false end end
   end
   for _, e in ipairs(type(cfg.switches) == "table" and cfg.switches or {}) do
     if type(e) == "table" and type(e.sw) == "string" and string.find(e.sw, "^%w+$") and #c.switches < 8 then
@@ -154,18 +161,19 @@ function OV.heat(t, s, R, k)
   return 255, 40 + 200 * h, h > 0.7 and (h - 0.7) * 600 or 0
 end
 
--- RPM, a rev counter (off by default): armed, the throttle colours both rings, cyan at idle through green and
--- yellow to red; near full throttle red and yellow take turns, 2.5 a second ("shift now", under the 3 / s
--- limit); the six light one by one like shift lights and blink with it (the buttons part is in Lt.step)
-local RPM = { { 0, 200, 255 }, GREEN, YELLOW, RED }
+-- F1 RPM (key "rpm", off by default): shift lights, as on an F1 steering wheel: armed, the throttle fills both rings from the
+-- bottom, green, then red, then blue at the top; the six light one by one in the same colours; near full throttle
+-- everything flashes blue, 2.5 a second ("shift now", under the 3 / s limit). With a Stick look the rings follow the
+-- sticks and only the six show F1 RPM.
 local function thr01(s) return min(1, max(0, ((s.thr or -1024) + 1024) / 2048)) end
-function OV.rpm(t, s, R, k)
-  if not s.armed or R.left == nil then return end
+local function f1(x) return x < 1 / 3 and GREEN or x < 2 / 3 and RED or BLUE end
+function OV.rpm(t, s, R, k, calm, Lt)
+  if not s.armed or R.left == nil or Lt.stickLook then return end   -- a Stick look keeps the rings; F1 RPM is on the six
   local v = thr01(s)
-  if v > 0.95 then local c = t % 400 < 200 and RED or YELLOW; return c[1], c[2], c[3] end
-  local x = min(2.999, v * 3)
-  local i = floor(x)
-  return mix(RPM[i + 1], RPM[i + 2], x - i)
+  if v > 0.95 then if t % 400 < 200 then return BLUE[1], BLUE[2], BLUE[3] end return 0, 0, 0 end
+  if not below(R, k, v) then return 0, 0, 0 end
+  local c = f1((R.y[k] + 1) / 2)
+  return c[1], c[2], c[3]
 end
 
 -- Police: five light-bar patterns, 4 s each. Left ring / left buttons red, right blue. Every LED stays within
@@ -292,6 +300,12 @@ local function look(L, t, s, R, k, calm, cap)
   elseif e == "stick" then
     local x, y, m = stick(s, R)
     local d = m > 0.05 and max(0, (x * R.x[k] + y * R.y[k]) / m) or 0
+    local c2 = L.color2
+    if c2 and c2[1] + c2[2] + c2[3] > 0 then           -- two colours: the ring in the background, the colour where it points
+      local r, g, bl = mix(c2, c, m * d ^ 4)
+      local f = b * (0.5 + 0.5 * m * d ^ 4)
+      return r * f, g * f, bl * f
+    end
     w = b * (0.12 + 0.88 * m * d ^ 4)
   end
   return c[1] * w, c[2] * w, c[3] * w
@@ -384,7 +398,7 @@ return function(out, layout)
   layout = layout or detect()
   if out.noRings then layout = { left = {}, right = {}, buttons = layout.buttons } end   -- the installer asked: no rings fitted
   local rings = { ring(layout.left or {}, layout.leftAt, true), ring(layout.right or {}, layout.rightAt, false) }
-  local Lt = { themes = THEMES, layout = layout, last = {} }
+  local Lt = { themes = THEMES, clash = CLASH, layout = layout, last = {} }
   local row = { n = #(layout.buttons or {}), x = {}, y = {} }      -- SW1-SW6 in a line, for the looks
   for j = 1, row.n do row.x[j], row.y[j] = row.n > 1 and (j - 1) / (row.n - 1) * 2 - 1 or 0, 0 end
   local C = clean()
@@ -463,6 +477,7 @@ return function(out, layout)
       if s.switches and s.switches[C.switches[j].sw] then L = C.switches[j].look; break end
     end
     if Lt.pv and not s.armed then L = Lt.pv end
+    Lt.stickLook = L.effect == "stick"
     local sent, act, fb = 0, {}, Lt.fl or Lt.ld or Lt.nv or Lt.he
     for _, n in ipairs(OVERLAYS) do if C.overlays[n] then act[#act + 1] = OV[n] end end   -- once a step, not per LED
     for _, R in ipairs(rings) do
@@ -499,8 +514,8 @@ return function(out, layout)
       -- automatic: a button set as a switch keeps the model's ON / OFF colours, even on failsafe
       if mode == "all" or (mode == "auto" and not (s.inUse and s.inUse[j])) then
         if fs then r, g, b = fs, 0, 0
-        elseif shift then                              -- shift lights: green, yellow, red; near full all six blink with the rings
-          local c = j <= 2 and GREEN or j <= 4 and YELLOW or RED
+        elseif shift then                              -- shift lights: green, red, blue; near full all six flash blue
+          local c = shift > 0.95 and BLUE or f1((j - 0.5) / 6)
           local on = shift >= j / 7 and not (shift > 0.95 and now % 400 >= 200)
           r, g, b = on and c[1] * cap or 0, on and c[2] * cap or 0, on and c[3] * cap or 0
         elseif sys then
