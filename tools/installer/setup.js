@@ -8,9 +8,12 @@ function step(n) {
   [].forEach.call($("steps").children, function (li, i) { li.className = i === n ? "on" : i < n ? "done" : ""; });
   $("steps").setAttribute("aria-label", "Step " + (n + 1) + " of 6");
   if (window.scrollY > 200) window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  RIG.n = n; if (RIG.r && RIG.awake) RIG.r.focus(LIT[n]);
   var h = $("s" + n).querySelector("h1, h2"); if (h && n) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 
+// what each step is about stays lit: the switches it read, the screen for the model, the rings for the lights
+var LIT = [[], ["SA", "SB", "SC", "SD", "SE", "SF"], ["screen"], ["L", "R", "keys"], [], ["screen"]];
 // the radio, drawn: a TX15 asleep until the card is read, then the detected radio wakes with the lights' hello
 var RIG = { r: null, leds: null, mk: null, specs: null };
 Promise.all([import("./radio2d.js"), import("./radios.js")]).then(function (m) {
@@ -19,7 +22,8 @@ Promise.all([import("./radio2d.js"), import("./radios.js")]).then(function (m) {
 }).catch(function () { $("rest").textContent = ""; });
 function draw(spec) {
   var rig = $("rig"), old = rig.querySelector("svg"); if (old) old.remove();
-  RIG.r = RIG.mk(rig, spec); RIG.spec = spec;
+  RIG.r = RIG.mk(rig, spec, spec.board === "tx15" ? { view: [0, 0, 1100, 1180] } : {}); RIG.spec = spec;
+  RIG.r.el.classList.add("flat"); RIG.r.focus(LIT[RIG.n || 0]);
   if (!RIG.leds) { RIG.leds = window.QDLeds(rig, "v=1\non=1\nov.arm=1\n"); RIG.leds.onLed(function (i, r, g, b) { if (RIG.awake) RIG.r.led(i, r, g, b); }); }
   RIG.r.state({ link: false });
 }
@@ -136,8 +140,8 @@ function showModels() {
   S.models.forEach(function (m) {
     if (m.quaddeck || !m.valid) return;
     h += pick("src", m.file, "<b>" + esc(m.name) + "</b> <small>" + m.file + "</small>" +
-      '<span class="chip">' + KIND[m.kind] + "</span>" + (m.file === S.radio.current ? '<span class="chip">in use</span>' : "") +
-      (m.file === sug ? '<span class="chip acc">suggested</span>' : "") +
+      '<span class="tag">' + KIND[m.kind] + "</span>" + (m.file === S.radio.current ? '<span class="tag">in use</span>' : "") +
+      (m.file === sug ? '<span class="tag acc">suggested</span>' : "") +
       (m.kind === "sim" ? "<br><small>No radio link: fine for sims; for real quads pick your ELRS model.</small>" : ""), !qd && m.file === sug);
   });
   $("models").innerHTML = h || '<div class="note err">No EdgeTX models found on this card.</div>';
@@ -176,7 +180,7 @@ function showLights() {
       h += "<p>In <b>" + esc(S.models.filter(function (m) { return m.file === S.src; })[0].name) + "</b> these are set as switches. Tick the ones you don't use, to free them in the QuadDeck model (the model you picked is not changed):</p>";
       set.forEach(function (s) {
         var used = s.uses.length ? "used in: " + s.uses.join(", ") + ". Keep it unless you know you don't need it." : "not used anywhere in the model";
-        h += pick("free", s.id, "<b>" + s.id + "</b>" + (s.name ? " " + esc(s.name) : "") + ' <span class="chip">' + esc(s.type) + "</span><br><small>" + used + "</small>", !s.uses.length, "checkbox");
+        h += pick("free", s.id, "<b>" + s.id + "</b>" + (s.name ? " " + esc(s.name) : "") + ' <span class="tag">' + esc(s.type) + "</span><br><small>" + used + "</small>", !s.uses.length, "checkbox");
       });
     }
     h += "</div>";
