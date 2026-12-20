@@ -64,7 +64,7 @@ ok(is(o.led[LEFT], 0, 0, 200), "switch look above the Armed look")
 
 -- Overlays above looks; heat on the left ring only; gauge above heat; Find above gauge; failsafe above all.
 o = fake(); Lt = newLights(o)
-Lt.config(base({ overlays = { heat = true, gauge = true, find = true },
+Lt.config(base({ overlays = { heat = true, find = true },
   armed = { effect = "solid", color = { 100, 100, 100 }, bright = 1 } }))
 Lt.step(0, with(DIS, { thr = 1024 }))
 ok(is(o.led[LEFT], 100, 100, 100), "disarmed: full throttle shows no heat")
@@ -74,10 +74,11 @@ ok(not is(o.led[LEFT], 100, 100, 100) and o.led[LEFT][1] == 255, "full throttle:
 ok(is(o.led[RIGHT], 100, 100, 100), "heat leaves the right ring alone")
 Lt.step(150, with(DIS, { armed = true }))
 ok(is(o.led[LEFT], 100, 100, 100), "zero throttle: no heat, look shows through")
+Lt.config(base({ overlays = { gauge = true, find = true }, armed = { effect = "solid", color = { 100, 100, 100 }, bright = 1 } }))
 Lt.step(230, with(FULL, { pack = 0.1 }))
 local lit, red = 0, 0
 for i = 10, 19 do if o.led[i][1] > 0 then lit = lit + 1 end if is(o.led[i], 255, 0, 0) then red = red + 1 end end
-ok(red > 0 and red == lit and lit < 10, "pack gauge above heat; low pack = red, partly filled")
+ok(red > 0 and red == lit and lit < 10, "pack gauge: low pack = red, partly filled")
 Lt.find(1)
 Lt.step(330, with(DIS, { thr = 1024, pack = 0.1 }))     -- 330 % 350 >= 100: Find gap
 ok(is(o.led[LEFT], 0, 0, 0) and is(o.led[RIGHT], 0, 0, 0), "Find owns both rings between ticks")
@@ -334,24 +335,54 @@ do
   local L2 = newLights(o2)
   ok(#L2.layout.left == 0 and #L2.layout.right == 0 and #L2.layout.buttons == 6, "no rings: buttons only")
 end
--- RPM: armed, both rings coloured by throttle (cyan idle .. red full); the six as shift lights; off when disarmed
+-- F1 RPM: armed, the throttle fills both rings from the bottom, green > red > blue; the six fill in the same colours;
+-- near full everything flashes blue (2.5 / s); nothing while disarmed
 do
   local o2 = fake(); local L2 = newLights(o2)
   L2.config(base({ overlays = { rpm = true }, buttons = "all" }))
   L2.step(0, with(DIS, { thr = 1024 }))
-  ok(is(o2.led[LEFT], 100, 100, 100), "rpm: nothing while disarmed")
+  ok(is(o2.led[LEFT], 100, 100, 100), "f1 rpm: nothing while disarmed")
   L2.step(100, with(DIS, { armed = true, thr = -1024 }))
-  ok(is(o2.led[LEFT], 0, 200, 255) and is(o2.led[RIGHT], 0, 200, 255), "rpm idle: both rings cyan")
-  ok(is(o2.led[BTN], 0, 0, 0), "rpm idle: shift lights off")
+  ok(is(o2.led[LEFT], 0, 0, 0) and is(o2.led[BTN], 0, 0, 0), "f1 rpm idle: rings and buttons dark")
   L2.step(200, with(DIS, { armed = true, thr = 0 }))
-  ok(o2.led[LEFT][1] > 100 and o2.led[LEFT][2] > 150 and o2.led[LEFT][3] < 100, "rpm half: between green and yellow")
-  ok(o2.led[BTN][2] > 0 and o2.led[BTN + 2][1] > 0 and is(o2.led[BTN + 5], 0, 0, 0), "rpm half: green and yellow lit, red not yet")
+  local lit, g, rd, bl = 0, 0, 0, 0
+  for i = 0, 19 do local c = o2.led[i]; if c[1] + c[2] + c[3] > 0 then lit = lit + 1 end
+    if is(c, 0, 220, 60) then g = g + 1 elseif is(c, 255, 0, 0) then rd = rd + 1 elseif is(c, 0, 80, 255) then bl = bl + 1 end end
+  ok(lit > 4 and lit < 16 and g > 0 and rd > 0 and bl == 0, "f1 rpm half: rings half full, green and red, no blue yet")
+  ok(is(o2.led[BTN], 0, 220, 60) and is(o2.led[BTN + 2], 255, 0, 0) and is(o2.led[BTN + 5], 0, 0, 0), "f1 rpm half: green, red lit, blue not yet")
   L2.step(400, with(DIS, { armed = true, thr = 1024 }))
-  ok(is(o2.led[LEFT], 255, 0, 0), "rpm full: red")
-  local a1 = o2.led[BTN + 5][1]
+  ok(is(o2.led[LEFT], 0, 80, 255) and is(o2.led[BTN], 0, 80, 255), "f1 rpm full: all blue")
   L2.step(600, with(DIS, { armed = true, thr = 1024 }))
-  ok(is(o2.led[LEFT], 255, 200, 0), "rpm full: red and yellow take turns (2.5 / s)")
-  ok((a1 > 0) ~= (o2.led[BTN + 5][1] > 0), "rpm full: the six blink with the rings")
+  ok(is(o2.led[LEFT], 0, 0, 0) and is(o2.led[BTN + 5], 0, 0, 0), "f1 rpm full: flashes (2.5 / s)")
+end
+
+-- F1 RPM with a Stick look: the rings follow the sticks, the six show F1 RPM.
+-- Stick with a background: the ring in the background colour, the look's colour where the stick points
+do
+  local o4 = fake(); local L4 = newLights(o4)
+  L4.config(base({ overlays = { rpm = true }, buttons = "all",
+    armed = { effect = "stick", color = { 255, 0, 0 }, color2 = { 0, 0, 255 }, bright = 1 } }))
+  L4.step(0, DIS)
+  L4.step(100, with(DIS, { armed = true, thr = 1024, rud = 0 }))      -- left stick straight up, full throttle
+  local top, bot = o4.led[LEFT], o4.led[LEFT]
+  for i = 10, 19 do local c = o4.led[i]; if c[1] > top[1] then top = c end; if c[3] > bot[3] then bot = c end end
+  ok(top[1] > 200 and top[3] < 60, "stick with background: red where the stick points")
+  ok(bot[3] > 100 and bot[1] == 0, "stick with background: blue away from it")
+  ok(is(o4.led[BTN], 0, 80, 255), "F1 RPM with Stick: the six flash blue at full throttle")
+end
+
+-- Overlays that cannot share the rings: an old saved clash keeps the one that showed; heat + GPS fit
+do
+  local L3 = newLights(fake())
+  local c = L3.config(base({ overlays = { rpm = true, heat = true } }))
+  ok(c.overlays.rpm and not c.overlays.heat, "clash: F1 RPM kept (it hid heat), heat off")
+  c = L3.config(base({ overlays = { rpm = true, heat = true, gps = true } }))
+  ok(c.overlays.gps and c.overlays.heat and not c.overlays.rpm, "clash: GPS kept (it hid F1 RPM's right ring), heat fits with it")
+  c = L3.config(base({ overlays = { heat = true, gps = true, arm = true } }))
+  ok(c.overlays.heat and c.overlays.gps and c.overlays.arm, "heat, GPS and arm state go together")
+  c = L3.config(base({ overlays = { gauge = true, heat = true } }))
+  ok(c.overlays.gauge and not c.overlays.heat, "clash: Pack / LQ kept, heat off")
+  for a, l in pairs(L3.clash) do for b in pairs(l) do ok(L3.clash[b] and L3.clash[b][a], "clash is both ways: " .. a .. " " .. b) end end
 end
 print(fails == 0 and "all lights tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

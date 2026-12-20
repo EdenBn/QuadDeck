@@ -662,7 +662,7 @@ local LT_EFFECTS = { { "solid", "Solid" }, { "breathe", "Breathe" }, { "stick", 
   { "rainbow", "Rainbow" }, { "police", "Police" }, { "off", "Off" } }
 local LT_COLOURS = { { 255, 255, 255 }, { 255, 0, 0 }, { 255, 90, 0 }, { 255, 200, 0 }, { 0, 220, 60 }, { 0, 200, 200 },
   { 0, 60, 255 }, { 160, 0, 255 } }
-local LT_OVERLAYS = { { "heat", "Throttle heat" }, { "rpm", "RPM" }, { "gauge", "Pack / LQ" }, { "arm", "Arm state" }, { "gps", "GPS sats" } }
+local LT_OVERLAYS = { { "heat", "Throttle heat" }, { "rpm", "F1 RPM" }, { "gauge", "Pack / LQ" }, { "arm", "Arm state" }, { "gps", "GPS sats" } }
 local function effName(e) for _, x in ipairs(LT_EFFECTS) do if x[1] == e then return x[2] end end return e end
 local function swatch(x, y, w, h, col) box(x, y, w, h, lcd.RGB(col[1], col[2], col[3]), 4) end
 local function lookLine(l) return effName(l.effect) .. " - " .. floor(l.bright * 100 + 0.5) .. "%" end
@@ -695,20 +695,24 @@ local function lightsEdit(wgt, W, H)
     button(x, 46, bw, 34, f[2], function() l.effect = f[1]; upd() end,
       l.effect == f[1] and C.accent or C.surface, l.effect == f[1] and C.dark or C.text, F_S)
   end
-  local function row(y, label, key)
+  local function row(y, label, key, none)
     text(8, y + 10, 70, label, F_S, C.muted)
-    local sw = floor((W - 90 - 7 * 6) / 8)
-    for k, col in ipairs(LT_COLOURS) do
+    local cols = LT_COLOURS
+    if none then cols = { { 0, 0, 0 } }; for _, c in ipairs(LT_COLOURS) do cols[#cols + 1] = c end end
+    local sw = floor((W - 90 - (#cols - 1) * 6) / #cols)
+    for k, col in ipairs(cols) do
       local x = 84 + (k - 1) * (sw + 6)
       local cur = l[key]
       if cur[1] == col[1] and cur[2] == col[2] and cur[3] == col[3] then box(x - 3, y - 3, sw + 6, 40, C.accent, 6) end
-      swatch(x, y, sw, 34, col)
+      if none and k == 1 then text(x, y + 9, sw, "None", F_S, C.text, CENTER); box(x, y + 33, sw, 1, C.muted, 0)
+      else swatch(x, y, sw, 34, col) end
       hit(x, y, sw, 34, function() l[key] = { col[1], col[2], col[3] }; upd() end)
     end
   end
   local y = 92
   if l.effect ~= "rainbow" and l.effect ~= "police" and l.effect ~= "off" then row(y, "Colour", "color"); y = y + 46 end
   if l.effect == "gradient" then row(y, "2nd colour", "color2"); y = y + 46 end
+  if l.effect == "stick" then row(y, "Background", "color2", true); y = y + 46 end
   if l.effect ~= "off" then
     text(8, y + 10, 70, "Bright", F_S, C.muted)
     button(84, y, 70, 34, "-", function() l.bright = max(0.05, l.bright - 0.05); upd() end)
@@ -719,7 +723,8 @@ local function lightsEdit(wgt, W, H)
   end
   local note = not wgt.ltCfg.on and "TXled is off: turn it on to see this."
     or e.key == "armed" and "Armed looks stay calm: police and fast effects show as solid."
-    or l.effect == "stick" and "Each ring follows its stick." or nil
+    or l.effect == "stick" and (l.color2[1] + l.color2[2] + l.color2[3] > 0 and "Each ring in the background colour; the colour above where the stick points."
+      or "Each ring brightens where its stick points. Pick a background for two colours.") or nil
   if note then text(8, min(y, H - 46 - 24), W - 16, note, F_S, C.muted) end
 end
 
@@ -801,7 +806,11 @@ craftLights = function(wgt, W, H)
   local cw = floor((W - 8 - 4 * (#LT_OVERLAYS - 1)) / #LT_OVERLAYS)
   for k, o in ipairs(LT_OVERLAYS) do
     local on = cfg.overlays[o[1]]
-    button(4 + (k - 1) * (cw + 4), y, cw, 34, o[2], function() cfg.overlays[o[1]] = not on; lightsSave(wgt, cfg); wgt.dirty = true end,
+    button(4 + (k - 1) * (cw + 4), y, cw, 34, o[2], function()
+      cfg.overlays[o[1]] = not on
+      if not on then for m in pairs(Lt.clash[o[1]] or {}) do cfg.overlays[m] = false end end   -- one ring overlay at a time
+      lightsSave(wgt, cfg); wgt.dirty = true
+    end,
       on and C.accent or C.surface, on and C.dark or C.muted, F_S)     -- selected = accent, as everywhere
   end
   -- the rest: each opens a short picker (the choices in view, not a tap that cycles)
