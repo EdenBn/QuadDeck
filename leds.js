@@ -50,10 +50,11 @@ end`;
     el.style.setProperty('--c', `rgb(${Math.round(r * k)} ${Math.round(g * k)} ${Math.round(b * k)})`);
     el.style.opacity = Math.min(1, 1.6 * Math.pow(m / 255, 0.6));   // keeps the engine's fades visible, low levels still read
   };
-  window.qdLed = (id, i, r, g, b) => { const L = radios[id]; if (L) L.leds[i].forEach((el) => paint(el, r, g, b)); };
+  window.qdLed = (id, i, r, g, b) => { const L = radios[id]; if (!L) return; (L.leds[i] || []).forEach((el) => paint(el, r, g, b)); if (L.hook) L.hook(i, r, g, b); };
 
   const build = (radio) => {
-    const svg = radio.querySelector('svg'), host = svg.querySelector('.leds');
+    const svg = radio.querySelector('svg'), host = svg && svg.querySelector('.leds');
+    if (!host) return [];   // a radio drawn another way (3D) takes the colours through onLed
     const glow = document.createElementNS(NS, 'g'), lit = document.createElementNS(NS, 'g');
     glow.setAttribute('class', 'glow'); glow.setAttribute('filter', host.dataset.filter);
     lit.setAttribute('class', 'lit');
@@ -103,6 +104,8 @@ end`;
       act(what, arg) { when(() => { window.qdDo(id, what, arg); kick(); }); },
       // for recordings: draw the frame at a set time (ms), with the page clock stopped
       frame(now) { manual = true; window.qdStep(id, now, L.s); },
+      // every LED as the engine sets it: (index 0-25, r, g, b 0-255; r < 0 = handed back to the radio)
+      onLed(f) { L.hook = f; },
       ready,
     };
   };

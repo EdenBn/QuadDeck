@@ -335,9 +335,22 @@
     return elrs ? elrs.file : cur ? cur.file : ok[0] ? ok[0].file : null;
   }
 
+  // the details that make the radio recognisable at a glance: stick mode, hours on it, its internal radio link,
+  // and each switch as set up in EdgeTX (SE/SF read "TOGGLE" = a momentary button, "2POS" = latching, "3POS" = the switch kit)
+  function radioFacts(radioYml) {
+    var t = (radioYml || "").replace(/\r/g, ""), m;
+    var mode = (m = /^stickMode: (\d)$/m.exec(t)) ? +m[1] + 1 : null;
+    var secs = (m = /^globalTimer: (\d+)$/m.exec(t)) ? +m[1] : null;
+    var mod = (m = /^internalModule: (\w+)$/m.exec(t)) ? m[1] : null;
+    var link = { TYPE_CROSSFIRE: "ELRS", TYPE_MULTIMODULE: "Multi-protocol", TYPE_NONE: "none", TYPE_PXX2: "FrSky ACCESS", TYPE_PXX1: "FrSky", TYPE_AFHDS3: "FlySky AFHDS3", TYPE_AFHDS2A: "FlySky AFHDS2A" }[mod] || (mod ? mod.replace(/^TYPE_/, "") : null);
+    var sw = {}, blk = /^switchConfig: *\n((?:   .*\n?)*)/m.exec(t);
+    if (blk) blk[1].replace(/^   (\w+):\n(?:      name: "(.*)"\n)?      type: (\w+)/gm, function (_, id, name, type) { sw[id] = { name: name || "", type: type }; });
+    return { mode: mode, hours: secs === null ? null : Math.round(secs / 360) / 10, link: link, switches: sw };
+  }
+
   var api = { radioInfo: radioInfo, modelInfo: modelInfo, makeModel: makeModel, updateModel: updateModel,
     nextModelFile: nextModelFile, suggestSource: suggestSource, semver: semver, SPECS: SPECS, sixPos: sixPos,
-    freeSixPos: freeSixPos, ledFunctions: ledFunctions, ledFunctionsOff: ledFunctionsOff, mergeSettings: mergeSettings };
+    freeSixPos: freeSixPos, ledFunctions: ledFunctions, ledFunctionsOff: ledFunctionsOff, mergeSettings: mergeSettings, radioFacts: radioFacts };
   if (typeof module === "object" && module.exports) module.exports = api; else root.QD = api;
 })(this);
 </script>

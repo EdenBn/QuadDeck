@@ -1,4 +1,4 @@
-@import url("./tokens.css?v=1edd839b");
+@import url("./tokens.css?v=54cd66d7");
 @import url("./base.css?v=e497f235");
 
 body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); }
@@ -215,6 +215,24 @@ h2 { font-size: var(--text-section); line-height: 1.02; }
   .cards { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-transparency: reduce) { .bar, .ctl { background: var(--color-paper); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+.r2 { display: block; width: 100%; height: 100%; transform: perspective(1800px) rotateX(9deg); transform-origin: 50% 100%; }
+.r2 .lb { fill: var(--rad-label); fill-opacity: 0.75; font: 500 15px var(--font-body); text-anchor: middle; }
+.r2 .lb.on { font-size: 12px; font-weight: 700; fill-opacity: 0.85; }
+.r2 .led .lit { fill: none; stroke: var(--r2-diff); stroke-width: 9; }
+.r2 .led .glow { fill: none; stroke: var(--c); stroke-width: 24; opacity: 0; }
+.r2 .led.key .lit { fill: var(--r2-cap); stroke: var(--r2-edge); stroke-width: 2; }
+.r2 .led.key .glow { fill: var(--c); stroke: none; }
+.r2 .led.on .lit { stroke: var(--c); stroke-opacity: var(--o); }
+.r2 .led.key.on .lit { fill: var(--c); fill-opacity: var(--o); stroke: none; }
+.r2 .led.on .glow { opacity: calc(var(--o) * 0.75); }
+.r2 .knob, .r2 .stem { transition: transform 250ms linear; }
+.r2 .lever, .r2 .sh .cap { transition: transform var(--dur-short) var(--ease-out); }
+.r2 .sh.down .cap { transform: translateY(10px); }
+.r2 .mono text { font: 700 22px var(--font-body); fill: var(--r2-mono-ink); }
+.r2 .mono rect { fill: var(--r2-mono-ink); }
+@media (prefers-reduced-motion: reduce) {
+  .r2 .knob, .r2 .stem, .r2 .lever, .r2 .sh .cap { transition: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .cam, .lcd::after, .tries .chip, .rail, .rail button::before, .rail span, .tx .knob, .tx .stem, .tx .sh .cap, .tx .sa .lever, .tx .lbl text { transition: none; }
 }

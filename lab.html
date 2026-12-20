@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuadDeck · radios, drawn (lab)</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
+<link rel="stylesheet" href="site.css">
+<style>
+  .lab { padding-block: var(--space-xl); }
+  .lab h1 { font-family: var(--font-display); font-size: var(--text-display-s); margin: 0 0 var(--space-xs); }
+  .lab p { color: var(--color-muted); margin: 0 0 var(--space-lg); }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--space-xl); align-items: end; }
+  .pair figure { margin: 0; }
+  .pair figcaption { text-align: center; color: var(--color-muted); font-size: var(--text-sm); margin-top: var(--space-sm); }
+  @media (max-width: 50rem) { .pair { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main class="container lab">
+  <h1>Every radio, one drawing style.</h1>
+  <p>Each radio is a list of parts; the same code draws all of them. The lights come from the widget’s own engine.</p>
+  <div class="pair"><figure><div id="a"></div><figcaption>RadioMaster TX15</figcaption></figure><figure><div id="b"></div><figcaption>RadioMaster Boxer (draft layout)</figcaption></figure></div>
+</main>
+<img id="pic" src="media/s/switches.png" alt="" hidden>
+<script src="leds.js"></script>
+<script type="module">
+import { radio2d } from './radio2d.js';
+import { TX15, BOXER } from './radios.js';
+const A = radio2d(document.getElementById('a'), TX15), B = radio2d(document.getElementById('b'), BOXER);
+const pic = document.getElementById('pic'); A.screen(pic);
+const leds = window.QDLeds(document.getElementById('a'), 'v=1\non=1\nov.arm=1\n');
+leds.onLed((i, r, g, b) => A.led(i, r, g, b));
+const scene = (t) => {
+  t %= 16;
+  const k = t < 3 ? 'idle' : t < 7 ? 'prearm' : t < 13 ? 'armed' : 'idle', armed = k === 'armed';
+  return { link: true, armed, prearm: k === 'prearm', sf: t >= 3 && t < 7.4, thr: armed ? -1024 + 2048 * (0.5 - 0.5 * Math.cos((t - 7) * 1.4)) : -1024, rud: armed ? 300 * Math.sin(t * 2) : 0, ail: armed ? 500 * Math.sin(t * 1.3) : 0, ele: armed ? 400 * Math.cos(t * 1.1) : 0 };
+};
+const t0 = performance.now();
+setInterval(() => { const s = scene((performance.now() - t0) / 1000); leds.state(s); A.state(s); B.state(s); }, 66);
+window.A = A; window.B = B; window.scene = scene; window.leds = leds;
+</script>
+</body>
+</html>

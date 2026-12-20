@@ -17,5 +17,6 @@
   --tracking-display: -0.01em;
   --rad-body: #4A4D52; --rad-body-2: #34373B; --rad-hi: #FFFFFF; --rad-edge: #050506; --rad-well: #101113; --rad-well-line: #26272A;
   --rad-metal: #8A8C92; --rad-metal-hi: #C9CBCF; --rad-metal-2: #3C3D42; --rad-label: #E6E7E9; --rad-shell: #2A2C30; --rad-shell-hi: #3A3D42; --rad-gun: #2C2E32; --rad-gun-hi: #55585E; --rad-anod: #1A1B1E; --rad-anod-hi: #34363B; --rad-anod-2: #0A0A0C;
+  --r2-face-hi: #5D6168; --r2-face: #45484E; --r2-top-hi: #7A7E86; --r2-top: #5E6168; --r2-edge: #1D1F23; --r2-rim: #8A8E96; --r2-well: #26282C; --r2-cap-hi: #6C7078; --r2-cap: #3A3D43; --r2-frame: #34373C; --r2-metal-lo: #7D8188; --r2-metal-hi: #EEF0F3; --r2-metal: #A9ADB4; --r2-ant: #2E3035; --r2-ant-hi: #6A6E75; --r2-bezel: #0E0F11; --r2-lcd: #050506; --r2-diff: rgb(220 226 234 / 0.28); --r2-mono-ink: #16181A;
   --led-white: #DCE6F2; --led-amber: #FF8C00; --led-green: #00DC3C; --led-red: #FF2020; --led-power: #2FB4FF; --rad-diff: rgb(205 210 218 / 0.2); --color-glass: rgb(255 255 255 / 0.06); --color-bar: rgb(20 20 20 / 0.72); --mask: #000; --mask-on: #FFF; --color-dim: rgb(8 8 9 / 0.62); --color-pkt-halo: rgb(243 191 45 / 0.22); --color-pkt-halo-ink: rgb(235 235 235 / 0.16); --bloom-idle: rgb(220 230 242 / 0.06); --bloom-amber: rgb(255 140 0 / 0.13); --bloom-green: rgb(0 220 60 / 0.09); --bloom-red: rgb(255 32 32 / 0.10);
 }
