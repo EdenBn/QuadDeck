@@ -56,20 +56,30 @@
     lihv: [{ n: 'The tip', shot: 'air75-lihv' }, { n: 'Change it', shot: 'air75-lihv-confirm' }],
     tune: [{ n: 'Rates', shot: 'rates' }, { n: 'PIDs', shot: 'pids' }, { n: 'Try first', shot: 'tune-trying' }, { n: 'Rates type', shot: 'tune-convert' }],
   };
-  let held = false, tryT = 0, pend = null;
+  let held = false, tryT = 0, pend = null, swapT = 0;
+  // the screen picture changes like the LCD redrawing: a short dip, then the new screen fades in
+  const screen = (src, alt) => {
+    pic.alt = alt;
+    if (pic.getAttribute('src') === src) return;
+    clearTimeout(swapT);
+    if (still || pic.hidden) { pic.src = src; return; }
+    pic.parentElement.classList.add('swap');
+    swapT = setTimeout(() => { pic.src = src; pic.decode().catch(() => {}).then(() => pic.parentElement.classList.remove('swap')); }, 90);
+  };
   const tryOff = () => { clearInterval(tryT); held = false; leds.act('theme'); leds.cfg(BASE); $$('.tries button').forEach((b) => b.setAttribute('aria-pressed', 'false')); };
   chs.forEach((c) => {
     const k = c.dataset.try;
     if (!k) return;
     const row = document.createElement('div');
     row.className = 'views tries'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Try it on the radio');
-    row.replaceChildren(...TRY[k].map((o) => {
+    const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = 'Tap to see it on the radio';
+    row.replaceChildren(lbl, ...TRY[k].map((o) => {
       const b = document.createElement('button'); b.className = 'chip'; b.textContent = o.n; b.setAttribute('aria-pressed', 'false');
       b.onclick = () => {
         if (cur !== c) { pend = b; go(c); return; }   // played once the story gets there
         tryOff(); held = true; clearInterval(timer); reset(); bar(1);
         row.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
-        if (o.shot) { pic.src = 'media/s/' + o.shot + '.png'; pic.alt = o.n; }
+        if (o.shot) screen('media/s/' + o.shot + '.png', o.n);
         if (o.cfg) { leds.cfg(o.cfg); leds.state({ link: true }); }
         if (o.show) leds.act('theme', o.show);
         if (o.run) { const t0 = performance.now(); const f = () => leds.state(o.run((performance.now() - t0) / 1000)); f(); if (!still) tryT = setInterval(f, 66); }
@@ -112,7 +122,7 @@
     const src = el.dataset.shot;
     pic.hidden = !src;
     if (src) {
-      pic.src = src; pic.alt = el.querySelector('h2').textContent;
+      screen(src, el.querySelector('h2').textContent);
       story.dataset.look = el.dataset.leds === 'lost' ? 'lost' : 'idle';
       leds.state(STILLS[el.dataset.leds].s || { link: true });
     } else {
