@@ -14,7 +14,19 @@
   $('.segs').replaceChildren(...segs);
   const anchors = [lede, ...chs];
   // the widget's lights, TXled on with the arm-state overlay, from its own light engine
-  const leds = radio.leds = window.QDLeds(radio, 'v=1\non=1\nov.arm=1\n');
+  // [chip, TXled setting, state over time (s) or a holiday show]
+  const BASE = 'v=1\non=1\nov.arm=1\n';
+  const circle = (t) => ({ link: true, rud: 900 * Math.sin(t * 1.3), thr: 900 * Math.cos(t * 1.3), ail: 900 * Math.sin(t * 0.9 + 1), ele: 900 * Math.cos(t * 0.9 + 1) });
+  const LOOKS = [
+    ['Follow the sticks', BASE + 'd.effect=stick\nd.color=0,220,60\nd.bright=0.5\n', circle],
+    ['Throttle heat', BASE, (t) => ({ link: true, armed: true, thr: -100 + 900 * Math.sin(t * 0.8) })],
+    ['Pack and link', BASE + 'ov.gauge=1\n', (t) => ({ link: true, pack: 0.6 - 0.45 * ((t / 12) % 1), lq: 95 - 40 * ((t / 9) % 1) })],
+    ['Breathe', BASE + 'd.effect=breathe\nd.color=0,80,255\nd.bright=0.5\n'],
+    ['Gradient', BASE + 'd.effect=gradient\nd.color=255,0,160\nd.color2=0,80,255\nd.bright=0.5\n'],
+    ['Police', BASE, null, 'police'], ['Christmas', BASE, null, 'xmas'], ['Hanukkah', BASE, null, 'hanukkah'], ['Birthday', BASE, null, 'birthday'], ['Halloween', BASE, null, 'halloween'],
+  ];
+  const SHOWS = LOOKS;
+  const leds = radio.leds = window.QDLeds(radio, BASE);
   const look = (t) => t < 6 ? 'idle' : t < 12.15 ? 'prearm' : t < 24.05 ? 'armed' : t < 29.85 ? 'lost' : 'idle';
   const scene = (t) => {
     const k = look(t), armed = k === 'armed' || k === 'lost';
@@ -29,8 +41,42 @@
     find: { d: 9, run: (e0, e) => leds.act('find', Math.min(1, e / 8)) },
     idle: { d: 6, run: () => {} },
     lost: { d: 6, run: () => {}, s: { armed: true, failsafe: true } },
+    looks: { d: 12, run: (e0, e) => {
+      const k = Math.floor(e / 3) % 4, o = LOOKS[[0, 1, 5, 6][k]];
+      if (k !== lookK) { lookK = k; leds.act('theme'); leds.cfg(o[1]); leds.state({ link: true }); if (o[3]) leds.act('theme', o[3]); }
+      if (o[2]) leds.state(o[2](e % 3));
+    } },
   };
-  const reset = () => { leds.act('find'); leds.act('loading', false); };
+  let lookK = -1;
+  // chapters with their own buttons: a look on the rings, or another screen; the story waits while you play
+  const TRY = {
+    looks: LOOKS.filter((o) => !['Breathe', 'Gradient', 'Birthday', 'Halloween'].includes(o[0])).map(([n, cfg, run, show]) => ({ n, cfg, run, show })),
+    lihv: [{ n: 'The tip', shot: 'air75-lihv' }, { n: 'Change it', shot: 'air75-lihv-confirm' }],
+    tune: [{ n: 'Rates', shot: 'rates' }, { n: 'PIDs', shot: 'pids' }, { n: 'Try first', shot: 'tune-trying' }, { n: 'Rates type', shot: 'tune-convert' }],
+  };
+  let held = false, tryT = 0, pend = null;
+  const tryOff = () => { clearInterval(tryT); held = false; leds.act('theme'); leds.cfg(BASE); $$('.tries button').forEach((b) => b.setAttribute('aria-pressed', 'false')); };
+  chs.forEach((c) => {
+    const k = c.dataset.try;
+    if (!k) return;
+    const row = document.createElement('div');
+    row.className = 'views tries'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Try it on the radio');
+    row.replaceChildren(...TRY[k].map((o) => {
+      const b = document.createElement('button'); b.className = 'chip'; b.textContent = o.n; b.setAttribute('aria-pressed', 'false');
+      b.onclick = () => {
+        if (cur !== c) { pend = b; go(c); return; }   // played once the story gets there
+        tryOff(); held = true; clearInterval(timer); reset(); bar(1);
+        row.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+        if (o.shot) { pic.src = 'media/s/' + o.shot + '.png'; pic.alt = o.n; }
+        if (o.cfg) { leds.cfg(o.cfg); leds.state({ link: true }); }
+        if (o.show) leds.act('theme', o.show);
+        if (o.run) { const t0 = performance.now(); const f = () => leds.state(o.run((performance.now() - t0) / 1000)); f(); if (!still) tryT = setInterval(f, 66); }
+      };
+      return b;
+    }));
+    c.append(row);
+  });
+  const reset = () => { leds.act('find'); leds.act('loading', false); lookK = -1; };
   let seg = null, cur = null, playing = !still, inView = false, intro = !still, el0 = 0, timer = 0;
   const zoomOf = (el) => el.dataset.zoom === 'screen' ? 1 : 0;
   const frame = (z) => { cam.style.transform = z ? `translateY(${-31.5 * z}%) scale(${1 + 1.1 * z})` : ''; };
@@ -38,6 +84,7 @@
   const media = () => {
     const S = cur && cur.dataset.leds;
     clearInterval(timer);
+    if (held) return;
     if (S) {
       vid.pause();
       if (playing && inView && !still) {
@@ -59,7 +106,7 @@
     radio.dataset.focus = el.dataset.focus || '';
     segs.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); b.setAttribute('aria-current', k === i); b.style.removeProperty('--p'); });
     if (!wide.matches && !intro) frame(zoomOf(el));
-    reset(); el0 = 0;
+    tryOff(); reset(); el0 = 0;
     const src = el.dataset.shot;
     pic.hidden = !src;
     if (src) {
@@ -72,6 +119,7 @@
       else if (vid.currentTime < seg.t || vid.currentTime >= seg.e) vid.currentTime = seg.t;
     }
     media();
+    if (pend && el.contains(pend)) { const b = pend; pend = null; b.click(); }
   };
   const next = () => { const i = chs.indexOf(cur); go(chs[(i + 1) % chs.length]); };
   const go = (el) => {
@@ -153,17 +201,6 @@
     CRAFT: [['Tiles', 'craft', 'This quad, its packs, logs, lights and settings.', 'idle'], ['This quad', 'lr7-quad', 'Recognised by its flight controller, with what changed since last time.', 'idle'],
       ['Logs', 'logs', 'Every pack: time, lowest volts and link.', 'idle'], ['LiHV', 'air75-lihv', 'A full 1S LiHV counts as 2S in Betaflight and warns at once. One tap sets it right.', 'idle'], ['Change it', 'air75-lihv-confirm', 'What changes, before anything is written.', 'idle'], ['Trends', 'craft-trends', 'Hover and pack capacity over weeks: worn props, ageing packs.', 'idle'], ['TXled', 'lights', 'The rings and the six buttons, your way. Tap a look below.', 'lights'], ['PIT mode', 'pit', 'Video PIT mode on a switch, tested before use.', 'idle']],
   };
-  // [chip, TXled setting, state over time (s) or a holiday show]
-  const BASE = 'v=1\non=1\nov.arm=1\n';
-  const circle = (t) => ({ link: true, rud: 900 * Math.sin(t * 1.3), thr: 900 * Math.cos(t * 1.3), ail: 900 * Math.sin(t * 0.9 + 1), ele: 900 * Math.cos(t * 0.9 + 1) });
-  const SHOWS = [
-    ['Follow the sticks', BASE + 'd.effect=stick\nd.color=0,220,60\nd.bright=0.5\n', circle],
-    ['Throttle heat', BASE, (t) => ({ link: true, armed: true, thr: -100 + 900 * Math.sin(t * 0.8) })],
-    ['Pack and link', BASE + 'ov.gauge=1\n', (t) => ({ link: true, pack: 0.6 - 0.45 * ((t / 12) % 1), lq: 95 - 40 * ((t / 9) % 1) })],
-    ['Breathe', BASE + 'd.effect=breathe\nd.color=0,80,255\nd.bright=0.5\n'],
-    ['Gradient', BASE + 'd.effect=gradient\nd.color=255,0,160\nd.color2=0,80,255\nd.bright=0.5\n'],
-    ['Police', BASE, null, 'police'], ['Christmas', BASE, null, 'xmas'], ['Hanukkah', BASE, null, 'hanukkah'], ['Birthday', BASE, null, 'birthday'], ['Halloween', BASE, null, 'halloween'],
-  ];
   let lt = 0;
   const STATES = { idle: { link: true }, prearm: { link: true, prearm: true }, armed: { link: true, armed: true, thr: -300 }, lost: { armed: true, failsafe: true } };
   const xr = $('.xcam .radio'), xcam = $('.xcam .cam'), shot = $('#xshot'), xcap = $('#xcap'), views = $('#views'), shows = $('#shows');
