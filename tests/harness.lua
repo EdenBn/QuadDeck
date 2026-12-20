@@ -61,10 +61,10 @@ function H.load(opts)
   H.createCost = H.count(function() wgt = W.create({ x = 0, y = 0, w = 480, h = 320 }, o) end)
   return W, wgt
 end
--- instructions used by fn (counted in steps of 10)
+-- instructions used by fn, exact (Lua 5.4 counts small hook steps twice: a step of 10 read 1.7x high)
 function H.count(fn, ...)
   local n = 0
-  debug.sethook(function() n = n + 10 end, "", 10)
+  debug.sethook(function() n = n + 1 end, "", 1)
   local ok, err = pcall(fn, ...)
   debug.sethook()
   if not ok then error(err, 0) end

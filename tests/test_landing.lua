@@ -24,7 +24,7 @@ for s = 1, 1500 do V.Capa = s; V.RxBt = 16.4 - s * 0.002; run(1) end
 V.FM = "ACRO*"; V.Curr = 0
 local w = run(40)
 local c = wgt.st.craft
-ok(w <= 15000, "landing frames stay under 15000: " .. w)
+ok(w <= 12000, "landing frames stay under 12000: " .. w)
 ok(H.files["/WIDGETS/QuadDeck/logs/ABCD.idx"] and wgt.logged, "log line written")
 ok(c.hTime == "1500" and tonumber(c.dayN) == 1, "pack counted once: " .. tostring(c.hTime) .. " / " .. tostring(c.dayN))
 local tl = 0

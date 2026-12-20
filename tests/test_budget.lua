@@ -1,9 +1,11 @@
--- Instruction budget per call (EdgeTX stops a script over 20 000; we keep ≤ 15 000) and rebuild count.
+-- Instruction budget per call (EdgeTX stops a script over 20 000; we keep ≤ 12 000) and rebuild count.
+-- Ends with a per-screen report: the heaviest calls, as a share of EdgeTX's limit.
 local H = dofile("tests/harness.lua")
 local fails = 0
 local function ok(c, m) if not c then fails = fails + 1; print("FAIL " .. m) else print("ok   " .. m) end end
 local W, wgt = H.load({ Demo = 1 })
-local LIMIT = 15000
+local LIMIT = 12000
+local report = {}
 ok(H.createCost <= LIMIT, "create() " .. H.createCost .. " instructions (demo)")
 do local _ = H.load({ Demo = 0 }); ok(H.createCost <= LIMIT, "create() " .. H.createCost .. " instructions (real)") end
 local list = { "FLY", "TUNE", "LINK", "SWITCHES", "CRAFT", "TUNE/RATES", "TUNE/PIDS", "TUNE/FILTERS", "TUNE/PROFILES", "TUNE/HISTORY",
@@ -16,6 +18,7 @@ for _, page in ipairs(list) do
   local build = H.count(W.refresh, wgt, 0, nil)
   local most = 0
   for _ = 1, 40 do H.now = H.now + 5; most = math.max(most, H.count(W.refresh, wgt, 0, nil)) end
+  report[#report + 1] = { page, build, most }
   ok(build <= LIMIT, string.format("%-17s build %5d instructions, %3d objects", page, build, H.objs))
   ok(not wgt.failed, page .. " runs without error " .. tostring(wgt.failed or ""))
   ok(most <= LIMIT, string.format("%-17s refresh %5d instructions (worst of 40)", page, most))
@@ -129,7 +132,13 @@ do
   w3.goPage("FLY")
   local worst = 0
   for _ = 1, 1500 do H.now = H.now + 5; worst = math.max(worst, H.count(W3.refresh, w3, 0, nil)) end
-  ok(worst < 20000 and not w3.failed, "demo FLY cycle with the pack summary: worst " .. worst)
+  ok(worst <= LIMIT and not w3.failed, "demo FLY cycle with the pack summary: worst " .. worst)
+  report[#report + 1] = { "FLY demo cycle", worst, worst }
+end
+table.sort(report, function(a, b) return math.max(a[2], a[3]) > math.max(b[2], b[3]) end)
+print("\nPer screen (instructions; EdgeTX stops at 20000)\n  screen              build  refresh  of limit")
+for _, r in ipairs(report) do
+  print(string.format("  %-18s %6d  %6d    %3d%%", r[1], r[2], r[3], math.floor(math.max(r[2], r[3]) / 200 + 0.5)))
 end
 print(fails == 0 and "all budget tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)
