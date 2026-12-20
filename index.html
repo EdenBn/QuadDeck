@@ -32,7 +32,7 @@
       <p class="meta">Public beta 0.13.0, for colour touch radios. The screen is the real widget, recorded in the EdgeTX simulator.</p>
     </div>
     <div class="pin">
-      <div class="cam"><div class="radio" data-look="idle">
+      <div class="cam"><div class="radio">
 <svg class="tx" viewBox="0 0 1100 1180" role="img" aria-label="A drawn RadioMaster TX15 with QuadDeck on its screen">
   <defs>
     <!-- matte painted faceplate: one smooth fall of light, no texture -->
@@ -146,10 +146,9 @@
   <ellipse cx="550" cy="440" rx="66" ry="21" style="fill:url(#holes)"/>
 
   <!-- gimbals: a full LED ring round each opening, a metal cup, the frame and the stick -->
-  <g class="rings">
-    <g class="glow" filter="url(#glow)"><circle cx="270" cy="578" r="134"/><circle cx="830" cy="578" r="134"/></g>
-    <circle class="ring" cx="270" cy="578" r="134"/><circle class="ring" cx="830" cy="578" r="134"/>
-  </g>
+  <!-- the milky diffuser of each ring; its 10 LEDs per ring are added by leds.js -->
+  <circle class="diff" cx="270" cy="578" r="134"/><circle class="diff" cx="830" cy="578" r="134"/>
+  <g class="leds rings" data-filter="url(#glow)"></g>
   <g class="gimbal" transform="translate(270 578)">
     <circle r="128" class="well" filter="url(#inset)"/>
     <circle r="118" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
@@ -211,34 +210,218 @@
   <rect x="336" y="816" width="428" height="296" rx="14" class="bezel" filter="url(#inset)"/>
 </svg>
 
-        <div class="lcd"><video id="fly" src="media/fly.mp4" poster="media/fly.png" muted playsinline loop preload="auto" aria-label="QuadDeck's FLY page in the EdgeTX simulator"></video></div>
+        <div class="lcd"><img id="still" src="media/s/quad.png" alt="" hidden width="960" height="640"><video id="fly" src="media/fly.mp4" poster="media/fly.png" muted playsinline loop preload="auto" aria-label="QuadDeck's FLY page in the EdgeTX simulator"></video></div>
       </div></div>
       <div class="ctl">
-        <div class="segs" role="group" aria-label="Chapters"><button data-i="0" aria-label="Won’t arm"><i></i></button><button data-i="1" aria-label="PREARM"><i></i></button><button data-i="2" aria-label="In flight"><i></i></button><button data-i="3" aria-label="Link lost"><i></i></button><button data-i="4" aria-label="Landed"><i></i></button></div>
+        <div class="segs" role="group" aria-label="Chapters"></div>
         <button class="pp" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ps" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="pl" d="M4 2.5v11l9-5.5z"/></svg></button>
       </div>
     </div>
     <div class="chapters">
       <article class="ch" data-t="0" data-e="5.9" data-zoom="screen"><h2>Won’t arm? It says why.</h2><p>Each arming flag, with the fix.</p></article>
-      <article class="ch" data-t="6" data-e="12.1" data-zoom="full"><h2>PREARM, then arm.</h2><p>The rings breathe amber at PREARM and turn green when armed.</p></article>
-      <article class="ch" data-t="12.2" data-e="24" data-zoom="screen"><h2>In flight, nothing moves.</h2><p>Link, battery and time left, in big numbers. No pop-ups.</p></article>
-      <article class="ch" data-t="24.1" data-e="29.8" data-zoom="full"><h2>Link lost: the last values stay.</h2><p>The last GPS fix stays on screen, and the rings blink red.</p></article>
-      <article class="ch" data-t="29.9" data-e="36" data-zoom="screen"><h2>Landed: what the pack did.</h2><p>Time, mAh, sag and link, with what to change.</p></article>
+      <article class="ch" data-t="6" data-e="12.1" data-zoom="full"><h2>PREARM, then arm.</h2><p>The rings breathe amber at PREARM, then flash green as it arms.</p></article>
+      <article class="ch" data-t="12.2" data-e="24" data-zoom="screen"><h2>In flight, nothing moves.</h2><p>Link, battery and time left, in big numbers. The left ring fills with throttle.</p></article>
+      <article class="ch" data-shot="media/s/lr7-lost.png" data-leds="lost" data-zoom="full"><h2>Link lost: the last values stay.</h2><p>On the 7″, its last GPS fix, 1.4 km out. The rings blink red, twice a second.</p></article>
+      <article class="ch" data-shot="media/s/apex5-summary.png" data-leds="idle" data-zoom="screen"><h2>Landed: what the pack did.</h2><p>The 5″ on 6S: time, mAh, sag and amps, with what to change.</p></article>
+      <article class="ch" data-shot="media/s/quad.png" data-leds="hello" data-zoom="screen"><h2>A new quad? It knows it.</h2><p>Known by its flight controller. A light runs round as it connects.</p></article>
+      <article class="ch" data-shot="media/s/rates.png" data-leds="save" data-zoom="screen"><h2>Tune, then save, checked.</h2><p>Only while disarmed. The buttons fill, then flash green once read back.</p></article>
+      <article class="ch" data-shot="media/s/find.png" data-leds="find" data-zoom="full"><h2>Lost it in the grass?</h2><p>The rings tick faster, blue to yellow, as you get closer.</p></article>
+      <article class="ch" data-shot="media/s/sim.png" data-leds="idle" data-zoom="screen"><h2>A sim, with no menus.</h2><p>Two taps and the radio is a wireless joystick, with your quads’ rates.</p></article>
     </div>
   </div>
 </section>
 
 <section id="pages" class="block" aria-labelledby="h-pages"><div class="container explorer">
-  <div class="screen">
-    <img id="xshot" src="media/s/tune.png" alt="" width="960" height="640">
-    <div class="tabs" role="tablist" aria-label="QuadDeck pages">
-      <button role="tab" data-tab="FLY" aria-label="Fly"></button><button role="tab" data-tab="TUNE" aria-label="Tune" aria-selected="true"></button><button role="tab" data-tab="LINK" aria-label="Link"></button><button role="tab" data-tab="SWITCH" aria-label="Switches"></button><button role="tab" data-tab="CRAFT" aria-label="Craft"></button>
+  <div class="xcam"><div class="cam near"><div class="radio">
+<svg class="tx" viewBox="0 0 1100 1180" role="img" aria-label="A drawn RadioMaster TX15 with QuadDeck on its screen">
+  <defs>
+    <!-- matte painted faceplate: one smooth fall of light, no texture -->
+    <linearGradient id="b-cf" x1="0" y1="0" x2=".25" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-body)"/><stop offset="1" style="stop-color:var(--rad-body-2)"/>
+    </linearGradient>
+    <!-- one soft key light from the top; the lower face falls into shade -->
+    <linearGradient id="b-key" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-hi);stop-opacity:.09"/>
+      <stop offset=".45" style="stop-color:var(--rad-hi);stop-opacity:.02"/>
+      <stop offset="1" style="stop-color:var(--rad-edge);stop-opacity:.5"/>
+    </linearGradient>
+    <radialGradient id="b-vign" cx=".5" cy=".42" r=".62">
+      <stop offset=".7" style="stop-color:var(--rad-edge);stop-opacity:0"/><stop offset="1" style="stop-color:var(--rad-edge);stop-opacity:.55"/>
+    </radialGradient>
+    <linearGradient id="b-shell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-shell-hi)"/><stop offset=".5" style="stop-color:var(--rad-shell)"/><stop offset="1" style="stop-color:var(--rad-edge)"/>
+    </linearGradient>
+    <linearGradient id="b-ant" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-shell)"/><stop offset="1" style="stop-color:var(--rad-edge)"/>
+    </linearGradient>
+    <radialGradient id="b-anod" cx=".38" cy=".3" r=".85">
+      <stop offset="0" style="stop-color:var(--rad-anod-hi)"/><stop offset=".6" style="stop-color:var(--rad-anod)"/><stop offset="1" style="stop-color:var(--rad-anod-2)"/>
+    </radialGradient>
+    <linearGradient id="b-silver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-metal-hi)"/><stop offset=".55" style="stop-color:var(--rad-metal)"/><stop offset="1" style="stop-color:var(--rad-metal-2)"/>
+    </linearGradient>
+    <linearGradient id="b-lever" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" style="stop-color:var(--rad-metal-2)"/><stop offset=".4" style="stop-color:var(--rad-metal-hi)"/><stop offset="1" style="stop-color:var(--rad-metal)"/>
+    </linearGradient>
+    <linearGradient id="b-gun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-gun-hi)"/><stop offset=".5" style="stop-color:var(--rad-gun)"/><stop offset="1" style="stop-color:var(--rad-anod-2)"/>
+    </linearGradient>
+    <radialGradient id="b-cap" cx=".4" cy=".32" r=".75">
+      <stop offset="0" style="stop-color:var(--rad-gun-hi)"/><stop offset=".55" style="stop-color:var(--rad-gun)"/><stop offset="1" style="stop-color:var(--rad-anod-2)"/>
+    </radialGradient>
+    <radialGradient id="b-dome" cx=".42" cy=".3" r=".7">
+      <stop offset="0" style="stop-color:var(--rad-hi);stop-opacity:.45"/><stop offset=".5" style="stop-color:var(--rad-hi);stop-opacity:.06"/><stop offset="1" style="stop-color:var(--rad-edge);stop-opacity:.35"/>
+    </radialGradient>
+    <pattern id="b-knurl" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="5" height="5" style="fill:var(--rad-metal)"/><rect width="2.5" height="2.5" style="fill:var(--rad-metal-2)"/>
+    </pattern>
+    <pattern id="b-ribs" width="8" height="7" patternUnits="userSpaceOnUse"><rect width="8" height="7" style="fill:var(--rad-anod-2)"/><rect width="8" height="3" style="fill:var(--rad-anod-hi)"/></pattern>
+    <pattern id="b-holes" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="5.5" cy="5.5" r="2.2" style="fill:var(--rad-edge)"/></pattern>
+    <linearGradient id="b-roll" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" style="stop-color:var(--rad-edge);stop-opacity:.8"/><stop offset=".35" style="stop-color:var(--rad-hi);stop-opacity:.12"/><stop offset=".55" style="stop-color:var(--rad-edge);stop-opacity:0"/><stop offset="1" style="stop-color:var(--rad-edge);stop-opacity:.85"/>
+    </linearGradient>
+    <linearGradient id="b-glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" style="stop-color:var(--rad-hi);stop-opacity:.10"/><stop offset=".4" style="stop-color:var(--rad-hi);stop-opacity:0"/>
+    </linearGradient>
+
+    <filter id="b-bevel" x="-5%" y="-5%" width="110%" height="110%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="14" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="7" specularConstant=".45" specularExponent="30" result="s" style="lighting-color:var(--rad-hi)"><feDistantLight azimuth="270" elevation="42"/></feSpecularLighting>
+      <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+      <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k2="1" k3=".28"/>
+    </filter>
+    <filter id="b-bevel-sm" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="3" specularConstant=".6" specularExponent="22" result="s" style="lighting-color:var(--rad-hi)"><feDistantLight azimuth="270" elevation="45"/></feSpecularLighting>
+      <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+      <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k2="1" k3=".38"/>
+    </filter>
+    <!-- recesses: the shade falls in from the top edge -->
+    <filter id="b-inset" x="-10%" y="-10%" width="120%" height="120%">
+      <feComponentTransfer in="SourceAlpha" result="inv"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
+      <feGaussianBlur in="inv" stdDeviation="5"/><feOffset dy="6" result="o"/>
+      <feFlood style="flood-color:var(--rad-edge)" flood-opacity=".95"/><feComposite in2="o" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="sh"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge>
+    </filter>
+    <filter id="b-lift" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="4" style="flood-color:var(--rad-edge)" flood-opacity=".8"/></filter>
+    <filter id="b-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="b-soft" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="18"/></filter>
+    <clipPath id="b-face"><path d="M188 266 H912 A122 122 0 0 1 1034 388 V938 A194 194 0 0 1 840 1132 H260 A194 194 0 0 1 66 938 V388 A122 122 0 0 1 188 266 Z"/></clipPath>
+  </defs>
+
+  <!-- contact shadow -->
+  <ellipse cx="550" cy="1160" rx="470" ry="16" style="fill:var(--rad-edge)" opacity=".95" filter="url(#b-soft)"/>
+
+  <!-- folding T antenna -->
+  <g filter="url(#b-bevel)">
+    <path d="M497 100 H603 L614 262 H486 Z" style="fill:url(#b-ant)"/>
+    <path d="M198 24 H902 Q930 24 935 50 L941 90 Q944 110 922 110 H178 Q156 110 159 90 L165 50 Q170 24 198 24 Z" style="fill:url(#b-ant)"/>
+  </g>
+
+  <!-- shell, then the faceplate -->
+  <path d="M180 250 H920 A130 130 0 0 1 1050 380 V938 A210 210 0 0 1 840 1148 H260 A210 210 0 0 1 50 938 V380 A130 130 0 0 1 180 250 Z" style="fill:url(#b-shell)" filter="url(#b-bevel)"/>
+  <g clip-path="url(#b-face)">
+    <rect x="50" y="250" width="1000" height="900" style="fill:url(#b-cf)"/>
+    <rect x="50" y="250" width="1000" height="900" style="fill:url(#b-key)"/>
+    <rect x="50" y="250" width="1000" height="900" style="fill:url(#b-vign)"/>
+  </g>
+  <path d="M188 266 H912 A122 122 0 0 1 1034 388 V938 A194 194 0 0 1 840 1132 H260 A194 194 0 0 1 66 938 V388 A122 122 0 0 1 188 266 Z" fill="none" style="stroke:var(--rad-edge)" stroke-opacity=".45" stroke-width="2"/>
+  <path d="M188 266 H912 A122 122 0 0 1 1034 388" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="2"/>
+
+  <!-- top: four 3-position toggles, the S1 / S2 dials on a recessed bar -->
+  <rect x="336" y="282" width="428" height="70" rx="35" class="well" filter="url(#b-inset)"/>
+  <g class="dial" transform="translate(392 317)" filter="url(#b-lift)"><circle r="25" style="fill:url(#b-cap)"/><circle r="22.5" fill="none" style="stroke:var(--rad-anod-2)" stroke-width="4" stroke-dasharray="1.6 1.6" opacity=".9"/><circle r="17" style="fill:url(#b-cap)"/><circle r="17" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="1"/></g><text x="440" y="322" class="lbl on">S1</text>
+  <g class="dial" transform="translate(708 317)" filter="url(#b-lift)"><circle r="25" style="fill:url(#b-cap)"/><circle r="22.5" fill="none" style="stroke:var(--rad-anod-2)" stroke-width="4" stroke-dasharray="1.6 1.6" opacity=".9"/><circle r="17" style="fill:url(#b-cap)"/><circle r="17" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="1"/></g><text x="660" y="322" class="lbl on">S2</text>
+  <g class="sw">
+    <g transform="translate(132 348)"><circle r="27" class="well" filter="url(#b-inset)"/><circle r="20" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#b-silver)"/><g filter="url(#b-lift)" transform="rotate(-24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#b-lever)"/></g></g>
+    <g transform="translate(248 324)"><circle r="27" class="well" filter="url(#b-inset)"/><circle r="20" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#b-silver)"/><g filter="url(#b-lift)" transform="rotate(-24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#b-lever)"/></g></g>
+    <g transform="translate(852 324)"><circle r="27" class="well" filter="url(#b-inset)"/><circle r="20" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#b-silver)"/><g filter="url(#b-lift)" transform="rotate(24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#b-lever)"/></g></g>
+    <g transform="translate(968 348)"><circle r="27" class="well" filter="url(#b-inset)"/><circle r="20" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#b-silver)"/><g filter="url(#b-lift)" transform="rotate(24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#b-lever)"/></g></g>
+    <g class="lbl"><text x="182" y="300">SA</text><text x="300" y="290">SB</text><text x="800" y="290">SC</text><text x="918" y="300">SD</text></g>
+  </g>
+
+  <!-- speaker badge -->
+  <ellipse cx="550" cy="440" rx="86" ry="38" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/>
+  <ellipse cx="550" cy="440" rx="72" ry="26" class="well"/>
+  <ellipse cx="550" cy="440" rx="66" ry="21" style="fill:url(#b-holes)"/>
+
+  <!-- gimbals: a full LED ring round each opening, a metal cup, the frame and the stick -->
+  <!-- the milky diffuser of each ring; its 10 LEDs per ring are added by leds.js -->
+  <circle class="diff" cx="270" cy="578" r="134"/><circle class="diff" cx="830" cy="578" r="134"/>
+  <g class="leds rings" data-filter="url(#b-glow)"></g>
+  <g class="gimbal" transform="translate(270 578)">
+    <circle r="128" class="well" filter="url(#b-inset)"/>
+    <circle r="118" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/>
+    <circle cx="-96" cy="-50" r="5" class="screw"/><circle cx="96" cy="-50" r="5" class="screw"/><circle cx="-96" cy="50" r="5" class="screw"/><circle cx="96" cy="50" r="5" class="screw"/>
+    <rect x="-86" y="-64" width="172" height="128" rx="12" style="fill:url(#b-gun)" filter="url(#b-bevel-sm)"/><rect x="-85" y="-63" width="170" height="126" rx="11" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".14" stroke-width="1.5"/>
+    <rect x="-64" y="-42" width="128" height="84" rx="8" class="well" filter="url(#b-inset)"/>
+    <rect x="-30" y="-18" width="60" height="36" rx="6" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/>
+    <rect x="-7" y="0" width="14" height="34" rx="5" style="fill:url(#b-lever)"/>
+    <g transform="translate(0 36)" filter="url(#b-lift)"><circle r="22" style="fill:url(#b-cap)"/><circle r="19.5" fill="none" style="stroke:var(--rad-anod-2)" stroke-width="4" stroke-dasharray="1.6 1.6" opacity=".9"/><circle r="15" style="fill:url(#b-cap)"/><circle r="15" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="1"/></g>
+  </g>
+  <g class="gimbal" transform="translate(830 578)">
+    <circle r="128" class="well" filter="url(#b-inset)"/>
+    <circle r="118" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/>
+    <circle cx="-96" cy="-50" r="5" class="screw"/><circle cx="96" cy="-50" r="5" class="screw"/><circle cx="-96" cy="50" r="5" class="screw"/><circle cx="96" cy="50" r="5" class="screw"/>
+    <rect x="-86" y="-64" width="172" height="128" rx="12" style="fill:url(#b-gun)" filter="url(#b-bevel-sm)"/><rect x="-85" y="-63" width="170" height="126" rx="11" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".14" stroke-width="1.5"/>
+    <rect x="-64" y="-42" width="128" height="84" rx="8" class="well" filter="url(#b-inset)"/>
+    <rect x="-30" y="-18" width="60" height="36" rx="6" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/>
+    <g filter="url(#b-lift)"><circle r="22" style="fill:url(#b-cap)"/><circle r="19.5" fill="none" style="stroke:var(--rad-anod-2)" stroke-width="4" stroke-dasharray="1.6 1.6" opacity=".9"/><circle r="15" style="fill:url(#b-cap)"/><circle r="15" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="1"/></g>
+  </g>
+
+  <!-- power, with its LED ring -->
+  <g transform="translate(550 574)">
+    <circle r="40" class="well" filter="url(#b-inset)"/>
+    <circle r="31" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/>
+    <g class="pwr-led"><circle r="34" filter="url(#b-glow)"/><circle r="34"/><path d="M-9 -7 A12 12 0 1 0 9 -7 M0 -15 V-2"/></g>
+  </g>
+
+  <!-- trims T3 / T2 and the lanyard loop -->
+  <g class="trim">
+    <rect x="467" y="640" width="30" height="64" rx="11" class="well" filter="url(#b-inset)"/><rect x="472" y="660" width="20" height="26" rx="5" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/>
+    <rect x="603" y="640" width="30" height="64" rx="11" class="well" filter="url(#b-inset)"/><rect x="608" y="660" width="20" height="26" rx="5" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/>
+    <rect x="236" y="757" width="64" height="30" rx="11" class="well" filter="url(#b-inset)"/><rect x="256" y="762" width="26" height="20" rx="5" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/>
+    <rect x="800" y="757" width="64" height="30" rx="11" class="well" filter="url(#b-inset)"/><rect x="818" y="762" width="26" height="20" rx="5" style="fill:url(#b-anod)" filter="url(#b-bevel-sm)"/>
+  </g>
+  <ellipse cx="550" cy="706" rx="20" ry="15" fill="none" style="stroke:url(#b-silver)" stroke-width="7" filter="url(#b-lift)"/>
+  <g class="lbl"><text x="446" y="700">T3</text><text x="656" y="700">T2</text><text x="322" y="782">T4</text><text x="778" y="782">T1</text></g>
+
+  <!-- buttons 1-6, each lit from below -->
+  <g class="keys">
+    <g class="glow" filter="url(#b-glow)"><circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/></g>
+    <circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/>
+  </g>
+  <g style="fill:url(#b-dome)"><circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/></g>
+  <g fill="none" style="stroke:var(--rad-edge)" stroke-opacity=".5" stroke-width="2"><circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/></g>
+  <g class="lbl"><text x="384" y="746">1</text><text x="440" y="746">2</text><text x="496" y="746">3</text><text x="604" y="746">4</text><text x="660" y="746">5</text><text x="716" y="746">6</text></g>
+
+  <!-- SYS, MDL and the four keys left of the screen -->
+  <g filter="url(#b-bevel-sm)"><circle cx="146" cy="770" r="31" style="fill:url(#b-anod)"/><circle cx="954" cy="770" r="31" style="fill:url(#b-anod)"/>
+    <rect x="210" y="845" width="86" height="38" rx="19" style="fill:url(#b-anod)"/><rect x="210" y="903" width="86" height="38" rx="19" style="fill:url(#b-anod)"/>
+    <rect x="210" y="961" width="86" height="38" rx="19" style="fill:url(#b-anod)"/><rect x="210" y="1019" width="86" height="38" rx="19" style="fill:url(#b-anod)"/></g>
+  <g class="lbl on sm"><text x="146" y="777">SYS</text><text x="954" y="777">MDL</text><text x="253" y="870">RTN</text><text x="253" y="928">PAGE&gt;</text><text x="253" y="986">PAGE&lt;</text><text x="253" y="1044">TELE</text></g>
+
+  <!-- scroll wheel -->
+  <rect x="816" y="828" width="60" height="252" rx="30" class="well" filter="url(#b-inset)"/>
+  <rect x="824" y="872" width="44" height="164" rx="10" style="fill:url(#b-ribs)"/>
+  <rect x="824" y="872" width="44" height="164" rx="10" style="fill:url(#b-roll)"/>
+
+  <!-- screen: a black glass panel; the live screen sits on top in HTML -->
+  <rect x="336" y="816" width="428" height="296" rx="14" class="bezel" filter="url(#b-inset)"/>
+</svg>
+
+    <div class="lcd"><img id="xshot" src="media/s/tune.png" alt="" width="960" height="640">
+      <div class="tabs" role="tablist" aria-label="QuadDeck pages">
+        <button role="tab" data-tab="FLY" aria-label="Fly"></button><button role="tab" data-tab="TUNE" aria-label="Tune" aria-selected="true"></button><button role="tab" data-tab="LINK" aria-label="Link"></button><button role="tab" data-tab="SWITCH" aria-label="Switches"></button><button role="tab" data-tab="CRAFT" aria-label="Craft"></button>
+      </div>
     </div>
-  </div>
+  </div></div></div>
   <div class="xside">
-    <h2 id="h-pages">Five tabs, all of it</h2>
-    <p class="lead">Tap a tab on the screen, then a view below.</p>
+    <h2 id="h-pages">Try it</h2>
+    <p class="lead">Tap a tab on the screen, then a view. The lights do what the radio does.</p>
+    <div class="seg" id="crafts" role="group" aria-label="Demo quad"><button aria-pressed="true" data-craft="AIR75">AIR75<small>1S</small></button><button aria-pressed="false" data-craft="APEX5">APEX5<small>5″</small></button><button aria-pressed="false" data-craft="LR7">LR7<small>7″ LR</small></button></div>
     <div class="views" id="views"></div>
+    <div class="views" id="shows" hidden aria-label="Light shows"></div>
     <p class="xcap" id="xcap" aria-live="polite">Rates, PIDs, filters, profiles, and a history to undo any change.</p>
   </div>
 </div></section>
@@ -306,6 +489,7 @@
   <p>Made by Eden Banim. MIT licence. Not affiliated with Betaflight, ExpressLRS or EdgeTX.</p>
 </div></footer>
 
+<script src="leds.js"></script>
 <script src="site.js"></script>
 </body>
 </html>
