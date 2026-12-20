@@ -14,7 +14,7 @@
     cfg.fb = feedback lights (hello, page sweep, write progress and result); failsafe is not part of it
     Lt.step(nowMs, s) -> true when it ran (≤ 15 Hz). s = { armed, prearm, link, failsafe, thr, ail, ele, rud, btn = {6 bools}
       (-1024..1024), pack (0..1), lq (0..100), sats, switches = { SA = true }, sim, inUse = {6 bools: set as a switch} }
-    Lt.loading(f 0..1 | nil = busy | false = done), Lt.flash(ok): buttons. Lt.hello(r, g, b): a sweep around both rings
+    Lt.loading(f 0..1 | nil = busy | false = done), Lt.flash(ok): buttons and rings. Lt.hello(r, g, b): a sweep around both rings
       + a button fade. Lt.nav(page, dir): page = a sweep left ring > SW1-SW6 > right ring (dir -1 = back), else a
       button blink. All disarmed only.
     Lt.find(level 0..1 | nil): Geiger pulse on both rings. Lt.preview(look | nil): show a look being edited (disarmed).
@@ -330,6 +330,21 @@ local function sweep(Lt, t, X, cap)
   local w = max(0, 1 - math.abs(X - p) / 0.12) * cap * 0.3
   if w > 0.01 then return WHITE[1] * w, WHITE[2] * w, WHITE[3] * w end
 end
+-- Writes on the rings too: the bar fills each ring from its start (a dot runs round while the length is unknown),
+-- the stage flash shows green (red if it stopped) like the buttons
+local function busy(Lt, t, R, k, cap, flash)
+  local f, l = flash and Lt.fl, not flash and Lt.ld
+  if f then
+    if t - f.t < 400 then local c = f.ok and GREEN or RED; return c[1] * cap, c[2] * cap, c[3] * cap end
+    return 0, 0, 0
+  end
+  if not l then return end
+  local w = cap * 0.5
+  if (l.f and k <= floor(l.f * R.n + 0.5)) or (not l.f and k == floor(t / 100) % R.n + 1) then
+    return WHITE[1] * w, WHITE[2] * w, WHITE[3] * w
+  end
+  return 0, 0, 0
+end
 -- Hello: one soft head of light once around each ring in 1.5 s, with a tail
 local function hello(Lt, t, R, k, cap)
   local h = Lt.he
@@ -448,7 +463,7 @@ return function(out, layout)
       if s.switches and s.switches[C.switches[j].sw] then L = C.switches[j].look; break end
     end
     if Lt.pv and not s.armed then L = Lt.pv end
-    local sent, act, fb = 0, {}, Lt.nv or Lt.he
+    local sent, act, fb = 0, {}, Lt.fl or Lt.ld or Lt.nv or Lt.he
     for _, n in ipairs(OVERLAYS) do if C.overlays[n] then act[#act + 1] = OV[n] end end   -- once a step, not per LED
     for _, R in ipairs(rings) do
       R.cs = nil                                 -- the stick is read again every step, even from a reused table
@@ -459,8 +474,10 @@ return function(out, layout)
           r, g, b = (p < 150 or (p >= 300 and p < 450)) and 255 * cap or 0, 0, 0
         else
           if fb then                                         -- system feedback (disarmed only) above overlays
-            r, g, b = sweep(Lt, now, R.X[k], cap)
+            r, g, b = busy(Lt, now, R, k, cap, true)       -- the same order as the buttons: flash > hello > loading
+            if not r then r, g, b = sweep(Lt, now, R.X[k], cap) end
             if not r then r, g, b = hello(Lt, now, R, k, cap) end
+            if not r then r, g, b = busy(Lt, now, R, k, cap, false) end
           end
           for q = 1, r and 0 or #act do
             r, g, b = act[q](now, s, R, k, calm, Lt)

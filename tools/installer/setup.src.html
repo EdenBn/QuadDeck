@@ -46,6 +46,9 @@
 .tag { display: inline-block; margin-left: var(--space-xs); padding: 0 var(--space-xs); border-radius: var(--radius-pill); background: var(--color-paper-3); font-size: var(--text-xs); }
 .tag.acc { background: var(--color-accent); color: var(--color-accent-ink); }
 .note { border: 1px solid var(--color-rule); border-radius: var(--radius-card); padding: var(--space-sm) var(--space-md); margin: var(--space-md) 0; background: var(--color-paper-2); }
+.terms { margin: var(--space-xl) 0 var(--space-md); padding: var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius-card); }
+.terms p { margin: 0 0 var(--space-sm); }
+.terms .pick { margin: var(--space-md) 0 0; padding: 0; background: none; border: 0; }
 .note.err { border-color: var(--color-error); }
 .note.ok { border-color: var(--color-success); }
 select { font: inherit; background: var(--color-paper-2); color: var(--color-ink); border: 1px solid var(--color-rule); border-radius: var(--radius-control); padding: var(--space-2xs) var(--space-xs); }
@@ -125,8 +128,11 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
       <p><b>The backup</b><br><small>It goes to a folder you choose on this computer, and is checked before anything on the card changes.</small></p>
       <label class="pick"><input type="radio" name="bak" value="qd" checked><span><b>What QuadDeck changes</b> <small>models, radio settings, widgets, tools, model pictures. Seconds.</small></span></label>
       <label class="pick"><input type="radio" name="bak" value="all"><span><b>The whole card</b> <small>every file, sounds and logs too. Minutes.</small></span></label>
-      <p class="muted">QuadDeck is free software, provided as is, without warranty of any kind. You use it at your own risk: the author is not responsible for any damage or loss, to your radio, your quad, other property or anyone, that comes from using it. Check your radio and your quad before every flight, and fly by your local rules.</p>
-      <label class="pick"><input type="checkbox" id="agree"><span>This is right: back up, then install. I use QuadDeck at my own risk.</span></label>
+      <div class="terms" role="group" aria-labelledby="termsH">
+        <p id="termsH"><b>At your own risk</b></p>
+        <p>QuadDeck is free software, provided as is, without warranty of any kind. The author is not responsible for any damage or loss, to your radio, your quad, other property or anyone, that comes from using it. Check your radio and your quad before every flight, and fly by your local rules.</p>
+        <label class="pick"><input type="checkbox" id="agree"><span><b>I agree</b>, and the plan above is right.</span></label>
+      </div>
       <div class="row"><button class="btn primary" id="go" disabled>Back up and install</button><button class="btn" id="back4">Back</button></div>
     </section>
 
