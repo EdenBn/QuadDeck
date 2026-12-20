@@ -141,6 +141,8 @@ QuadDeck learns from your own packs, per quad, and turns that into short hints. 
 **You see:** on CRAFT, "LiHV packs: Betaflight's Max Cell Voltage is 4.30 V, so a full pack can count one cell too many and warn at once. Set it to 4.40 V?"  
 **How:** Betaflight counts cells as pack volts ÷ Max Cell Voltage, rounded down, + 1. A full 4S LiHV is 17.4 V: at 4.30 that is 5S, and the low battery warning (5 × 3.50 = 17.5 V) sounds at once. A whoop gets it too: a full 1S LiHV (4.35 V) counts as 2S, so a tiny whoop warns as soon as it is plugged in. At 4.40 they count 4S and 1S, and a LiPo still counts right. The warning and minimum cell voltages stay as they are (per cell, the same for LiHV). Also changed: Betaflight's voltage-based battery % (used when no capacity is set) reads a little lower. Betaflight counts again at the next plug-in. On 5S and up a deep-flat pack can count one cell short at 4.40 V: set Force Cell Count there. Betaflight 2026.12 writes the active battery profile only. The tip comes first on the quad's page, and shows when the craft is set to LiHV (new-craft step 2) or a pack rested over 4.22 V a cell before the first arm. **Change** opens the confirm; the write goes the checked way (disarmed, backup, save, read back). LiHV also switches the pack charge estimate to the LiHV curve.
 
+The pre-flight check shows it too: "BF counts 2S, not 1S" when the cell count Betaflight found differs from the one set for the quad.
+
 A 1S LiHV whoop: the tip, with Change.
 
 ### Timer that fits your packs (optional)
@@ -236,6 +238,8 @@ LINK shows the module in two tiles: **Settings now** (packet rate / power / tele
 
 **Edit** sets each value from the module's own list, or "keep yours" to leave it as it is (the ready-made ones keep your TX power). Presets you edited or saved get an outlined tile, and the line under them says "All quads" or "This quad only". For bandos and city interference, a common choice is 250 Hz with Std telemetry and your top legal power; lower packet rates get through concrete better, and Std telemetry costs under 1% of packets while keeping the battery and link alarms.
 
+**When a quad's own preset isn't running:** if **This quad** has a packet rate and the link runs another one, CRAFT suggests "This quad's link preset is 50Hz; the link runs 500Hz now. Apply it?" and the pre-flight check shows "Preset 50Hz, link 500Hz". **Apply** opens the same confirm on LINK. Nothing changes by itself: the rate comes from telemetry, the module is only written after you confirm.
+
 **How Find puts ELRS back:** ELRS keeps its settings per *Receiver number* (Model → Internal RF), not per craft or model name, so the backup is offered on any EdgeTX model with that Receiver number. Find uses up to the module's highest power; the legal limit where you fly is yours to keep (for example 100 mW EIRP on 2.4 GHz in the EU). Each setting is written and read back; if one fails, the backup is kept and LINK still offers **Put ELRS back**.
 
 ### Digital PIT Mode
@@ -248,6 +252,8 @@ Only when the FC has a USER mode (a PINIO pad that switches the air unit's power
 ### TXled
 
 CRAFT → **TXled** (the lights controller) → the **On / Off** switch at the top right. QuadDeck then drives the gimbal rings and the 6POS buttons (SW1–SW6) that are not set as switches; the model's own RGB LED special function is paused and comes back when you turn them off, even after a restart. Three rows: **Disarmed**, **Armed** and **Switches** (+ Switch, then flip it; a 6POS button can be one). Each look opens one picker – effect, colour, brightness – and the real LEDs show it as you edit. Overlays add throttle heat, a pack / LQ gauge, arm state, or GPS satellites on top. Armed looks stay calm (no police, nothing faster than 2 flashes a second). **Theme** is a show: pick a holiday and it plays on the rings and buttons until you leave TXled – never saved, never in flight. **Police** runs five light-bar patterns in turn. Nothing flashes more than 3 times a second. Bright, 6POS, Feedback and In sim each open a short picker.
+
+**Looks for one quad:** with a quad connected, the button left of On / Off reads **All quads**. Tap it and it shows the quad's name: from then on the looks you set are this quad's only (the whoop green, the 5″ blue), and the radio's looks come back for every other quad. Tap again to go back to the radio's looks. On / Off is the same for all quads.
 
 **The lights tell you what happens** (Feedback, on by default, disarmed only). When a quad connects, one soft light runs once round both rings and the free buttons fade in and out: you see QuadDeck found it without looking at the screen. Changing tab sends a light across the radio in that direction – left ring, SW1 to SW6, right ring – and back the other way; a sub-page blinks the free buttons once. During a write the free buttons run, then flash green or red. Feedback **Off** stops all of these; failsafe still shows.
 

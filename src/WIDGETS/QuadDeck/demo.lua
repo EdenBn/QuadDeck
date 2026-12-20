@@ -42,7 +42,13 @@ return function(P, k)
   end
   -- pretend FC memory shared by the state and the MSP answers (analog VTX only with wgt.demoAnalog)
   local batT, bat, mem
-  local function batCfg()                                  -- parsed once per write, not every frame
+  local batCfg
+  -- Betaflight's own count, made at plug-in: volts / Max Cell Voltage + 1 (a full LiHV reads one cell too many at 4.30)
+  local function bfCells()
+    local v = math.floor((K.full or 4.32) * K.cells * 100 + 0.5)
+    return K.hv and math.min(8, math.floor(v / math.floor(batCfg().max * 100 + 0.5)) + 1) or K.cells
+  end
+  function batCfg()                                        -- parsed once per write, not every frame
     if batT ~= mem[32] then batT, bat = mem[32], P.batteryConfig(mem[32]) end
     return bat
   end
@@ -105,7 +111,7 @@ return function(P, k)
     st.craft.pitOk = st.craft.pitOk or 1
     st.fc = { api = { major = 1, minor = 46, v = 1.46 }, variant = "Betaflight", version = "4.5.2", board = "SPEEDYBEEF405V4", ranges = ranges, boxIds = BOXIDS, boxNames = BOXNAMES, namesAsked = true,
       vtx = P.vtx(analog and mem[88] or { 5 }), flash = P.flash(mem[70]), mixer = P.mixer(mem[42]),
-      battery = batCfg(), status = { flags = s.flags or {},
+      battery = batCfg(), cells = bfCells(), status = { flags = s.flags or {},
         pidProfile = old and old.pidProfile or 1, rateProfile = old and old.rateProfile or 1, pidCount = 4, rateCount = 4 } }
     if s.link == "lost" and not wgt.lostAt then wgt.lostAt = getTime() - 1200 end
     if not (s.summary or wgt.dirty) then D.grow(12) end   -- the summary's pack, a few points per quiet frame before it opens (CPU limit)
@@ -154,7 +160,8 @@ return function(P, k)
       if cmd == 250 then saved = m.last end
       m.last = cmd
       if cmd == 150 then return cb({ 125, 0, 0, 0, 0, 0, cur().armed and 1 or 0, 0, 0, 0, prof[1], 20, 0, 4, prof[2], 0, 26, 0, 0, 0, 0, 0, 0, 0, 4 }) end
-      if cmd == 130 then local v = math.floor((cur().v or K.full or 4.32) * K.cells * 100 + 0.5); return cb({ K.cells, K.cap % 256, math.floor(K.cap / 256), math.min(255, math.floor(v / 10)), 0, 0, 0, 0, 0, v % 256, math.floor(v / 256) }) end
+      if cmd == 130 then local v = math.floor((cur().v or K.full or 4.32) * K.cells * 100 + 0.5)
+        return cb({ bfCells(), K.cap % 256, math.floor(K.cap / 256), math.min(255, math.floor(v / 10)), 0, 0, 0, 0, 0, v % 256, math.floor(v / 256) }) end
       if cmd == 137 then
         local B = BANDS[payload[1]]
         local b = { payload[1], 8 }

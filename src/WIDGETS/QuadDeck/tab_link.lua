@@ -77,6 +77,14 @@ local function linkOverlay(wgt, W, H)
     button(40, H - 96, W - 80, 40, "Cancel", function() L.phase = nil; wgt.dirty = true end, C.rule)
     return
   end
+  if L.phase == "fav" and E.state ~= "done" then        -- opened from a suggestion: the module's settings first
+    if E.state == "failed" or E.state == "off" then L.phase = nil return end
+    cover(W, H, 0)
+    box(24, 40, W - 48, H - 88, C.surface, 10)
+    text(40, 50, W - 80, "Reading the module...", F_T, C.text)
+    button(40, H - 96, W - 80, 40, "Cancel", function() L.phase = nil; wgt.dirty = true end, C.rule)
+    return
+  end
   if L.phase == "fav" or L.phase == "favsave" or L.phase == "favedit" then
     local uid = wgt.st.craft and wgt.st.craft.uid
     local list, t, q = favs(uid)
@@ -85,7 +93,7 @@ local function linkOverlay(wgt, W, H)
     local function store2(vals)                    -- a preset's three values (nil = keep yours) into its file
       if fv.quad then
         for _, fk in ipairs(FAVKEYS) do q[fk[1]] = vals[fk[1]] end
-        store.save(uid .. "-elrs", q)
+        store.save(uid .. "-elrs", q); U.forgetPreset(wgt)
       else
         for _, fk in ipairs(FAVKEYS) do t[fk[1] .. L.fav] = vals[fk[1]] end
         t["n" .. L.fav], t["m" .. L.fav] = fv.name, 1

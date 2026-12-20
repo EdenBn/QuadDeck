@@ -748,6 +748,21 @@ local function switchRows(x, y, w, h, cols)
   end
 end
 
+-- this quad's own ELRS preset (LINK > Presets > This quad), read once per quad; rate names without "(-115dBm)"
+local function quadPreset(wgt)
+  local c = wgt.st.craft
+  if not (c and c.uid) then return nil end
+  if wgt.qpUid ~= c.uid then wgt.qpUid, wgt.qp = c.uid, store.load(c.uid .. "-elrs") or false end
+  return wgt.qp or nil
+end
+local function rateName(r) return r and (string.gsub(string.gsub(tostring(r), "%(.*", ""), "%s+$", "")) end
+-- the link runs another packet rate than this quad's preset (from telemetry): the preset's rate, or nil
+local function presetOff(wgt)
+  local qp, now = quadPreset(wgt), wgt.inp and rateName(wgt.inp.rate)
+  local want = qp and rateName(qp.rate)
+  return want and now and want ~= now and wgt.st.link == "up" and want or nil
+end
+
 -- pre-flight: before the first arm of a pack, the stick area shows a short check instead of the sticks.
 -- Gone on arm, on throttle up, or with x (until the next pack). Wide screens only.
 local function preflightOn(wgt, W)
@@ -858,9 +873,17 @@ local function pageFly(wgt, W, H)
     button(px + pw - 30, top + 2, 28, 22, "x", pfClose, C.rule, C.text, F_S)
     local checks = memo(function()
       local l, fc, cr = {}, st.fc, st.craft
-      if cr and cr.chg then                      -- "Changed: Rates +1" (details on CRAFT)
+      local set = cr and tonumber(cr.cells)
+      if set and fc.cells and fc.cells ~= set then   -- e.g. a full 1S LiHV read as 2S: Betaflight warns at once (fix on CRAFT)
+        l[#l + 1] = { false, "BF counts " .. fc.cells .. "S, not " .. set .. "S" }
+      end
+      local pr = presetOff(wgt)
+      if pr then l[#l + 1] = { false, "Preset " .. pr .. ", link " .. rateName(i.rate) } end
+      if cr and cr.chg then                      -- "Changed: GPS Rescue +1" (details on CRAFT)
         local _, n = string.gsub(cr.chg, ";", "")
-        l[#l + 1] = { false, "Changed: " .. string.match(cr.chg, "%a+") .. (n > 0 and (" +" .. n) or "") }   -- one line in the 168 px card
+        local what = string.match(cr.chg, "^[^;]+")
+        if #what > 12 then what = string.match(what, "%a+") end   -- one line in the 168 px card
+        l[#l + 1] = { false, "Changed: " .. what .. (n > 0 and (" +" .. n) or "") }
       end
       if cr and cr.lr == "1" then               -- long range craft (CRAFT > Quad): GPS and link margin first
         local sats, m = i.sats and floor(i.sats) or 0, margin(i)
@@ -1034,6 +1057,12 @@ craftTips = function(wgt)
     tips[#tips + 1] = { (c.hv == "1" and "LiHV packs" or "A LiHV pack (over 4.22 V a cell at rest)") .. ": Betaflight's Max Cell Voltage is "
       .. string.format("%.2f", bc.max) .. " V, so a full pack can count one cell too many and warn at once. Set it to 4.40 V?",
       "Change", function() wgt.hvJob = { phase = "confirm", old = bc.max } end, "dHv", 1 }
+  end
+  local pr = presetOff(wgt)                       -- suggested, never applied by itself
+  if pr then
+    tips[#tips + 1] = { "This quad's link preset is " .. pr .. "; the link runs " .. rateName(wgt.inp.rate) .. " now. Apply it?", "Apply",
+      function() wgt.goPage("LINK"); wgt.link.fav, wgt.link.phase = 5, "fav"; wgt.dirty = true end,
+      "dQp", tonumber(string.match(wgt.inp.rate, "%d+")) }
   end
   if c.chg then
     tips[#tips + 1] = { "Changed in Betaflight since last time: " .. c.chg .. ".", "OK", function()
@@ -1449,7 +1478,7 @@ end
 -- each tab_*.lua is loaded the first time its tab opens (RAM, and main's 200-locals limit), with this kit
 local UI = { C = C, K = K, P = P, T = T, F_S = F_S, F_B = F_B, F_T = F_T, floor = floor, min = min, max = max,
   box = box, text = text, button = button, cover = cover, hit = hit, icon = icon, live = live, store = store,
-  backRow = backRow, tile = tile, F_V = F_V, FINDF = FINDF, SIMNAME = SIMNAME, elrsPowers = elrsPowers,
+  backRow = backRow, tile = tile, forgetPreset = function(wgt) wgt.qpUid = nil end, F_V = F_V, FINDF = FINDF, SIMNAME = SIMNAME, elrsPowers = elrsPowers,
   findRestore = findRestore, fsx = fsx, margin = margin, modCheckNow = modCheckNow, safeWrite = safeWrite,
   simKind = simKind, FL = FL, TESTED = TESTED, VERSION = VERSION, X = X, auxName = auxName,
   craftTips = craftTips, fmtTime = fmtTime, hist = hist, knownCrafts = knownCrafts, moved = moved, opt = opt,
@@ -1609,11 +1638,31 @@ lightsGet = function(wgt)
         end
       end,
       apply = function() applyRGBLedColors() end, noRings = wgt.set and wgt.set.rings == 0 })
-    wgt.ltCfg = wgt.lt.config(wgt.lt.parse(fsx.read(LIGHTF)))
+    wgt.ltCfg, wgt.ltFrom = wgt.lt.config(wgt.lt.parse(fsx.read(LIGHTF))), LIGHTF
   end
   return wgt.lt
 end
-lightsSave = function(wgt, cfg) wgt.ltCfg = wgt.lt.config(cfg); fsx.write(LIGHTF, wgt.lt.serialize(wgt.ltCfg)) end
+-- a quad can have its own looks (TXled > "This quad"): crafts/<uid>-lt.txt. On / off stays radio-wide.
+local function ltPath(wgt)
+  local c = wgt.st.craft
+  return c and c.ltOwn == "1" and c.uid and (DIR .. "crafts/" .. c.uid .. "-lt.txt") or LIGHTF
+end
+local function ltLoad(wgt, p)                    -- on a quad change, disarmed only (nothing changes in flight)
+  local on = wgt.ltCfg and wgt.ltCfg.on
+  wgt.ltCfg, wgt.ltFrom = wgt.lt.config(wgt.lt.parse(fsx.read(p))), p
+  wgt.ltCfg.on = on
+  wgt.dirty = true
+end
+lightsSave = function(wgt, cfg)
+  wgt.ltCfg = wgt.lt.config(cfg)
+  local p = ltPath(wgt)
+  wgt.ltFrom = p
+  fsx.write(p, wgt.lt.serialize(wgt.ltCfg))
+  if p ~= LIGHTF then                            -- on / off is kept in the radio-wide file too
+    local g = wgt.lt.config(wgt.lt.parse(fsx.read(LIGHTF)))
+    if g.on ~= wgt.ltCfg.on then g.on = wgt.ltCfg.on; fsx.write(LIGHTF, wgt.lt.serialize(g)) end
+  end
+end
 -- one LED owner: Lights on pauses this model's RGB LED special functions (saved first), off puts them back
 -- lightsf.txt: one line per model, "<model name>|<paused special function lines>". Each model's own line
 -- is written before anything changes and put back only on that model (switching models never mixes them).
@@ -1660,6 +1709,7 @@ end
 local function lightsTick(wgt)
   local Lt = wgt.lt
   if not Lt and not (wgt.ltPick and wgt.ltPick.arm) then return end   -- (Sim > ARM switch works without lights)
+  if Lt and not wgt.st.armed and wgt.ltFrom ~= ltPath(wgt) then ltLoad(wgt, ltPath(wgt)) end   -- another quad, its own looks
   local st, i, cfg = wgt.st, wgt.inp, wgt.ltCfg
   if wgt.ltPick then                                   -- "+ Switch": the first switch that moves is the one
     local p = wgt.ltPick
@@ -2031,6 +2081,8 @@ local function create(zone, opts)
   wgt.set = store.load("settings") or {}
   wgt.find = newFind()
   wgt.lightsGetForTest = function() return lightsGet(wgt) end
+  wgt.lightsSaveForTest = function(cfg) lightsSave(wgt, cfg) end
+  wgt.tipsForTest = function() return craftTips(wgt) end
   if setRGBLedColor and applyRGBLedColors and fsx.size(LIGHTF) then   -- Lights set up before: on again, or put
     local cfg = lightsGet(wgt) and wgt.ltCfg                          -- the model's LED line back if it was turned off
     if (fsx.size(LIGHTSF) or 0) > 0 or cfg.on then lightsOwn(wgt, cfg.on) end   -- this model: paused while on, else back

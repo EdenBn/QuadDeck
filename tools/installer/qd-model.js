@@ -89,6 +89,8 @@
       s.push("                     " + k + ":", "                        type: Bool", "                        value: ",
         "                           boolValue: " + (k === 1 ? 1 : 0));
     }
+    s.push("                     5:", "                        type: Signed", "                        value: ",   // DemoCraft 1 (a VALUE option)
+      "                           signedValue: 1");
     s.push("         options: ");
     for (k = 0; k <= 4; k++) {                     // layout: no top bar, flight mode, sliders, trims, mirror
       s.push("            " + k + ":", "               type: Bool", "               value: ", "                  boolValue: 0");

@@ -111,5 +111,22 @@ do
   wgt.goPage("FLY"); run(3)
   ok(not wgt.lt.pv and not wgt.ltShowUntil, "theme show ends when TXled closes")
 end
+-- one quad with its own looks: saved in its own file, the radio's looks back for another quad
+do
+  local c = { uid = "3A0102030405060708090A0B", name = "AIR75" }
+  wgt.st.craft = c
+  wgt.goPage("CRAFT"); wgt.goSub("CRAFT", "LIGHTS"); run(2)
+  ok(press("Looks for this quad only"), "This quad button")
+  local f = "/WIDGETS/QuadDeck/crafts/" .. c.uid .. "-lt.txt"
+  ok(c.ltOwn == "1" and H.files[f], "own looks file written")
+  local before = H.files["/WIDGETS/QuadDeck/lights.txt"]
+  local cfg = wgt.ltCfg; cfg.disarmed.color = { 1, 2, 3 }; wgt.lightsSaveForTest(cfg)
+  ok(H.files["/WIDGETS/QuadDeck/lights.txt"] == before and string.find(H.files[f], "1,2,3"), "a change goes to the quad's file only")
+  local on = wgt.ltCfg.on
+  wgt.st.craft = { uid = "3A0102030405060708090A0C", name = "OTHER" }; run(2)
+  ok(wgt.ltCfg.disarmed.color[1] ~= 1 and wgt.ltCfg.on == on, "another quad: the radio's looks, on / off unchanged")
+  wgt.st.craft = c; run(2)
+  ok(wgt.ltCfg.disarmed.color[1] == 1, "back to the quad: its own looks")
+end
 if fails > 0 then print(fails .. " failed"); os.exit(1) end
 print("all lights-ui tests passed")

@@ -50,6 +50,8 @@ function New-TXModel([string]$Sd, [string]$SourceFile) {
     $screen += @("                     ${k}:", '                        type: Bool', '                        value: ',
       ('                           boolValue: ' + ($(if ($k -eq 1) { 1 } else { 0 }))))
   }
+  $screen += @('                     5:', '                        type: Signed', '                        value: ',   # DemoCraft 1 (a VALUE option)
+    '                           signedValue: 1')
   $screen += '         options: '
   foreach ($k in 0..4) {                 # layout: no top bar, flight mode, sliders, trims, mirror
     $screen += @("            ${k}:", '               type: Bool', '               value: ', '                  boolValue: 0')

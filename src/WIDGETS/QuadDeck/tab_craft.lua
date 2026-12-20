@@ -747,6 +747,17 @@ craftLights = function(wgt, W, H)
     wgt.dirty = true
   end, C.bg)
   K.hits[#K.hits][7] = "TXled on/off"
+  local c = st.craft                                     -- this quad's own looks, or the radio's
+  if c and c.uid then
+    local own = c.ltOwn == "1"
+    button(W - 214, 4, 104, 36, own and (c.name or "This quad") or "All quads", function()
+      if st.armed then return end
+      c.ltOwn = not own and "1" or nil; store.save(c.uid, c)
+      if not own then lightsSave(wgt, cfg) end          -- starts from the looks in use now
+      wgt.dirty = true
+    end, own and C.accent or C.rule, own and C.dark or C.text, F_S)
+    K.hits[#K.hits][7] = "Looks for this quad only"
+  end
   text(W - 96, 13, 40, cfg.on and "On" or "Off", F_S, cfg.on and C.text or C.muted)
   switchPill(W - 54, 13, cfg.on)
   local function open(key, title, look)
