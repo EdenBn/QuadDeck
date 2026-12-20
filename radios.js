@@ -9,7 +9,7 @@ export const TX15 = {
   toggles: { SA: [132, 348, -24, 3], SB: [248, 324, 0, 3], SC: [852, 324, 0, 3], SD: [968, 348, 24, 3] },
   shoulders: { SE: 220, SF: 880 },
   dials: { S1: [392, 317], S2: [708, 317] }, dialBar: [336, 282, 764, 352],
-  speaker: [550, 440, 86, 38],
+  speaker: [550, 440, 86, 38], badge: 'TX15',
   gimbals: [[270, 578], [830, 578]],
   // LED rings as lights.lua: 0-9 right ring from 190°, 10-19 left ring from 10°, clockwise; 20-25 buttons 1-6
   rings: { r: 134, list: [{ g: 1, first: 0, at: 190 }, { g: 0, first: 10, at: 10 }] },

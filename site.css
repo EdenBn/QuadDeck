@@ -1,4 +1,4 @@
-@import url("./tokens.css?v=54cd66d7");
+@import url("./tokens.css?v=6ab64367");
 @import url("./base.css?v=e497f235");
 
 body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); }
@@ -218,6 +218,7 @@ h2 { font-size: var(--text-section); line-height: 1.02; }
 .r2 { display: block; width: 100%; height: 100%; transform: perspective(1800px) rotateX(9deg); transform-origin: 50% 100%; }
 .r2 .lb { fill: var(--rad-label); fill-opacity: 0.75; font: 500 15px var(--font-body); text-anchor: middle; }
 .r2 .lb.on { font-size: 12px; font-weight: 700; fill-opacity: 0.85; }
+.r2 .badge { font: italic 800 34px var(--font-display); fill: var(--r2-rim); text-anchor: middle; letter-spacing: 1px; }
 .r2 .led .lit { fill: none; stroke: var(--r2-diff); stroke-width: 9; }
 .r2 .led .glow { fill: none; stroke: var(--c); stroke-width: 24; opacity: 0; }
 .r2 .led.key .lit { fill: var(--r2-cap); stroke: var(--r2-edge); stroke-width: 2; }
