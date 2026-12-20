@@ -230,8 +230,11 @@ h2 { font-size: var(--text-section); line-height: 1.02; }
 .r2 .sh.down .cap { transform: translateY(10px); }
 .r2 .mono text { font: 700 22px var(--font-body); fill: var(--r2-mono-ink); }
 .r2 .mono rect { fill: var(--r2-mono-ink); }
+.r2 .dim { fill: var(--color-dim); opacity: 0; pointer-events: none; transition: opacity var(--dur-long) var(--ease-out); }
+.r2.focusing .dim { opacity: 1; }
+.r2.flat { transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  .r2 .knob, .r2 .stem, .r2 .lever, .r2 .sh .cap { transition: none; }
+  .r2 .knob, .r2 .stem, .r2 .lever, .r2 .sh .cap, .r2 .dim { transition: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cam, .lcd::after, .tries .chip, .rail, .rail button::before, .rail span, .tx .knob, .tx .stem, .tx .sh .cap, .tx .sa .lever, .tx .lbl text { transition: none; }

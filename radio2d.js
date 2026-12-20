@@ -2,7 +2,9 @@
 // a slight tilt for depth. The specs are in radios.js.
 // radio2d(host, spec) -> { el, state(s), led(i, r, g, b), screen(img) }
 const NS = 'http://www.w3.org/2000/svg';
-const LEVER = [1, -0.5];                           // lever length: pointing away, tipped toward the pilot
+const LEVER = [1, -0.5];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let uid = 0;                           // lever length: pointing away, tipped toward the pilot
 
 const outline = (b, dy = 0, grow = 0) => {
   const x0 = b.x0 - grow, x1 = b.x1 + grow, t = b.top + dy - grow, bt = b.bottom + dy + grow, rt = b.rTop + grow, rb = b.rBottom + grow;
@@ -22,7 +24,7 @@ export function radio2d(host, spec) {
     <linearGradient id="r2metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--r2-metal-lo)"/><stop offset=".45" stop-color="var(--r2-metal-hi)"/><stop offset="1" stop-color="var(--r2-metal)"/></linearGradient>
     <radialGradient id="r2cap" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="var(--r2-cap-hi)"/><stop offset="1" stop-color="var(--r2-cap)"/></radialGradient>
     <filter id="r2sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".35"/></filter>
-    <filter id="r2glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="r2glow" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="7"/></filter>
     <filter id="r2floor"><feGaussianBlur stdDeviation="14"/></filter>
   </defs>`);
   // floor shadow, antenna, the top strip (the shoulders' surface), then the face
@@ -95,6 +97,9 @@ export function radio2d(host, spec) {
   P(`<image class="pic" x="${q.x - q.lcd[0] / 2}" y="${q.y - q.lcd[1] / 2}" width="${q.lcd[0]}" height="${q.lcd[1]}" preserveAspectRatio="xMidYMid slice"/>`);
   P(`<rect x="${q.x - q.w / 2 + 4}" y="${q.y - q.h / 2 + 4}" width="${q.w - 8}" height="${q.h * 0.42}" rx="12" fill="#fff" opacity=".04"/>`);
 
+  const id = 'r2m' + uid++;
+  P(`<mask id="${id}"><rect x="${vx - 400}" y="${top - 400}" width="${vw + 800}" height="${vh + 800}" fill="#fff"/><g class="holes" fill="#000" filter="url(#r2glow)"></g></mask>`);
+  P(`<path class="dim" d="${outline(b, -17, 17)}" mask="url(#${id})"/>`);   // the radio's own shape, top strip included
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', `${vx} ${top} ${vw} ${vh}`);
   svg.setAttribute('class', 'r2'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'A drawing of a ' + spec.name);
@@ -109,8 +114,54 @@ export function radio2d(host, spec) {
     g.querySelector('.knob').style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     g.querySelector('.stem').style.transform = `rotate(${(Math.atan2(-x, y) * 180 / Math.PI).toFixed(1)}deg) scaleY(${Math.hypot(x, y).toFixed(1)})`;
   };
+  const where = (n) => {
+    const q = spec.screen, t = (spec.toggles || {})[n], d = (spec.dials || {})[n], k = { ...spec.round, ...spec.pills }[n];
+    if (t) return [t[0], t[1] - 20, 62];
+    if (spec.shoulders && n in spec.shoulders) return [spec.shoulders[n], b.top - 30, 58];
+    if (d) return [d[0], d[1], 44];
+    if (k) return [k[0], k[1], 50];
+    if (n === 'L' || n === 'R') { const g = spec.gimbals[n === 'L' ? 0 : 1]; return [g[0], g[1], 158]; }
+    if (n === 'screen') return [q.x, q.y, Math.max(q.w, q.h) / 2 + 16];
+    return null;
+  };
+  const box0 = [vx, top, vw, vh];
+  let box = box0.slice(), anim = 0;
+  const setBox = () => svg.setAttribute('viewBox', box.map((v) => v.toFixed(1)).join(' '));
   return {
-    el: svg,
+    el: svg, box: box0, where,
+    // the window onto the drawing: a box around these parts at this aspect (w / h), or the whole radio; glides there
+    frame(names, aspect, ms = 700) {
+      let to = box0;
+      if (names && names.length) {
+        const ps = names.map(where).filter(Boolean);
+        let x0 = Math.min(...ps.map((p) => p[0] - p[2])), x1 = Math.max(...ps.map((p) => p[0] + p[2]));
+        let y0 = Math.min(...ps.map((p) => p[1] - p[2])), y1 = Math.max(...ps.map((p) => p[1] + p[2]));
+        let w = x1 - x0, h = y1 - y0;
+        if (aspect) { if (w / h < aspect) { const nw = h * aspect; x0 -= (nw - w) / 2; w = nw; } else { const nh = w / aspect; y0 -= (nh - h) / 2; h = nh; } }
+        to = [x0, y0, w, h];
+      }
+      cancelAnimationFrame(anim);
+      if (still || !ms) { box = to.slice(); setBox(); return; }
+      const from = box.slice(), t0 = performance.now();
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+        box = from.map((v, i) => v + (to[i] - v) * e); setBox();
+        if (k < 1) anim = requestAnimationFrame(step);
+      };
+      anim = requestAnimationFrame(step);
+    },
+    // light these parts, dim the rest (none: all lit)
+    focus(names) {
+      const ps = (names || []).map(where).filter(Boolean);
+      svg.querySelector('.holes').innerHTML = ps.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
+      svg.classList.toggle('focusing', ps.length > 0);
+    },
+    // a part's position on the page, for labels drawn in HTML beside it
+    point(n) {
+      const p = where(n), m = svg.getScreenCTM(); if (!p || !m) return null;
+      const pt = svg.createSVGPoint(); pt.x = p[0]; pt.y = p[1]; const o = pt.matrixTransform(m);
+      return [o.x, o.y];
+    },
     state(s) {
       const n = (v, d) => Math.max(-1, Math.min(1, (v ?? d) / 1024));
       if (st[0]) put(st[0], n(s.rud, 0) * T, -n(s.thr, -1024) * T);
