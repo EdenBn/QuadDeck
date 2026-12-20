@@ -71,7 +71,7 @@ import { TX15 } from './radios.js?v=c9acf992';
     lost: { d: 6, run: () => {}, s: { armed: true, failsafe: true } },
     looks: { d: 12, run: (e0, e) => {
       const k = Math.floor(e / 3) % 4, o = LOOKS[[1, 0, 6, 2][k]];
-      if (k !== lookK) { lookK = k; leds.act('theme'); leds.cfg(o[1]); leds.state({ link: true }); if (o[3]) leds.act('theme', o[3]); }
+      if (k !== lookK) { lookK = k; if (cur) mark(cur, o[0]); leds.act('theme'); leds.cfg(o[1]); leds.state({ link: true }); if (o[3]) leds.act('theme', o[3]); }
       if (o[2]) leds.state(o[2](e % 3));
     } },
   };
@@ -94,6 +94,8 @@ import { TX15 } from './radios.js?v=c9acf992';
     pic.parentElement.classList.add('swap');
     swapT = setTimeout(() => { pic.src = src; pic.decode().catch(() => {}).then(() => pic.parentElement.classList.remove('swap')); }, 90);
   };
+  // the screen a chapter opens on is its first button's, so that one starts pressed; the looks chapter marks the look playing
+  const mark = (c, name) => c.querySelectorAll('.tries button').forEach((b, j) => b.setAttribute('aria-pressed', name === undefined ? j === 0 : b.textContent === name));
   const tryOff = () => { clearInterval(tryT); held = false; leds.act('theme'); leds.cfg(BASE); $$('.tries button').forEach((b) => b.setAttribute('aria-pressed', 'false')); };
   chs.forEach((c) => {
     const k = c.dataset.try;
@@ -150,6 +152,7 @@ import { TX15 } from './radios.js?v=c9acf992';
     segs.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); b.setAttribute('aria-current', k === i); b.style.removeProperty('--p'); });
     if (!wide.matches && !intro) frame(zoomOf(el));
     tryOff(); reset(); el0 = 0;
+    if (el.dataset.try && el.dataset.try !== 'looks') mark(el);
     const src = el.dataset.shot;
     pic.hidden = !src;
     if (src) {
