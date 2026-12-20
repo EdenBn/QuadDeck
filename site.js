@@ -32,11 +32,29 @@
     ['Police', BASE, null, 'police'], ['Christmas', BASE, null, 'xmas'], ['Hanukkah', BASE, null, 'hanukkah'], ['Birthday', BASE, null, 'birthday'], ['Halloween', BASE, null, 'halloween'],
   ];
   const leds = radio.leds = window.QDLeds(radio, BASE);
+  // the hand on the radio, from the same state the lights get: sticks (mode 2), SA arms, SF (momentary) held for PREARM
+  const sticks = $$('.tx .gimbal').map((g) => [g.querySelector('.stem'), g.querySelector('.knob')]);
+  const sa = $('.tx .sa'), sf = $('.tx .sf'), saL = $('.tx .sa-l'), sfL = $('.tx .sf-l');
+  const lit = new Map();
+  const hot = (el) => { el.classList.add('hot'); clearTimeout(lit.get(el)); lit.set(el, setTimeout(() => el.classList.remove('hot'), 1600)); };
+  const flip = (sw, lbl, on) => { if (sw.classList.contains('down') !== on) { sw.classList.toggle('down', on); hot(lbl); } };
+  const hand = (s) => {
+    const r = 36 / 1024, put = ([stem, knob], x, y) => {
+      knob.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      stem.style.transform = `rotate(${(Math.atan2(-x, y) * 180 / Math.PI).toFixed(1)}deg) scaleY(${(Math.hypot(x, y) / 34).toFixed(3)})`;
+    };
+    put(sticks[0], (s.rud || 0) * r, -(s.thr ?? -1024) * r);
+    put(sticks[1], (s.ail || 0) * r, -(s.ele || 0) * r);
+    flip(sa, saL, !!s.armed);
+    flip(sf, sfL, !!(s.sf ?? s.prearm));
+  };
+  const ledState = leds.state;
+  leds.state = (s) => { ledState(s); hand(s); };
   const look = (t) => t < 6 ? 'idle' : t < 12.15 ? 'prearm' : t < 24.05 ? 'armed' : t < 29.85 ? 'lost' : 'idle';
   const scene = (t) => {
     const k = look(t), armed = k === 'armed' || k === 'lost';
     // a hover throttle in flight: the left ring's heat overlay fills with it
-    return { link: k !== 'lost', armed, prearm: k === 'prearm', failsafe: k === 'lost', thr: armed ? -420 + 160 * Math.sin(t * 1.7) : -1024 };
+    return { link: k !== 'lost', armed, prearm: k === 'prearm', sf: t >= 6 && t < 12.6, failsafe: k === 'lost', thr: armed ? -420 + 160 * Math.sin(t * 1.7) : -1024 };
   };
   // still chapters: length in s, and what the lights do at e s in (`at` fires once as e passes it)
   const at = (e0, e, x) => e0 < x && e >= x;
