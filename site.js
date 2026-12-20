@@ -19,6 +19,7 @@
   const circle = (t) => ({ link: true, rud: 900 * Math.sin(t * 1.3), thr: 900 * Math.cos(t * 1.3), ail: 900 * Math.sin(t * 0.9 + 1), ele: 900 * Math.cos(t * 0.9 + 1) });
   const LOOKS = [
     ['Follow the sticks', BASE + 'd.effect=stick\nd.color=0,220,60\nd.bright=0.5\n', circle],
+    ['RPM', BASE + 'ov.rpm=1\n', (t) => ({ link: true, armed: true, thr: -1024 + 2048 * (0.5 - 0.5 * Math.cos(t * 1.3)) })],
     ['Throttle heat', BASE, (t) => ({ link: true, armed: true, thr: -100 + 900 * Math.sin(t * 0.8) })],
     ['Pack and link', BASE + 'ov.gauge=1\n', (t) => ({ link: true, pack: 0.6 - 0.45 * ((t / 12) % 1), lq: 95 - 40 * ((t / 9) % 1) })],
     ['Breathe', BASE + 'd.effect=breathe\nd.color=0,80,255\nd.bright=0.5\n'],
@@ -41,7 +42,7 @@
     idle: { d: 6, run: () => {} },
     lost: { d: 6, run: () => {}, s: { armed: true, failsafe: true } },
     looks: { d: 12, run: (e0, e) => {
-      const k = Math.floor(e / 3) % 4, o = LOOKS[[0, 1, 5, 6][k]];
+      const k = Math.floor(e / 3) % 4, o = LOOKS[[1, 0, 6, 2][k]];
       if (k !== lookK) { lookK = k; leds.act('theme'); leds.cfg(o[1]); leds.state({ link: true }); if (o[3]) leds.act('theme', o[3]); }
       if (o[2]) leds.state(o[2](e % 3));
     } },

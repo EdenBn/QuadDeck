@@ -24,7 +24,7 @@
 ]]
 local floor, min, max, cos, sin, sqrt, pi = math.floor, math.min, math.max, math.cos, math.sin, math.sqrt, math.pi
 local EFFECTS = { solid = 1, stick = 1, breathe = 1, gradient = 1, rainbow = 1, police = 1, off = 1 }
-local OVERLAYS = { "find", "arm", "gauge", "gps", "heat" }   -- top first
+local OVERLAYS = { "find", "arm", "gauge", "gps", "rpm", "heat" }   -- top first
 local OV_DEF = { find = true, heat = true }
 local BTN = { auto = 1, radio = 1, all = 1 }
 local OLD_BTN = { look = "auto", ind = "auto", pos = "all" }    -- 0.11 names
@@ -152,6 +152,17 @@ function OV.heat(t, s, R, k)
   if not below(R, k, ((s.thr or -1024) + 1024) / 2048) then return end
   local h = (R.y[k] + 1) / 2                 -- red at the bottom, white-hot at the top
   return 255, 40 + 200 * h, h > 0.7 and (h - 0.7) * 600 or 0
+end
+
+-- RPM, a rev counter (off by default): armed, the throttle colours both rings, cyan at idle through green and
+-- yellow to red; the six light one by one like shift lights (the buttons part is in Lt.step)
+local RPM = { { 0, 200, 255 }, GREEN, YELLOW, RED }
+local function thr01(s) return min(1, max(0, ((s.thr or -1024) + 1024) / 2048)) end
+function OV.rpm(t, s, R, k)
+  if not s.armed or R.left == nil then return end
+  local x = min(2.999, thr01(s) * 3)
+  local i = floor(x)
+  return mix(RPM[i + 1], RPM[i + 2], x - i)
 end
 
 -- Police: five light-bar patterns, 4 s each. Left ring / left buttons red, right blue. Every LED stays within
@@ -404,7 +415,7 @@ return function(out, layout)
     for _, e in ipairs(C.switches) do if s.switches and s.switches[e.sw] then sig = sig + bit end; bit = bit * 2 end
     for j = 1, 6 do if s.btn and s.btn[j] then sig = sig + bit end; bit = bit * 2 end
     local anim = not still or Lt.fl or Lt.he or Lt.ld or Lt.nv or Lt.pv or Lt.lv or s.prearm
-      or (Lt.armedAt and now - Lt.armedAt < 2100) or (s.armed and C.overlays.heat)
+      or (Lt.armedAt and now - Lt.armedAt < 2100) or (s.armed and (C.overlays.heat or C.overlays.rpm))
     if not anim and not Lt.anim and sig == Lt.sig and Lt.at and now >= Lt.at and now - Lt.at < 500 then return false end
     Lt.at, Lt.sig, Lt.anim = now, sig, anim and true or false
     if not C.on or (s.sim and not C.sim) then
@@ -458,6 +469,7 @@ return function(out, layout)
       end
     end
     local mode, sys, fs = C.buttons, Lt.fl or Lt.he or Lt.ld or Lt.nv, nil
+    local shift = C.overlays.rpm and s.armed and thr01(s)
     if s.failsafe and mode ~= "radio" then                      -- critical: the same red double blink as the rings
       local p = now % 1000
       fs = (p < 150 or (p >= 300 and p < 450)) and 255 * cap or 0
@@ -467,6 +479,10 @@ return function(out, layout)
       -- automatic: a button set as a switch keeps the model's ON / OFF colours, even on failsafe
       if mode == "all" or (mode == "auto" and not (s.inUse and s.inUse[j])) then
         if fs then r, g, b = fs, 0, 0
+        elseif shift then                              -- shift lights: green, yellow, red; near full all six blink, 2 / s
+          local c = j <= 2 and GREEN or j <= 4 and YELLOW or RED
+          local on = shift >= j / 7 and not (shift > 0.95 and now % 500 >= 250)
+          r, g, b = on and c[1] * cap or 0, on and c[2] * cap or 0, on and c[3] * cap or 0
         elseif sys then
           r, g, b = button(Lt, now, j, cap)
           if not r then r, g, b = sweep(Lt, now, 0.3 + (j - 1) * 0.08, cap) end
