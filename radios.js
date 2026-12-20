@@ -1,4 +1,4 @@
-// The radios QuadDeck draws, as lists of parts at positions in the 2D drawing's units (radio.svg: 1100 x 1180, y down;
+// The radios QuadDeck draws, as lists of parts at positions in the 2D drawing's units (1100 x 1180, y down;
 // the TX15 body is 1000 wide, 1 unit = 0.178 mm). Every part is optional. Drawn by radio2d.js.
 // RadioMaster TX15: measured off the 2D drawing; depth and grips from photos of the radio's side
 export const TX15 = {

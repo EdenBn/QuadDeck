@@ -1,3 +1,6 @@
+import { radio2d } from './radio2d.js?v=c086acf3';
+import { TX15 } from './radios.js?v=c9acf992';
+
 (() => {
   document.documentElement.classList.add('js');   // the back-to-top button waits for the scroll only with scripts on
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31,22 +34,24 @@
     ['Gradient', BASE + 'd.effect=gradient\nd.color=255,0,160\nd.color2=0,80,255\nd.bright=0.5\n'],
     ['Police', BASE, null, 'police'], ['Christmas', BASE, null, 'xmas'], ['Hanukkah', BASE, null, 'hanukkah'], ['Birthday', BASE, null, 'birthday'], ['Halloween', BASE, null, 'halloween'],
   ];
+  // the drawn radio, in the frame the screen and the camera are laid out on
+  const r2 = radio2d(radio, TX15, { view: [0, 0, 1100, 1180] });
+  r2.el.classList.add('flat');
+  r2.screen({ src: 'media/s/switches.png' });
   const leds = radio.leds = window.QDLeds(radio, BASE);
+  leds.onLed((i, r, g, b) => r2.led(i, r, g, b));
   // the hand on the radio, from the same state the lights get: sticks (mode 2), SA arms, SF (momentary) held for PREARM
-  const sticks = $$('.tx .gimbal').map((g) => [g.querySelector('.stem'), g.querySelector('.knob')]);
-  const sa = $('.tx .sa'), sf = $('.tx .sf'), saL = $('.tx .sa-l'), sfL = $('.tx .sf-l');
+  const SPOTS = { screen: ['screen'], leds: ['L', 'R', 'keys'], save: ['screen', 'keys'], arm: ['SA', 'SF', 'L', 'R'] };
+  const label = (t) => r2.el.querySelector(`.lb[data-t="${t}"]`);
+  let was = { a: false, f: false };
   const lit = new Map();
   const hot = (el) => { el.classList.add('hot'); clearTimeout(lit.get(el)); lit.set(el, setTimeout(() => el.classList.remove('hot'), 1600)); };
-  const flip = (sw, lbl, on) => { if (sw.classList.contains('down') !== on) { sw.classList.toggle('down', on); hot(lbl); } };
   const hand = (s) => {
-    const r = 36 / 1024, put = ([stem, knob], x, y) => {
-      knob.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-      stem.style.transform = `rotate(${(Math.atan2(-x, y) * 180 / Math.PI).toFixed(1)}deg) scaleY(${(Math.hypot(x, y) / 34).toFixed(3)})`;
-    };
-    put(sticks[0], (s.rud || 0) * r, -(s.thr ?? -1024) * r);
-    put(sticks[1], (s.ail || 0) * r, -(s.ele || 0) * r);
-    flip(sa, saL, !!s.armed);
-    flip(sf, sfL, !!(s.sf ?? s.prearm));
+    r2.state(s);
+    const a = !!s.armed, f = !!(s.sf ?? s.prearm);
+    if (a !== was.a) hot(label('SA'));
+    if (f !== was.f) hot(label('SF'));
+    was = { a, f };
   };
   const ledState = leds.state;
   leds.state = (s) => { ledState(s); hand(s); };
@@ -139,6 +144,7 @@
     const i = chs.indexOf(el);
     chs.forEach((c) => c.classList.toggle('on', c === el));
     radio.dataset.focus = el.dataset.focus || '';
+    r2.focus(SPOTS[el.dataset.focus]);
     ticks.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); b.setAttribute('aria-current', k === i); });
     if (wide.matches) frame(zoomOf(el));                // a step to the chapter's framing, never half way
     segs.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); b.setAttribute('aria-current', k === i); b.style.removeProperty('--p'); });

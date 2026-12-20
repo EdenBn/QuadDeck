@@ -12,7 +12,7 @@
 <link rel="icon" href="media/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
-<link rel="stylesheet" href="site.css?v=bbda7f2e">
+<link rel="stylesheet" href="site.css?v=c22f6bf9">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -33,199 +33,6 @@
     </div>
     <div class="pin">
       <div class="cam"><div class="radio">
-<svg class="tx" viewBox="0 0 1100 1180" role="img" aria-label="A drawn RadioMaster TX15 with QuadDeck on its screen">
-  <defs>
-    <!-- matte painted faceplate: one smooth fall of light, no texture -->
-    <linearGradient id="cf" x1="0" y1="0" x2=".25" y2="1">
-      <stop offset="0" style="stop-color:var(--rad-body)"/><stop offset="1" style="stop-color:var(--rad-body-2)"/>
-    </linearGradient>
-    <!-- one soft key light from the top; the lower face falls into shade -->
-    <linearGradient id="key" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" style="stop-color:var(--rad-hi);stop-opacity:.09"/>
-      <stop offset=".45" style="stop-color:var(--rad-hi);stop-opacity:.02"/>
-      <stop offset="1" style="stop-color:var(--rad-edge);stop-opacity:.5"/>
-    </linearGradient>
-    <radialGradient id="vign" cx=".5" cy=".42" r=".62">
-      <stop offset=".7" style="stop-color:var(--rad-edge);stop-opacity:0"/><stop offset="1" style="stop-color:var(--rad-edge);stop-opacity:.55"/>
-    </radialGradient>
-    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" style="stop-color:var(--rad-shell-hi)"/><stop offset=".5" style="stop-color:var(--rad-shell)"/><stop offset="1" style="stop-color:var(--rad-edge)"/>
-    </linearGradient>
-    <linearGradient id="ant" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" style="stop-color:var(--rad-shell)"/><stop offset="1" style="stop-color:var(--rad-edge)"/>
-    </linearGradient>
-    <radialGradient id="anod" cx=".38" cy=".3" r=".85">
-      <stop offset="0" style="stop-color:var(--rad-anod-hi)"/><stop offset=".6" style="stop-color:var(--rad-anod)"/><stop offset="1" style="stop-color:var(--rad-anod-2)"/>
-    </radialGradient>
-    <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" style="stop-color:var(--rad-metal-hi)"/><stop offset=".55" style="stop-color:var(--rad-metal)"/><stop offset="1" style="stop-color:var(--rad-metal-2)"/>
-    </linearGradient>
-    <linearGradient id="lever" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" style="stop-color:var(--rad-metal-2)"/><stop offset=".4" style="stop-color:var(--rad-metal-hi)"/><stop offset="1" style="stop-color:var(--rad-metal)"/>
-    </linearGradient>
-    <linearGradient id="gun" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" style="stop-color:var(--rad-gun-hi)"/><stop offset=".5" style="stop-color:var(--rad-gun)"/><stop offset="1" style="stop-color:var(--rad-anod-2)"/>
-    </linearGradient>
-    <radialGradient id="cap" cx=".4" cy=".32" r=".75">
-      <stop offset="0" style="stop-color:var(--rad-gun-hi)"/><stop offset=".55" style="stop-color:var(--rad-gun)"/><stop offset="1" style="stop-color:var(--rad-anod-2)"/>
-    </radialGradient>
-    <radialGradient id="dome" cx=".42" cy=".3" r=".7">
-      <stop offset="0" style="stop-color:var(--rad-hi);stop-opacity:.45"/><stop offset=".5" style="stop-color:var(--rad-hi);stop-opacity:.06"/><stop offset="1" style="stop-color:var(--rad-edge);stop-opacity:.35"/>
-    </radialGradient>
-    <pattern id="knurl" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="5" height="5" style="fill:var(--rad-metal)"/><rect width="2.5" height="2.5" style="fill:var(--rad-metal-2)"/>
-    </pattern>
-    <pattern id="ribs" width="8" height="7" patternUnits="userSpaceOnUse"><rect width="8" height="7" style="fill:var(--rad-anod-2)"/><rect width="8" height="3" style="fill:var(--rad-anod-hi)"/></pattern>
-    <pattern id="holes" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="5.5" cy="5.5" r="2.2" style="fill:var(--rad-edge)"/></pattern>
-    <linearGradient id="roll" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" style="stop-color:var(--rad-edge);stop-opacity:.8"/><stop offset=".35" style="stop-color:var(--rad-hi);stop-opacity:.12"/><stop offset=".55" style="stop-color:var(--rad-edge);stop-opacity:0"/><stop offset="1" style="stop-color:var(--rad-edge);stop-opacity:.85"/>
-    </linearGradient>
-    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" style="stop-color:var(--rad-hi);stop-opacity:.10"/><stop offset=".4" style="stop-color:var(--rad-hi);stop-opacity:0"/>
-    </linearGradient>
-
-    <filter id="bevel" x="-5%" y="-5%" width="110%" height="110%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="14" result="b"/>
-      <feSpecularLighting in="b" surfaceScale="7" specularConstant=".45" specularExponent="30" result="s" style="lighting-color:var(--rad-hi)"><feDistantLight azimuth="270" elevation="42"/></feSpecularLighting>
-      <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
-      <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k2="1" k3=".28"/>
-    </filter>
-    <filter id="bevel-sm" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/>
-      <feSpecularLighting in="b" surfaceScale="3" specularConstant=".6" specularExponent="22" result="s" style="lighting-color:var(--rad-hi)"><feDistantLight azimuth="270" elevation="45"/></feSpecularLighting>
-      <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
-      <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k2="1" k3=".38"/>
-    </filter>
-    <!-- recesses: the shade falls in from the top edge -->
-    <filter id="inset" x="-10%" y="-10%" width="120%" height="120%">
-      <feComponentTransfer in="SourceAlpha" result="inv"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
-      <feGaussianBlur in="inv" stdDeviation="5"/><feOffset dy="6" result="o"/>
-      <feFlood style="flood-color:var(--rad-edge)" flood-opacity=".95"/><feComposite in2="o" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="sh"/>
-      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge>
-    </filter>
-    <filter id="lift" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="4" style="flood-color:var(--rad-edge)" flood-opacity=".8"/></filter>
-    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
-    <filter id="soft" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="18"/></filter>
-    <!-- the dimming layer: what a chapter is not about goes dark -->
-    <filter id="feather" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
-    <clipPath id="body"><rect x="186" y="222" width="68" height="36" rx="12"/><rect x="846" y="222" width="68" height="36" rx="12"/><path d="M180 250 H920 A130 130 0 0 1 1050 380 V938 A210 210 0 0 1 840 1148 H260 A210 210 0 0 1 50 938 V380 A130 130 0 0 1 180 250 Z"/><path d="M497 100 H603 L614 262 H486 Z"/><path d="M198 24 H902 Q930 24 935 50 L941 90 Q944 110 922 110 H178 Q156 110 159 90 L165 50 Q170 24 198 24 Z"/></clipPath>
-    <mask id="m-screen"><rect width="1100" height="1180" style="fill:var(--mask-on)"/><g filter="url(#feather)"><rect x="318" y="798" width="464" height="332" rx="34" style="fill:var(--mask)"/></g></mask>
-    <mask id="m-leds"><rect width="1100" height="1180" style="fill:var(--mask-on)"/><g filter="url(#feather)"><circle cx="270" cy="578" r="166" style="fill:var(--mask)"/><circle cx="830" cy="578" r="166" style="fill:var(--mask)"/><rect x="350" y="722" width="400" height="74" rx="37" style="fill:var(--mask)"/></g></mask>
-    <mask id="m-arm"><rect width="1100" height="1180" style="fill:var(--mask-on)"/><g filter="url(#feather)"><circle cx="270" cy="578" r="166" style="fill:var(--mask)"/><circle cx="830" cy="578" r="166" style="fill:var(--mask)"/><circle cx="140" cy="330" r="80" style="fill:var(--mask)"/><rect x="810" y="180" width="140" height="100" rx="44" style="fill:var(--mask)"/></g></mask>
-    <mask id="m-save"><rect width="1100" height="1180" style="fill:var(--mask-on)"/><g filter="url(#feather)"><rect x="318" y="798" width="464" height="332" rx="34" style="fill:var(--mask)"/><rect x="350" y="722" width="400" height="74" rx="37" style="fill:var(--mask)"/></g></mask>
-    <clipPath id="face"><path d="M188 266 H912 A122 122 0 0 1 1034 388 V938 A194 194 0 0 1 840 1132 H260 A194 194 0 0 1 66 938 V388 A122 122 0 0 1 188 266 Z"/></clipPath>
-  </defs>
-
-  <!-- contact shadow -->
-  <ellipse cx="550" cy="1160" rx="470" ry="16" style="fill:var(--rad-edge)" opacity=".95" filter="url(#soft)"/>
-
-  <!-- folding T antenna -->
-  <g filter="url(#bevel)">
-    <path d="M497 100 H603 L614 262 H486 Z" style="fill:url(#ant)"/>
-    <path d="M198 24 H902 Q930 24 935 50 L941 90 Q944 110 922 110 H178 Q156 110 159 90 L165 50 Q170 24 198 24 Z" style="fill:url(#ant)"/>
-  </g>
-
-  <!-- shoulder buttons on the top edge: SE latching (left), SF momentary (right); a press sinks the cap -->
-  <g class="sh se" transform="translate(220 252)"><g class="cap"><rect x="-34" y="-30" width="68" height="38" rx="12" style="fill:url(#gun)" filter="url(#bevel-sm)"/></g></g>
-  <g class="sh sf" transform="translate(880 252)"><g class="cap"><rect x="-34" y="-30" width="68" height="38" rx="12" style="fill:url(#gun)" filter="url(#bevel-sm)"/></g></g>
-  <g class="lbl"><text x="220" y="208">SE</text><text x="880" y="208" class="sf-l">SF</text></g>
-
-  <!-- shell, then the faceplate -->
-  <path d="M180 250 H920 A130 130 0 0 1 1050 380 V938 A210 210 0 0 1 840 1148 H260 A210 210 0 0 1 50 938 V380 A130 130 0 0 1 180 250 Z" style="fill:url(#shell)" filter="url(#bevel)"/>
-  <g clip-path="url(#face)">
-    <rect x="50" y="250" width="1000" height="900" style="fill:url(#cf)"/>
-    <rect x="50" y="250" width="1000" height="900" style="fill:url(#key)"/>
-    <rect x="50" y="250" width="1000" height="900" style="fill:url(#vign)"/>
-  </g>
-  <path d="M188 266 H912 A122 122 0 0 1 1034 388 V938 A194 194 0 0 1 840 1132 H260 A194 194 0 0 1 66 938 V388 A122 122 0 0 1 188 266 Z" fill="none" style="stroke:var(--rad-edge)" stroke-opacity=".45" stroke-width="2"/>
-  <path d="M188 266 H912 A122 122 0 0 1 1034 388" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="2"/>
-
-  <!-- top: four 3-position toggles, the S1 / S2 dials on a recessed bar -->
-  <rect x="336" y="282" width="428" height="70" rx="35" class="well" filter="url(#inset)"/>
-  <g class="dial" transform="translate(392 317)" filter="url(#lift)"><circle r="25" style="fill:url(#cap)"/><circle r="22.5" fill="none" style="stroke:var(--rad-anod-2)" stroke-width="4" stroke-dasharray="1.6 1.6" opacity=".9"/><circle r="17" style="fill:url(#cap)"/><circle r="17" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="1"/></g><text x="440" y="322" class="lbl on">S1</text>
-  <g class="dial" transform="translate(708 317)" filter="url(#lift)"><circle r="25" style="fill:url(#cap)"/><circle r="22.5" fill="none" style="stroke:var(--rad-anod-2)" stroke-width="4" stroke-dasharray="1.6 1.6" opacity=".9"/><circle r="17" style="fill:url(#cap)"/><circle r="17" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="1"/></g><text x="660" y="322" class="lbl on">S2</text>
-  <g class="sw">
-    <g class="sa" transform="translate(132 348)"><circle r="27" class="well" filter="url(#inset)"/><circle r="20" style="fill:url(#anod)" filter="url(#bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#silver)"/><g filter="url(#lift)" class="lever" transform="rotate(-24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#lever)"/></g></g>
-    <g transform="translate(248 324)"><circle r="27" class="well" filter="url(#inset)"/><circle r="20" style="fill:url(#anod)" filter="url(#bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#silver)"/><g filter="url(#lift)" transform="rotate(-24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#lever)"/></g></g>
-    <g transform="translate(852 324)"><circle r="27" class="well" filter="url(#inset)"/><circle r="20" style="fill:url(#anod)" filter="url(#bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#silver)"/><g filter="url(#lift)" transform="rotate(24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#lever)"/></g></g>
-    <g transform="translate(968 348)"><circle r="27" class="well" filter="url(#inset)"/><circle r="20" style="fill:url(#anod)" filter="url(#bevel-sm)"/><polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" style="fill:url(#silver)"/><g filter="url(#lift)" transform="rotate(24)"><rect x="-7" y="-50" width="14" height="48" rx="7" style="fill:url(#lever)"/></g></g>
-    <g class="lbl"><text x="182" y="300" class="sa-l">SA</text><text x="300" y="290">SB</text><text x="800" y="290">SC</text><text x="918" y="300">SD</text></g>
-  </g>
-
-  <!-- speaker badge -->
-  <ellipse cx="550" cy="440" rx="86" ry="38" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
-  <ellipse cx="550" cy="440" rx="72" ry="26" class="well"/>
-  <ellipse cx="550" cy="440" rx="66" ry="21" style="fill:url(#holes)"/>
-
-  <!-- gimbals: a full LED ring round each opening, a metal cup, the frame and the stick -->
-  <!-- the milky diffuser of each ring; its 10 LEDs per ring are added by leds.js -->
-  <circle class="diff" cx="270" cy="578" r="134"/><circle class="diff" cx="830" cy="578" r="134"/>
-  <g class="leds rings" data-filter="url(#glow)"></g>
-  <g class="gimbal" transform="translate(270 578)">
-    <circle r="128" class="well" filter="url(#inset)"/>
-    <circle r="118" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
-    <circle cx="-96" cy="-50" r="5" class="screw"/><circle cx="96" cy="-50" r="5" class="screw"/><circle cx="-96" cy="50" r="5" class="screw"/><circle cx="96" cy="50" r="5" class="screw"/>
-    <rect x="-86" y="-64" width="172" height="128" rx="12" style="fill:url(#gun)" filter="url(#bevel-sm)"/><rect x="-85" y="-63" width="170" height="126" rx="11" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".14" stroke-width="1.5"/>
-    <rect x="-64" y="-42" width="128" height="84" rx="8" class="well" filter="url(#inset)"/>
-    <rect x="-30" y="-18" width="60" height="36" rx="6" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
-    <rect class="stem" x="-7" y="0" width="14" height="34" rx="5" style="fill:url(#lever)"/>
-    <g class="knob" transform="translate(0 36)" filter="url(#lift)"><circle r="22" style="fill:url(#cap)"/><circle r="19.5" fill="none" style="stroke:var(--rad-anod-2)" stroke-width="4" stroke-dasharray="1.6 1.6" opacity=".9"/><circle r="15" style="fill:url(#cap)"/><circle r="15" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="1"/></g>
-  </g>
-  <g class="gimbal" transform="translate(830 578)">
-    <circle r="128" class="well" filter="url(#inset)"/>
-    <circle r="118" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
-    <circle cx="-96" cy="-50" r="5" class="screw"/><circle cx="96" cy="-50" r="5" class="screw"/><circle cx="-96" cy="50" r="5" class="screw"/><circle cx="96" cy="50" r="5" class="screw"/>
-    <rect x="-86" y="-64" width="172" height="128" rx="12" style="fill:url(#gun)" filter="url(#bevel-sm)"/><rect x="-85" y="-63" width="170" height="126" rx="11" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".14" stroke-width="1.5"/>
-    <rect x="-64" y="-42" width="128" height="84" rx="8" class="well" filter="url(#inset)"/>
-    <rect x="-30" y="-18" width="60" height="36" rx="6" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
-    <rect class="stem" x="-7" y="0" width="14" height="34" rx="5" style="fill:url(#lever)" transform="scale(1 0)"/>
-    <g class="knob" filter="url(#lift)"><circle r="22" style="fill:url(#cap)"/><circle r="19.5" fill="none" style="stroke:var(--rad-anod-2)" stroke-width="4" stroke-dasharray="1.6 1.6" opacity=".9"/><circle r="15" style="fill:url(#cap)"/><circle r="15" fill="none" style="stroke:var(--rad-hi)" stroke-opacity=".12" stroke-width="1"/></g>
-  </g>
-
-  <!-- power, with its LED ring -->
-  <g transform="translate(550 574)">
-    <circle r="40" class="well" filter="url(#inset)"/>
-    <circle r="31" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
-    <g class="pwr-led"><circle r="34" filter="url(#glow)"/><circle r="34"/><path d="M-9 -7 A12 12 0 1 0 9 -7 M0 -15 V-2"/></g>
-  </g>
-
-  <!-- trims T3 / T2 and the lanyard loop -->
-  <g class="trim">
-    <rect x="467" y="640" width="30" height="64" rx="11" class="well" filter="url(#inset)"/><rect x="472" y="660" width="20" height="26" rx="5" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
-    <rect x="603" y="640" width="30" height="64" rx="11" class="well" filter="url(#inset)"/><rect x="608" y="660" width="20" height="26" rx="5" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
-    <rect x="236" y="757" width="64" height="30" rx="11" class="well" filter="url(#inset)"/><rect x="256" y="762" width="26" height="20" rx="5" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
-    <rect x="800" y="757" width="64" height="30" rx="11" class="well" filter="url(#inset)"/><rect x="818" y="762" width="26" height="20" rx="5" style="fill:url(#anod)" filter="url(#bevel-sm)"/>
-  </g>
-  <ellipse cx="550" cy="706" rx="20" ry="15" fill="none" style="stroke:url(#silver)" stroke-width="7" filter="url(#lift)"/>
-  <g class="lbl"><text x="446" y="700">T3</text><text x="656" y="700">T2</text><text x="322" y="782">T4</text><text x="778" y="782">T1</text></g>
-
-  <!-- buttons 1-6, each lit from below -->
-  <g class="keys">
-    <g class="glow" filter="url(#glow)"><circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/></g>
-    <circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/>
-  </g>
-  <g style="fill:url(#dome)"><circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/></g>
-  <g fill="none" style="stroke:var(--rad-edge)" stroke-opacity=".5" stroke-width="2"><circle cx="384" cy="772" r="13"/><circle cx="440" cy="772" r="13"/><circle cx="496" cy="772" r="13"/><circle cx="604" cy="772" r="13"/><circle cx="660" cy="772" r="13"/><circle cx="716" cy="772" r="13"/></g>
-  <g class="lbl"><text x="384" y="746">1</text><text x="440" y="746">2</text><text x="496" y="746">3</text><text x="604" y="746">4</text><text x="660" y="746">5</text><text x="716" y="746">6</text></g>
-
-  <!-- SYS, MDL and the four keys left of the screen -->
-  <g filter="url(#bevel-sm)"><circle cx="146" cy="770" r="31" style="fill:url(#anod)"/><circle cx="954" cy="770" r="31" style="fill:url(#anod)"/>
-    <rect x="210" y="845" width="86" height="38" rx="19" style="fill:url(#anod)"/><rect x="210" y="903" width="86" height="38" rx="19" style="fill:url(#anod)"/>
-    <rect x="210" y="961" width="86" height="38" rx="19" style="fill:url(#anod)"/><rect x="210" y="1019" width="86" height="38" rx="19" style="fill:url(#anod)"/></g>
-  <g class="lbl on sm"><text x="146" y="777">SYS</text><text x="954" y="777">MDL</text><text x="253" y="870">RTN</text><text x="253" y="928">PAGE&gt;</text><text x="253" y="986">PAGE&lt;</text><text x="253" y="1044">TELE</text></g>
-
-  <!-- scroll wheel -->
-  <rect x="816" y="828" width="60" height="252" rx="30" class="well" filter="url(#inset)"/>
-  <rect x="824" y="872" width="44" height="164" rx="10" style="fill:url(#ribs)"/>
-  <rect x="824" y="872" width="44" height="164" rx="10" style="fill:url(#roll)"/>
-
-  <!-- screen: a black glass panel; the live screen sits on top in HTML -->
-  <rect x="336" y="816" width="428" height="296" rx="14" class="bezel" filter="url(#inset)"/>
-  <g class="spot" clip-path="url(#body)" aria-hidden="true">
-    <rect class="screen" width="1100" height="1180" mask="url(#m-screen)"/><rect class="leds" width="1100" height="1180" mask="url(#m-leds)"/><rect class="save" width="1100" height="1180" mask="url(#m-save)"/><rect class="arm" width="1100" height="1180" mask="url(#m-arm)"/>
-  </g>
-</svg>
-
         <div class="lcd"><img id="still" src="media/s/quad.png" alt="" hidden width="960" height="640"><video id="fly" src="media/fly.mp4" poster="media/fly.png" muted playsinline loop preload="auto" aria-label="QuadDeck's FLY page in the EdgeTX simulator"></video></div>
       </div></div>
       <div class="ctl">
@@ -301,10 +108,11 @@
   <a class="mark" href="./"><img src="media/logo.png" alt="" width="28" height="28"><span class="name">Quad<span>Deck</span></span></a>
   <nav aria-label="More"><a href="guide/">Guide</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a><a href="https://github.com/EdenBn/QuadDeck/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/EdenBn/QuadDeck/issues">Report a problem</a></nav>
   <p>Made by Eden Banim. MIT licence. Not affiliated with Betaflight, ExpressLRS or EdgeTX.</p>
+  <p>Provided as is, without warranty. You use it at your own risk; the author is not responsible for any damage or loss.</p>
 </div></footer>
 
 <a class="totop" href="#main" aria-label="Back to the top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></a>
 <script src="leds.js?v=272eee26"></script>
-<script src="site.js?v=01c40ff8"></script>
+<script type="module" src="site.js?v=85bd2186"></script>
 </body>
 </html>

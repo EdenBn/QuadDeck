@@ -11,12 +11,12 @@ const outline = (b, dy = 0, grow = 0) => {
   return `M${x0 + rt} ${t}H${x1 - rt}A${rt} ${ry} 0 0 1 ${x1} ${t + ry}V${bt - rb}A${rb} ${rb} 0 0 1 ${x1 - rb} ${bt}H${x0 + rb}A${rb} ${rb} 0 0 1 ${x0} ${bt - rb}V${t + ry}A${rt} ${ry} 0 0 1 ${x0 + rt} ${t}Z`;
 };
 
-export function radio2d(host, spec) {
+export function radio2d(host, spec, opts = {}) {
   const b = spec.body, top = spec.antenna ? spec.antenna.bar[2] - 10 : b.top - 60;
   const vx = Math.min(0, b.x0 - 30), vw = Math.max(1100, b.x1 + 30) - vx, vh = b.bottom + 40 - top;
   const parts = [];
   const P = (s) => parts.push(s);
-  const lbl = (t, x, y, cls = '') => P(`<text class="lb ${cls}" x="${x}" y="${y}">${t}</text>`);
+  const lbl = (t, x, y, cls = '') => P(`<text class="lb ${cls}" data-t="${t}" x="${x}" y="${y}">${t}</text>`);
 
   const id = 'r2m' + uid++;
   const hex = (r) => [0, 1, 2, 3, 4, 5].map((k) => `${(r * Math.cos(k * Math.PI / 3 + Math.PI / 6)).toFixed(1)},${(r * Math.sin(k * Math.PI / 3 + Math.PI / 6)).toFixed(1)}`).join(' ');
@@ -142,7 +142,8 @@ export function radio2d(host, spec) {
   P(`<mask id="${id}"><rect x="${vx - 400}" y="${top - 400}" width="${vw + 800}" height="${vh + 800}" fill="#fff"/><g class="holes" fill="#000" filter="url(#r2glow)"></g></mask>`);
   P(`<path class="dim" d="${outline(b, -17, 17)}" mask="url(#${id})"/>`);   // the radio's own shape, top strip included
   const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', `${vx} ${top} ${vw} ${vh}`);
+  const box0 = opts.view || [vx, top, vw, vh];
+  svg.setAttribute('viewBox', box0.join(' '));
   svg.setAttribute('class', 'r2'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'A drawing of a radio');
   svg.innerHTML = parts.join('');
   host.append(svg);
@@ -162,10 +163,10 @@ export function radio2d(host, spec) {
     if (d) return [d[0], d[1], 44];
     if (k) return [k[0], k[1], 50];
     if (n === 'L' || n === 'R') { const g = spec.gimbals[n === 'L' ? 0 : 1]; return [g[0], g[1], 158]; }
-    if (n === 'screen') return [q.x, q.y, Math.max(q.w, q.h) / 2 + 16];
+    if (n === 'screen') return [q.x, q.y, Math.max(q.w, q.h) / 2 + 16, q.w + 50, q.h + 50];   // lit as a rounded box
+    if (n === 'keys' && spec.keys6) { const xs = spec.keys6.xs; return [(xs[0] + xs[xs.length - 1]) / 2, spec.keys6.y, (xs[xs.length - 1] - xs[0]) / 2 + 30]; }
     return null;
   };
-  const box0 = [vx, top, vw, vh];
   let box = box0.slice(), anim = 0;
   const setBox = () => svg.setAttribute('viewBox', box.map((v) => v.toFixed(1)).join(' '));
   return {
@@ -194,7 +195,7 @@ export function radio2d(host, spec) {
     // light these parts, dim the rest (none: all lit)
     focus(names) {
       const ps = (names || []).map(where).filter(Boolean);
-      svg.querySelector('.holes').innerHTML = ps.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
+      svg.querySelector('.holes').innerHTML = ps.map(([x, y, r, w, h]) => w ? `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="36"/>` : `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
       svg.classList.toggle('focusing', ps.length > 0);
     },
     // a part's position on the page, for labels drawn in HTML beside it
