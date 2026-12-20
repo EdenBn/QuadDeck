@@ -25,7 +25,6 @@
     ['Gradient', BASE + 'd.effect=gradient\nd.color=255,0,160\nd.color2=0,80,255\nd.bright=0.5\n'],
     ['Police', BASE, null, 'police'], ['Christmas', BASE, null, 'xmas'], ['Hanukkah', BASE, null, 'hanukkah'], ['Birthday', BASE, null, 'birthday'], ['Halloween', BASE, null, 'halloween'],
   ];
-  const SHOWS = LOOKS;
   const leds = radio.leds = window.QDLeds(radio, BASE);
   const look = (t) => t < 6 ? 'idle' : t < 12.15 ? 'prearm' : t < 24.05 ? 'armed' : t < 29.85 ? 'lost' : 'idle';
   const scene = (t) => {
@@ -51,6 +50,8 @@
   // chapters with their own buttons: a look on the rings, or another screen; the story waits while you play
   const TRY = {
     looks: LOOKS.filter((o) => !['Breathe', 'Gradient', 'Birthday', 'Halloween'].includes(o[0])).map(([n, cfg, run, show]) => ({ n, cfg, run, show })),
+    pack: [{ n: 'This pack', shot: 'apex5-summary' }, { n: 'Trends', shot: 'craft-trends' }, { n: 'Logs', shot: 'logs' }],
+    link: [{ n: 'Link', shot: 'lr7-link' }, { n: 'Presets', shot: 'link-presets' }, { n: 'VTX', shot: 'link-vtx' }],
     lihv: [{ n: 'The tip', shot: 'air75-lihv' }, { n: 'Change it', shot: 'air75-lihv-confirm' }],
     tune: [{ n: 'Rates', shot: 'rates' }, { n: 'PIDs', shot: 'pids' }, { n: 'Try first', shot: 'tune-trying' }, { n: 'Rates type', shot: 'tune-convert' }],
   };
@@ -187,132 +188,25 @@
   const top = $('.totop');
   addEventListener('scroll', () => top.classList.toggle('on', scrollY > innerHeight * 1.5), { passive: true });
 
-  // ---- try it: a second radio; the tab bar on its screen is live, and each view sets its lights as the radio would
-  // [chip, screenshot, caption, lights]: lights is a state, or find / lights (the TXled shows) / save.
-  // Each view on the quad it suits: GPS and long range on the 7", amps and 6S on the 5", the rest on the whoop.
-  const V = {
-    FLY: [['Pre-flight', 'lr7-preflight', 'A check before the first arm: pack, GPS and link. The rings breathe amber.', 'prearm'], ['Won’t arm', 'throttle', 'The arming flag in plain words, with the fix.', 'idle'],
-      ['Armed', 'apex5-armed', 'Link, battery, amps and time left. The left ring fills with throttle.', 'armed'], ['Link lost', 'lr7-lost', 'The last values and where it was. The rings blink red.', 'lost'], ['Summary', 'apex5-summary', 'What the pack did, and what to change.', 'idle']],
-    TUNE: [['Tiles', 'tune', 'Rates, PIDs, filters, profiles, and a history to undo any change.', 'idle'], ['Rates', 'rates', 'Betaflight’s rates, with the curve. Save asks first; the buttons show it saving.', 'save'],
-      ['PIDs', 'pids', 'The PID sliders from Betaflight; 1.00 is the default.', 'idle'], ['Try first', 'tune-trying', 'Fly new values for a pack before saving them, then keep them or go back.', 'idle'],
-      ['Rates type', 'tune-convert', 'Change the rates type and keep the same feel.', 'idle']],
-    LINK: [['Link', 'lr7-link', 'How much further before the link fails.', 'idle'], ['Presets', 'link-presets', 'ELRS settings for racing, freestyle or long range, or your own for each quad.', 'idle'], ['VTX', 'link-vtx', 'Band, channel and power of an analog VTX, from the radio.', 'idle'], ['Find my quad', 'find', 'Walk, and the rings tick faster as you get closer.', 'find']],
-    SWITCH: [['Modes', 'switches', 'Each Betaflight mode, its switch, and whether it is on now.', 'idle'], ['Simulator', 'sim', 'Fly a sim wirelessly, with your quads’ rates.', 'idle']],
-    CRAFT: [['Tiles', 'craft', 'This quad, its packs, logs, lights and settings.', 'idle'], ['This quad', 'lr7-quad', 'Recognised by its flight controller, with what changed since last time.', 'idle'],
-      ['Logs', 'logs', 'Every pack: time, lowest volts and link.', 'idle'], ['LiHV', 'air75-lihv', 'A full 1S LiHV counts as 2S in Betaflight and warns at once. One tap sets it right.', 'idle'], ['Change it', 'air75-lihv-confirm', 'What changes, before anything is written.', 'idle'], ['Trends', 'craft-trends', 'Hover and pack capacity over weeks: worn props, ageing packs.', 'idle'], ['TXled', 'lights', 'The rings and the six buttons, your way. Tap a look below.', 'lights'], ['PIT mode', 'pit', 'Video PIT mode on a switch, tested before use.', 'idle']],
-  };
-  let lt = 0;
-  const STATES = { idle: { link: true }, prearm: { link: true, prearm: true }, armed: { link: true, armed: true, thr: -300 }, lost: { armed: true, failsafe: true } };
-  const xr = $('.xcam .radio'), xcam = $('.xcam .cam'), shot = $('#xshot'), xcap = $('#xcap'), views = $('#views'), shows = $('#shows');
-  const xl = window.QDLeds(xr, 'v=1\non=1\nov.arm=1\n');
-  const tabs = $$('.tabs [role=tab]');
-  let xt = 0, tabNow = 'TUNE';
-  const lights = (k) => {
-    clearInterval(xt); clearInterval(lt); xl.act('find'); xl.act('loading', false); xl.act('theme'); xl.cfg(BASE);
-    shows.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
-    shows.hidden = k !== 'lights';
-    xl.state(STATES[k] || STATES.idle);
-    xcam.classList.toggle('near', !['prearm', 'armed', 'lost', 'find', 'lights'].includes(k));
-    if (still) return;
-    let e = 0;
-    if (k === 'find') xt = setInterval(() => { e = (e + 0.1) % 9; xl.act('find', Math.min(1, e / 8)); }, 100);
-    if (k === 'save') xt = setInterval(() => { e = (e + 0.1) % 7; if (e >= 1 && e < 4) xl.act('loading', (e - 1) / 3); if (e >= 4 && e < 4.1) { xl.act('loading', false); xl.act('flash', true); } }, 100);
-  };
-  const view = (v, btn) => {
-    shot.src = 'media/s/' + v[1] + '.png'; shot.alt = v[2]; xcap.textContent = v[2];
-    views.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === btn));
-    lights(v[3]);
-  };
-  const tab = (name) => {
-    const d = Object.keys(V).indexOf(name) - Object.keys(V).indexOf(tabNow);
-    tabNow = name;
-    tabs.forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name));
-    const list = V[name];
-    views.replaceChildren(...list.map((v) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = v[0]; b.onclick = () => view(v, b); return b; }));
-    view(list[0], views.firstChild);
-    if (d) xl.act('nav', d < 0 ? -1 : 1);   // the radio's page sweep, left to right
-  };
-  shows.replaceChildren(...SHOWS.map(([n, cfg, run, show]) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.setAttribute('aria-pressed', 'false');
-    b.onclick = () => {
-      const on = b.getAttribute('aria-pressed') !== 'true';
-      shows.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b && on));
-      clearInterval(lt); xl.act('theme'); xl.cfg(on ? cfg : BASE); xl.state(STATES.idle);
-      if (!on) return;
-      if (show) xl.act('theme', show);
-      if (run) { const t0 = performance.now(); const f = () => xl.state(run((performance.now() - t0) / 1000)); f(); if (!still) lt = setInterval(f, 66); }
-    }; return b; }));
-  tabs.forEach((b, i) => {
-    b.onclick = () => tab(b.dataset.tab);
-    b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); tab(n.dataset.tab); } };
-  });
-  tab('TUNE');
-  Object.values(V).flat().forEach((v) => { new Image().src = 'media/s/' + v[1] + '.png'; });
-
-  // ---- how it talks: each step is a round trip; the packet walks the four stations, the frame shows what it carries
-  // (MSP numbers and frame types as in the widget's msp.lua and tune.lua)
-  const RUNS = {
-    read: [
-      { h: 'Ask', p: 'MSP 111, the rates, inside a CRSF frame, up the link.',
-        legs: [['0x7A', 'request', '111', 'read the rates'], ['0x7B', 'reply, in chunks', '111', 'the rates']] },
-      { h: 'Show', p: 'The reply rides home on ELRS telemetry. Nothing on the quad changed.', legs: [] },
-    ],
-    save: [
-      { h: 'Confirm', p: 'You check the change on the radio. The old values go to a backup on the SD card.', legs: [] },
-      { h: 'Disarmed?', p: 'Asked right before writing. Armed means nothing is sent.',
-        legs: [['0x7A', 'request', '150', 'armed?'], ['0x7B', 'reply', '150', 'disarmed']] },
-      { h: 'Write', p: 'In small frames, each sent only while the quad is still disarmed.',
-        legs: [['0x7C', 'write, in small frames', '204', 'the new rates'], ['0x7B', 'reply', '204', 'done']] },
-      { h: 'Save', p: 'Betaflight stores it, so it stays after a power cycle.',
-        legs: [['0x7C', 'write', '250', 'save to memory'], ['0x7B', 'reply', '250', 'saved']] },
-      { h: 'Check', p: 'The rates are read back and compared byte by byte.',
-        legs: [['0x7A', 'request', '111', 'read back'], ['0x7B', 'reply', '111', 'same bytes: saved and checked']] },
-    ],
-  };
-  const wire = $('#wire'), pkt = $('.pkt'), sts = $$('.st'), seq = $('#seq');
-  const F = { type: $('#ftype'), dir: $('#fdir'), cmd: $('#fcmd'), what: $('#fwhat') };
-  const runTabs = $$('.seg [role=tab]');
-  let run = 'read', token = 0, started = false;
+  // ---- how it talks: a request goes up the link and the reply comes home, while the diagram is on screen
+  const wire = $('#wire'), pkt = $('.pkt'), sts = $$('.st');
   const centre = (el) => { const a = el.querySelector('svg').getBoundingClientRect(), w = wire.getBoundingClientRect(); return [a.left - w.left + a.width / 2, a.top - w.top + a.height / 2]; };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const setFrame = (l) => { F.type.textContent = l[0]; F.dir.textContent = l[1]; F.cmd.textContent = l[2]; F.what.textContent = l[3]; const bk = l[0] === '0x7B'; pkt.classList.toggle('back', bk); $('#frame').classList.toggle('back', bk); };
-  const leg = async (l, my) => {
-    setFrame(l);
-    const back = l[0] === '0x7B', order = back ? [3, 2, 1, 0] : [0, 1, 2, 3];
-    const pts = order.map((k) => centre(sts[k]));
-    if (still) { sts[order[3]].classList.add('hit'); await wait(900); sts[order[3]].classList.remove('hit'); return; }
-    pkt.style.opacity = 1;
-    // the air hop is the long one
-    const dur = [420, 760, 420], total = dur.reduce((a, b) => a + b);
-    let at = 0;
-    const kf = pts.map((p, k) => { const o = at / total; at += dur[k] || 0; return { transform: `translate(${p[0]}px, ${p[1]}px)`, offset: o, easing: 'cubic-bezier(.45,0,.25,1)' }; });
-    await pkt.animate(kf, { duration: total, fill: 'forwards' }).finished.catch(() => {});
-    if (my !== token) return;
-    sts[order[3]].classList.add('hit'); await wait(380); sts[order[3]].classList.remove('hit');
-  };
-  const play = async (from = 0) => {
-    const my = ++token, steps = RUNS[run];
-    for (let k = from; k < steps.length; k++) {
-      if (my !== token) return;
-      seq.querySelectorAll('li').forEach((li, j) => { li.classList.toggle('on', j === k); li.classList.toggle('done', j < k); });
-      const s = steps[k];
-      if (!s.legs.length) { pkt.style.opacity = 0; sts[0].classList.add('hit'); await wait(1600); sts[0].classList.remove('hit'); continue; }
-      for (const l of s.legs) { if (my !== token) return; await leg(l, my); }
-      await wait(500);
+  let looping = false;
+  const trip = async () => {
+    while (looping) {
+      for (const back of [false, true]) {
+        const order = back ? [3, 2, 1, 0] : [0, 1, 2, 3], pts = order.map((k) => centre(sts[k]));
+        const dur = [420, 760, 420], total = 1600;   // the air hop is the long one
+        let at = 0;
+        const kf = pts.map((p, k) => { const o = at / total; at += dur[k] || 0; return { transform: `translate(${p[0]}px, ${p[1]}px)`, offset: o, easing: 'cubic-bezier(.45,0,.25,1)' }; });
+        pkt.classList.toggle('back', back); pkt.style.opacity = 1;
+        await pkt.animate(kf, { duration: total, fill: 'forwards' }).finished.catch(() => {});
+        sts[order[3]].classList.add('hit'); await wait(380); sts[order[3]].classList.remove('hit');
+      }
+      await wait(900);
     }
-    if (my === token) { pkt.style.opacity = 0; seq.querySelectorAll('li').forEach((li) => li.classList.remove('on')); }
+    pkt.style.opacity = 0;
   };
-  const load = (name, go = true) => {
-    run = name;
-    runTabs.forEach((b) => b.setAttribute('aria-selected', b.dataset.run === name));
-    seq.replaceChildren(...RUNS[name].map((s, k) => {
-      const li = document.createElement('li'), b = document.createElement('button');
-      b.innerHTML = `<b>${s.h}</b><span>${s.p}</span>`; b.onclick = () => play(k);
-      li.append(b); return li;
-    }));
-    const first = RUNS[name].find((s) => s.legs.length); setFrame(first.legs[0]);
-    if (go) play();
-  };
-  runTabs.forEach((b) => { b.onclick = () => load(b.dataset.run); });
-  new IntersectionObserver(([e]) => { if (e.isIntersecting && !started) { started = true; play(); } }, { threshold: 0.5 }).observe(wire);
-  load('read', false);
+  if (!still) new IntersectionObserver(([e]) => { if (e.isIntersecting && !looping) { looping = true; trip(); } else if (!e.isIntersecting) looping = false; }, { threshold: 0.5 }).observe(wire);
 })();
