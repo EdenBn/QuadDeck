@@ -30,7 +30,7 @@ local options = {
   { "SagComp", BOOL, 0 },  -- FLY: small second line with the voltage at rest estimated from the sag
   { "ArmedPic", BOOL, 0 }, -- your own picture while armed (img/armed/<craft>.png or all.png)
   -- last: EdgeTX keeps option values by position, so a new one goes at the end
-  { "DemoCraft", VALUE, 1, 1, 3 }, -- which sample craft: 1 whoop (1S), 2 5" freestyle (6S), 3 7" long range (6S LiHV, GPS)
+  { "DemoCraft", VALUE, 1, 1, 3 }, -- which sample craft: 1 whoop (1S LiHV), 2 5" freestyle (6S), 3 7" long range (6S LiHV, GPS)
 }
 
 local VERSION = "0.13.0"
@@ -672,7 +672,10 @@ local function tabs(wgt, W, H)
     button(4 + (i - 1) * (tw + 4), H - 42, tw, 38, label, function() wgt.goPage(name) end,
       on and C.accent or C.surface, on and C.dark or C.text, F_S, true)
     K.hits[#K.hits].tab = true                   -- touch only: the wheel stays on the page, PAGE changes it
-    if name == "CRAFT" and not on and not wgt.st.armed and #craftTips(wgt) > 0 then
+    if name == "CRAFT" and not on and not wgt.st.armed and not (wgt.tipAt and wgt.now - wgt.tipAt < 500) then
+      wgt.tipAt, wgt.tipN = wgt.now, #craftTips(wgt)                      -- checked every 5 s, not every build (CPU limit)
+    end
+    if name == "CRAFT" and not on and not wgt.st.armed and wgt.tipN > 0 then
       box(4 + (i - 1) * (tw + 4) + tw - 12, H - 38, 7, 7, C.accent, 3)     -- a suggestion is waiting
     end
   end
@@ -1023,6 +1026,15 @@ craftTips = function(wgt)
       wgt.cw = 1
     end }
   end
+  -- LiHV: Betaflight counts cells as volts / Max Cell Voltage + 1; at 4.30 a full 4S LiHV (17.4 V) reads 5S and
+  -- warns at once (a full 1S LiHV at 4.35 V reads 2S). 4.40 counts LiHV right and still counts a LiPo right.
+  -- First of the tips: it is a warning on every plug-in until fixed.
+  local bc = st.fc.battery
+  if (c.hv == "1" or c.hvSeen) and bc and bc.max and bc.max < 4.395 and st.fc.api and st.fc.api.v >= 1.44 then
+    tips[#tips + 1] = { (c.hv == "1" and "LiHV packs" or "A LiHV pack (over 4.22 V a cell at rest)") .. ": Betaflight's Max Cell Voltage is "
+      .. string.format("%.2f", bc.max) .. " V, so a full pack can count one cell too many and warn at once. Set it to 4.40 V?",
+      "Change", function() wgt.hvJob = { phase = "confirm", old = bc.max } end, "dHv", 1 }
+  end
   if c.chg then
     tips[#tips + 1] = { "Changed in Betaflight since last time: " .. c.chg .. ".", "OK", function()
       c.chg = nil; store.save(c.uid, c); store.save("last", c)
@@ -1045,14 +1057,6 @@ craftTips = function(wgt)
       tips[#tips + 1] = { "Packs measure about " .. floor(m) .. " mAh; the FC says " .. fcCap ..
         ". Check Battery capacity in Betaflight.", nil, nil, "dCap", m }
     end
-  end
-  -- LiHV: Betaflight counts cells as volts / Max Cell Voltage + 1; at 4.30 a full 4S LiHV (17.4 V) reads 5S and
-  -- warns at once. 4.40 counts LiHV right and still counts a LiPo right.
-  local bc = st.fc.battery
-  if (c.hv == "1" or c.hvSeen) and bc and bc.max and bc.max < 4.395 and st.fc.api and st.fc.api.v >= 1.44 then
-    tips[#tips + 1] = { (c.hv == "1" and "LiHV packs" or "A LiHV pack (over 4.22 V a cell at rest)") .. ": Betaflight's Max Cell Voltage is "
-      .. string.format("%.2f", bc.max) .. " V, so a full pack can count one cell too many and warn at once. Set it to 4.40 V?",
-      "Change", function() wgt.hvJob = { phase = "confirm", old = bc.max } end, "dHv", 1 }
   end
   -- "Not now" hides a tip until its value moves by more than 10 %
   local out = {}

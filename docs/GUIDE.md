@@ -139,7 +139,9 @@ QuadDeck learns from your own packs, per quad, and turns that into short hints. 
 ### LiHV packs
 
 **You see:** on CRAFT, "LiHV packs: Betaflight's Max Cell Voltage is 4.30 V, so a full pack can count one cell too many and warn at once. Set it to 4.40 V?"  
-**How:** Betaflight counts cells as pack volts ÷ Max Cell Voltage, rounded down, + 1. A full 4S LiHV is 17.4 V: at 4.30 that is 5S, and the low battery warning (5 × 3.50 = 17.5 V) sounds at once. At 4.40 it counts 4S, and a LiPo still counts right. The warning and minimum cell voltages stay as they are (per cell, the same for LiHV). Also changed: Betaflight's voltage-based battery % (used when no capacity is set) reads a little lower, and a full 1S LiHV (4.35 V) is detected at all. Betaflight counts again at the next plug-in. On 5S and up a deep-flat pack can count one cell short at 4.40 V: set Force Cell Count there. Betaflight 2026.12 writes the active battery profile only. The tip shows when the craft is set to LiHV (new-craft step 2) or a pack rested over 4.22 V a cell before the first arm. **Change** opens the confirm; the write goes the checked way (disarmed, backup, save, read back). LiHV also switches the pack charge estimate to the LiHV curve.
+**How:** Betaflight counts cells as pack volts ÷ Max Cell Voltage, rounded down, + 1. A full 4S LiHV is 17.4 V: at 4.30 that is 5S, and the low battery warning (5 × 3.50 = 17.5 V) sounds at once. A whoop gets it too: a full 1S LiHV (4.35 V) counts as 2S, so a tiny whoop warns as soon as it is plugged in. At 4.40 they count 4S and 1S, and a LiPo still counts right. The warning and minimum cell voltages stay as they are (per cell, the same for LiHV). Also changed: Betaflight's voltage-based battery % (used when no capacity is set) reads a little lower. Betaflight counts again at the next plug-in. On 5S and up a deep-flat pack can count one cell short at 4.40 V: set Force Cell Count there. Betaflight 2026.12 writes the active battery profile only. The tip comes first on the quad's page, and shows when the craft is set to LiHV (new-craft step 2) or a pack rested over 4.22 V a cell before the first arm. **Change** opens the confirm; the write goes the checked way (disarmed, backup, save, read back). LiHV also switches the pack charge estimate to the LiHV curve.
+
+A 1S LiHV whoop: the tip, with Change.
 
 ### Timer that fits your packs (optional)
 
@@ -307,7 +309,7 @@ Widget settings (tap the widget, hold, **Widget settings**). They are the first-
 | TimerTip | off | Suggest a timer from your usual air time. |
 | SagComp | off | Show the estimated voltage at rest while armed. |
 | ArmedPic | off | Your own picture while armed. |
-| DemoCraft | 1 | Which sample quad Demo shows: 1 a 1S whoop, 2 a 6S 5" freestyle (analog video, current sensor), 3 a 6S LiHV 7" long range with GPS. |
+| DemoCraft | 1 | Which sample quad Demo shows: 1 a 1S LiHV whoop, 2 a 6S 5" freestyle (analog video, current sensor), 3 a 6S LiHV 7" long range with GPS. |
 
 **Armed picture:** put your own PNG or JPG in `/WIDGETS/QuadDeck/img/armed/`, named after the quad (`AIR75.png`) or `all.png`. When you arm, it shows with a bar keeping ARMED, timer, battery and LQ. Tap to return to FLY. Below Betaflight's minimum cell voltage or when the link drops it returns to FLY by itself.
 

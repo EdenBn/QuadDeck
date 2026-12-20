@@ -8,7 +8,7 @@
 -- v = volts a cell; mah / a / t scale the whoop's values; cap mAh; rssi and the packet rate set the margin
 local CRAFTS = {
   { name = "AIR75", uid = "3A010203040506070809C902", cells = 1, cap = 450, mah = 1, a = 1, t = 1, rate = "500Hz", floor = -105, rateI = 5, powI = 3,
-    rssi = -58, sats = 9, video = "digital", chg = "Rates Pitch; Capacity 450 to 650 mAh", hTime = "176,185,192,188,201,178,196,190,205,192", hCap = "530,525,528,520,515,522,518,530" },
+    rssi = -58, sats = 9, video = "digital", chg = "Rates Pitch; Capacity 450 to 650 mAh", hv = "1", full = 4.35, hTime = "176,185,192,188,201,178,196,190,205,192", hCap = "530,525,528,520,515,522,518,530" },
   { name = "APEX5", uid = "3A0102030405060708095F05", cells = 6, cap = 1300, mah = 2.75, a = 4.8, t = 1.1, rate = "250Hz", floor = -108, rateI = 3, powI = 3,
     rssi = -66, video = "analog", chg = "Rates Roll; Motor idle 5.5 to 6.0 %", hTime = "205,212,198,221,209,215,200,218,207,211", hCap = "1290,1285,1280,1276,1270,1272,1268,1265" },
   { name = "LR7", uid = "3A01020304050607080971C7", cells = 6, cap = 1800, mah = 3.7, a = 2.1, t = 2.9, rate = "50Hz", floor = -115, rateI = 0, powI = 4,
