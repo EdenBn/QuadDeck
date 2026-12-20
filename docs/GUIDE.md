@@ -387,6 +387,8 @@ flowchart LR
 
 Before the first change on a quad, save a `diff all` from Betaflight Configurator.
 
+QuadDeck is free software, provided as is, without warranty of any kind. You use it at your own risk: the author is not responsible for any damage or loss, to your radio, your quad, other property or anyone, that comes from using it. Check your radio and your quad before every flight, and fly by your local rules.
+
 ## Questions
 
 ### The tabs don't react
