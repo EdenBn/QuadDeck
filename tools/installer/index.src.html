@@ -196,12 +196,12 @@ function showModels() {
   var KIND = { elrs: "ELRS", sim: "no radio module", other: "other radio link" };
   var h = "";
   if (qd) h += '<p class="muted">You already have a QuadDeck model. Update it, or make another one.</p>' +
-    pick("src", "update:" + qd.file, "<b>Update my QuadDeck model</b> <small>" + esc(qd.name) + " · " + qd.file + "</small>", true);
+    pick("src", "update:" + qd.file, "<b>Update my QuadDeck model</b> <small>" + esc(qd.name) + " · " + qd.file + '</small><span class="chip acc">suggested</span>', true);
   S.models.forEach(function (m) {
     if (m.quaddeck || !m.valid) return;
     h += pick("src", m.file, "<b>" + esc(m.name) + "</b> <small>" + m.file + "</small>" +
       '<span class="chip">' + KIND[m.kind] + "</span>" + (m.file === S.radio.current ? '<span class="chip">in use</span>' : "") +
-      (m.file === sug ? '<span class="chip acc">suggested</span>' : "") +
+      (!qd && m.file === sug ? '<span class="chip acc">suggested</span>' : "") +
       (m.kind === "sim" ? "<br><small>No radio link: fine for sims; for real quads pick your ELRS model.</small>" : ""), !qd && m.file === sug);
   });
   $("models").innerHTML = h || '<div class="note err">No EdgeTX models found on this card.</div>';

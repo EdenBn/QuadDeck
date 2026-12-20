@@ -24,7 +24,7 @@ function draw(spec) {
   var rig = $("rig"), old = rig.querySelector("svg"); if (old) old.remove();
   RIG.r = RIG.mk(rig, spec, spec.board === "tx15" ? { view: [0, 0, 1100, 1180] } : {}); RIG.spec = spec;
   RIG.r.el.classList.add("flat"); RIG.r.focus(LIT[RIG.n || 0]);
-  if (!RIG.leds) { RIG.leds = window.QDLeds(rig, "v=1\non=1\nov.arm=1\n"); RIG.leds.onLed(function (i, r, g, b) { if (RIG.awake) RIG.r.led(i, r, g, b); }); }
+  if (!RIG.leds) { RIG.leds = window.QDLeds(rig, "v=1\non=1\nov.arm=1\n"); RIG.leds.onLed(function (i, r, g, b) { if (RIG.awake && !(RIG.noRings && i < 20)) RIG.r.led(i, r, g, b); }); }
   RIG.r.state({ link: false });
 }
 function wake(board) {
@@ -136,12 +136,12 @@ function showModels() {
   var KIND = { elrs: "ELRS", sim: "no radio module", other: "other radio link" };
   var h = "";
   if (qd) h += '<p class="muted">You already have a QuadDeck model. Update it, or make another one.</p>' +
-    pick("src", "update:" + qd.file, "<b>Update my QuadDeck model</b> <small>" + esc(qd.name) + " · " + qd.file + "</small>", true);
+    pick("src", "update:" + qd.file, "<b>Update my QuadDeck model</b> <small>" + esc(qd.name) + " · " + qd.file + '</small><span class="tag acc">suggested</span>', true);
   S.models.forEach(function (m) {
     if (m.quaddeck || !m.valid) return;
     h += pick("src", m.file, "<b>" + esc(m.name) + "</b> <small>" + m.file + "</small>" +
       '<span class="tag">' + KIND[m.kind] + "</span>" + (m.file === S.radio.current ? '<span class="tag">in use</span>' : "") +
-      (m.file === sug ? '<span class="tag acc">suggested</span>' : "") +
+      (!qd && m.file === sug ? '<span class="tag acc">suggested</span>' : "") +
       (m.kind === "sim" ? "<br><small>No radio link: fine for sims; for real quads pick your ELRS model.</small>" : ""), !qd && m.file === sug);
   });
   $("models").innerHTML = h || '<div class="note err">No EdgeTX models found on this card.</div>';
@@ -198,24 +198,45 @@ function showLights() {
     $("next3").disabled = (sp.rings === "ask" && !document.querySelector('input[name="rings"]:checked')) ||
       (sp.six === "ask" && !hs);
   }
-  $("lights").onchange = chk; chk();
+  $("lights").onchange = function (e) {
+    if (e.target.name === "rings") ringShow(e.target.value === "1");
+    chk();
+  };
+  chk();
 }
-$("back3").onclick = function () { step(2); };
+// Yes: the rings show off the rainbow; No: they go dark (LEDs 0-19 are the two rings)
+function ringShow(on) {
+  if (!RIG.leds) return;
+  RIG.noRings = !on;
+  if (!on) for (var i = 0; i < 20; i++) RIG.r.led(i, 0, 0, 0);
+  RIG.leds.act("theme", on ? "birthday" : "");
+}
+$("back3").onclick = function () { if (RIG.leds) RIG.leds.act("theme", ""); step(2); };
 $("next3").onclick = function () {
   var r = document.querySelector('input[name="rings"]:checked'), hs = document.querySelector('input[name="hasSix"]:checked');
   var lo = document.querySelector('input[name="ledOff"]:checked');
   S.rings = r ? +r.value : null;
   S.free = hs && hs.value === "0" ? [] : [].map.call(document.querySelectorAll('input[name="free"]:checked'), function (i) { return i.value; });
   S.ledOff = lo ? lo.value === "1" : false;
+  if (RIG.leds) RIG.leds.act("theme", "");
   showPlan(); step(4);
 };
+
+// what the install reads or writes: backing up these covers every change, in seconds rather than minutes
+var BAK_DIRS = ["MODELS", "RADIO", "WIDGETS", "SCRIPTS", "IMAGES"];
+function bakWhole() { var b = document.querySelector('input[name="bak"]:checked'); return b && b.value === "all"; }
+function bakLine() {
+  $("bakLine").innerHTML = bakWhole() ? "Back up the whole card, every file, to a folder you choose, and check it. This takes minutes."
+    : "Back up " + BAK_DIRS.map(function (d) { return "<code>" + d + "</code>"; }).join(", ") + " to a folder you choose, and check it: every file the install changes, and your models and radio settings.";
+}
+document.querySelectorAll('input[name="bak"]').forEach(function (i) { i.onchange = bakLine; });
 
 // 5. the plan
 function modelName(f) { var m = S.models.filter(function (x) { return x.file === f; })[0]; return m ? m.name : f; }
 function showPlan() {
   var p = [], target = S.update || QD.nextModelFile(S.models.map(function (m) { return m.file; }));
   S.target = target;
-  p.push("Back up the whole card (" + "every file" + ") to a folder you choose, and check it.");
+  p.push('<span id="bakLine"></span>');
   p.push("Install the QuadDeck widget in <code>WIDGETS/QuadDeck</code>. Your crafts, packs and settings there are kept.");
   p.push("Add <b>Find my quad</b> to the Tools menu (<code>SCRIPTS/TOOLS/QD_Find.lua</code>) and the model picture <code>IMAGES/quaddeck.png</code>.");
   if (S.update) p.push("Update your QuadDeck model <code>" + target + "</code>: picture, " + (S.radio.appMode ? "App mode, " : "") + "widget name.");
@@ -225,6 +246,7 @@ function showPlan() {
   if (S.rings !== null) p.push("Tell QuadDeck the gimbal rings are " + (S.rings ? "fitted" : "not fitted") + ".");
   p.push("Nothing else on the card changes. Your other models are only read.");
   $("plan").innerHTML = p.map(function (x) { return "<li>" + x + "</li>"; }).join("");
+  bakLine();
   $("agree").checked = false; $("go").disabled = true;
 }
 $("agree").onchange = function () { $("go").disabled = !this.checked; };
@@ -247,26 +269,37 @@ async function ensureDir(root, path) {
 }
 function stamp() { var d = new Date(), z = function (n) { return (n < 10 ? "0" : "") + n; };
   return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "-" + z(d.getHours()) + z(d.getMinutes()); }
+// the radio's own write lights: SW1-SW6 fill with the bar, green flash per stage, red if it stops
+var lastSix = -1;
+function bar(v) {
+  $("bar").value = v;
+  var n = Math.round(v * 6);
+  if (RIG.leds && n !== lastSix) { lastSix = n; RIG.leds.act("loading", v); }
+}
+function stage(ok) { if (RIG.leds) RIG.leds.act("flash", ok); }
 function bytes(b64) { var s = atob(b64), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
 
 $("go").onclick = async function () {
   var bakRoot;
   try { bakRoot = await showDirectoryPicker({ id: "quaddeck-backup", mode: "readwrite" }); }
   catch (e) { return; }
-  step(5); $("go").disabled = true;
+  step(5); $("go").disabled = true; lastSix = -1; bar(0);
   try {
     // backup, checked by count and size
     stat("Reading the card...");
-    var all = await listAll(S.sd, "", []), name = "QuadDeck-backup-sd-" + stamp(), bak = await dirOf(bakRoot, name, true);
+    var all = [];
+    if (bakWhole()) await listAll(S.sd, "", all);
+    else for (var bd of BAK_DIRS) if (await exists(S.sd, bd, "dir")) await listAll(await dirOf(S.sd, bd), bd + "/", all);
+    var name = "QuadDeck-backup-sd-" + stamp(), bak = await dirOf(bakRoot, name, true);
     log("Backup: " + all.length + " files to " + name);
     for (var i = 0; i < all.length; i++) {
       var f = await all[i].h.getFile(), parts = all[i].path.split("/"), fn = parts.pop();
       await writeFile(await ensureDir(bak, parts.join("/")), fn, f);
-      $("bar").value = (i + 1) / all.length * 0.8; stat("Backing up " + (i + 1) + " / " + all.length);
+      bar((i + 1) / all.length * 0.8); stat("Backing up " + (i + 1) + " / " + all.length);
     }
     var got = await listAll(bak, "", []);
     if (got.length < all.length) throw new Error("The backup has " + got.length + " of " + all.length + " files. Install stopped; the card is untouched.");
-    log("Backup checked: " + got.length + " files.");
+    log("Backup checked: " + got.length + " files."); stage(true);
 
     // widget files (the card's own crafts/ data is kept)
     stat("Installing QuadDeck...");
@@ -288,9 +321,9 @@ $("go").onclick = async function () {
     for (var k = 0; k < paths.length; k++) {
       var p = paths[k].split("/"), file = p.pop();
       await writeFile(await ensureDir(S.sd, p.join("/")), file, bytes(FILES[paths[k]]));
-      $("bar").value = 0.8 + (k + 1) / paths.length * 0.15;
+      bar(0.8 + (k + 1) / paths.length * 0.15);
     }
-    log("Installed " + paths.length + " files.");
+    log("Installed " + paths.length + " files."); stage(true);
     if (S.rings !== null) {
       var cd = await dirOf(qd, "crafts", true), cur = (await exists(cd, "settings.txt")) ? await readText(cd, "settings.txt") : "";
       await writeFile(cd, "settings.txt", QD.mergeSettings(cur, { rings: S.rings }));
@@ -306,12 +339,14 @@ $("go").onclick = async function () {
     if (S.ledOff && !S.update) t = QD.ledFunctionsOff(t);
     if (S.update && t === S.text[S.update]) log("Your QuadDeck model was up to date.");
     else { await writeFile(md, S.target, t); log((S.update ? "Updated " : "Made ") + "MODELS/" + S.target + "."); }
-    $("bar").value = 1; stat("");
+    bar(1); stat("");
     $("doneWhat").textContent = "Backup in \"" + name + "\". QuadDeck is installed" + (S.update ? " and your model updated." : " and the model \"QuadDeck\" is ready.");
     $("done").hidden = false; $("s5h").textContent = "Done.";
-    if (RIG.leds) RIG.leds.act("flash", true);
+    if (RIG.leds) RIG.leds.act("loading", false);
+    stage(true);
   } catch (err) {
-    stat(""); log("Stopped: " + err.message);
+    if (RIG.leds) RIG.leds.act("loading", false);
+    stage(false); stat(""); log("Stopped: " + err.message);
     $("log").insertAdjacentHTML("afterend", '<div class="note err">' + esc(err.message) + " Your backup folder has everything that was on the card.</div>");
   }
 };

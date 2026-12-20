@@ -78,7 +78,7 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
 
     <section class="step" id="s0">
       <h1>Set up your radio, here.</h1>
-      <p class="lead">Plug it in, and this page reads it. Nothing is written until you say so, and the whole card is backed up first.</p>
+      <p class="lead">Plug it in, and this page reads it. Nothing is written until you say so, and what it changes is backed up first.</p>
       <ol>
         <li>Turn the radio on and plug it into this computer with USB.</li>
         <li>On the radio, choose <b>USB Storage (SD)</b>.</li>
@@ -122,9 +122,11 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
     <section class="step" id="s4" hidden>
       <h2>Here’s the plan.</h2>
       <ul class="plan" id="plan"></ul>
-      <p class="muted">The backup goes to a folder you choose on this computer, checked file by file before anything on the card changes.</p>
+      <p><b>The backup</b><br><small>It goes to a folder you choose on this computer, and is checked before anything on the card changes.</small></p>
+      <label class="pick"><input type="radio" name="bak" value="qd" checked><span><b>What QuadDeck changes</b> <small>models, radio settings, widgets, tools, model pictures. Seconds.</small></span></label>
+      <label class="pick"><input type="radio" name="bak" value="all"><span><b>The whole card</b> <small>every file, sounds and logs too. Minutes.</small></span></label>
       <p class="muted">QuadDeck is free software, provided as is, without warranty of any kind. You use it at your own risk: the author is not responsible for any damage or loss, to your radio, your quad, other property or anyone, that comes from using it. Check your radio and your quad before every flight, and fly by your local rules.</p>
-      <label class="pick"><input type="checkbox" id="agree"><span>This is right: back up the card, then install. I use QuadDeck at my own risk.</span></label>
+      <label class="pick"><input type="checkbox" id="agree"><span>This is right: back up, then install. I use QuadDeck at my own risk.</span></label>
       <div class="row"><button class="btn primary" id="go" disabled>Back up and install</button><button class="btn" id="back4">Back</button></div>
     </section>
 

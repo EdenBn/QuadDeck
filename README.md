@@ -24,7 +24,7 @@ Screens, the full guide and how it works: **[edenbn.github.io/QuadDeck](https://
 ## Install
 
 Open **[the installer](https://edenbn.github.io/QuadDeck/setup.html)** in Chrome or Edge, plug in the radio by USB
-(*USB Storage (SD)*) and follow the steps. It backs up the whole card first and shows what it will write before it
+(*USB Storage (SD)*) and follow the steps. It backs up what it changes first (or the whole card, if you choose) and shows what it will write before it
 writes. Needs a colour touch-screen radio with EdgeTX 2.11+, ExpressLRS with telemetry, and Betaflight 4.3 – 2026.12.
 No Chrome or Edge? The [release zip](../../releases) has the same files and an `INSTALL.txt`.
 
