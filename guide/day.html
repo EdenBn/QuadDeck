@@ -8,7 +8,7 @@
 <link rel="icon" href="../media/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
-<link rel="stylesheet" href="../site.css?v=c22f6bf9">
+<link rel="stylesheet" href="../site.css?v=b7745a75">
 </head>
 <body>
 <a class="skip" href="#doc">Skip to content</a>
@@ -27,7 +27,7 @@
 <p>The block turns red with Betaflight's own reason and the fix, so you don't have to count beeps.</p>
 <figure><img src="../media/sim/fly-throttle.png" alt="THROTTLE: throttle not at zero" width="480" height="320" loading="lazy"><figcaption>THROTTLE: throttle not at zero</figcaption></figure>
 <h3>3. Fly</h3>
-<p>Once armed, the screen stays as it is (unless you chose the armed picture). You're in the goggles, so QuadDeck never talks over EdgeTX: the radio's own voice alarms (telemetry lost, RSSI low) stay as they are. It adds only a buzz for the battery, which EdgeTX doesn't watch per cell: a short buzz at <b>low</b>, a long one at <b>land now</b>. Battery thresholds come from Betaflight, so the radio and your OSD agree. A 3-second grace ignores punch-out sag. If the link drops, the last values stay on screen and the block says when the quad was last seen armed and to turn on the beeper.</p>
+<p>Once armed, the screen stays as it is (unless you chose the armed picture). A tap on the tabs does nothing while armed, so a brushed screen never changes the page; PAGE still does (turn it off in CRAFT › Settings › Screen › Lock tabs while armed). You're in the goggles, so QuadDeck never talks over EdgeTX: the radio's own voice alarms (telemetry lost, RSSI low) stay as they are. It adds only a buzz for the battery, which EdgeTX doesn't watch per cell: a short buzz at <b>low</b>, a long one at <b>land now</b>. Battery thresholds come from Betaflight, so the radio and your OSD agree. A 3-second grace ignores punch-out sag. If the link drops, the last values stay on screen and the block says when the quad was last seen armed and to turn on the beeper.</p>
 <div class="pair"><figure><img src="../media/sim/fly-armed-trail.png" alt="Armed: sticks with a light trail" width="480" height="320" loading="lazy"><figcaption>Armed: sticks with a light trail</figcaption></figure><figure><img src="../media/sim/fly-lost.png" alt="Telemetry lost" width="480" height="320" loading="lazy"><figcaption>Telemetry lost</figcaption></figure></div>
 <h3>4. Land: the pack summary</h3>
 <p>30 seconds after you disarm (or when you unplug the pack after landing) the summary opens, if the pack was armed for 10 seconds or more (a shorter arm is a bench check): armed time (and timer 1 when the model has one), mAh used, lowest voltage under load and at rest, current, a voltage chart and an LQ chart sharing one time line, and up to three findings, worst first. Arm again or tap Close. A link drop while armed is a failsafe, not a landing: no summary opens. Fly the same pack again after its summary and it stays one pack: the day adds only the new air time, and Logs gets the new part as its own line.</p>

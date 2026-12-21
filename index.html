@@ -12,7 +12,7 @@
 <link rel="icon" href="media/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
-<link rel="stylesheet" href="site.css?v=c22f6bf9">
+<link rel="stylesheet" href="site.css?v=b7745a75">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,7 +29,7 @@
       <h1>Your quad, on your radio</h1>
       <p class="lead">A free EdgeTX widget for Betaflight quads on ExpressLRS.</p>
       <div class="actions"><a class="btn primary" href="setup.html">Install in your browser</a><a class="btn" href="guide/">Read the guide</a></div>
-      <p class="meta">Public beta 0.13.0, for colour touch radios. Real screens, from the EdgeTX simulator.</p>
+      <p class="meta">Public beta 0.14.0, for colour touch radios. Real screens, from the EdgeTX simulator.</p>
     </div>
     <div class="pin">
       <div class="cam"><div class="radio">
@@ -46,6 +46,7 @@
       <article class="ch" data-t="12.2" data-e="24" data-focus="screen" data-zoom="screen"><h2>In flight, nothing moves.</h2><p>Link, battery and time left, in big numbers.</p></article>
       <article class="ch" data-shot="media/s/lr7-lost.png" data-focus="leds" data-leds="lost" data-zoom="full"><h2>Link lost: the last values stay.</h2><p>Where it was last seen. The rings turn red.</p></article>
       <article class="ch" data-shot="media/s/lr7-link.png" data-try="link" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>Link and video, from the radio.</h2><p>ELRS presets for each kind of flying, and your VTX.</p></article>
+      <article class="ch" data-shot="media/s/nav.png" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>Video gone? Fly by the instruments.</h2><p>Horizon, height, speed and the way home, for the quads you turn it on for.</p></article>
       <article class="ch" data-shot="media/s/apex5-summary.png" data-try="pack" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>Landed: what the pack did.</h2><p>Time, mAh, sag and amps, with what to change.</p></article>
       <article class="ch" data-shot="media/s/quad.png" data-focus="leds" data-leds="hello" data-zoom="full"><h2>A new quad? It knows it.</h2><p>Plug in a pack, and it knows which quad it is.</p></article>
       <article class="ch" data-shot="media/s/air75-lihv.png" data-try="lihv" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>LiHV on a whoop? Fixed in one tap.</h2><p>Betaflight reads a full 1S LiHV as 2S and warns at once. One tap fixes it.</p></article>
@@ -92,8 +93,9 @@
       <li>Open the installer in Chrome or Edge.</li>
       <li>It backs up the card first.</li>
     </ol>
-    <div class="actions"><a class="btn primary" href="setup.html">Open the installer</a></div>
-    <p class="alt">Or <a href="https://github.com/EdenBn/QuadDeck/releases/latest">download the zip</a>.</p>
+    <div class="actions"><a class="btn primary" href="setup.html">Open the installer</a> <a class="btn" href="settings.html">Settings</a></div>
+    <p class="alt" id="zipAlt" hidden>This browser can't open the radio's card. Use Chrome or Edge on a computer, or <a href="https://github.com/EdenBn/QuadDeck/releases/latest">download the zip</a> and copy it by hand.</p>
+    <script>if (!("showDirectoryPicker" in window)) document.getElementById("zipAlt").hidden = false;</script>
   </div>
   <table class="needs">
     <caption>What it needs</caption>
@@ -112,7 +114,7 @@
 </div></footer>
 
 <a class="totop" href="#main" aria-label="Back to the top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></a>
-<script src="leds.js?v=ef544ab1"></script>
-<script type="module" src="site.js?v=11756582"></script>
+<script src="leds.js?v=59d74d70"></script>
+<script type="module" src="site.js?v=db2ca9d2"></script>
 </body>
 </html>

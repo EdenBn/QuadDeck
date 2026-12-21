@@ -8,7 +8,7 @@
 <link rel="icon" href="../media/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
-<link rel="stylesheet" href="../site.css?v=c22f6bf9">
+<link rel="stylesheet" href="../site.css?v=b7745a75">
 </head>
 <body>
 <a class="skip" href="#doc">Skip to content</a>
@@ -25,6 +25,16 @@
 <tr><td>Radio</td><td>An EdgeTX colour touch-screen radio with EdgeTX 2.11 or newer (2.12+ opens it full screen by itself). Checked: RadioMaster TX15 (480 × 320) and TX16S (480 × 272).</td></tr>
 <tr><td>Link</td><td>ExpressLRS with telemetry on (the default Telem Ratio, Std, works). "Off" sends none; "Race" sends none while armed, so in flight there is no LQ, voltage or arm state (QuadDeck knows this and doesn't call it a failsafe).</td></tr>
 <tr><td>Quad</td><td>Betaflight 4.3, 4.4, 4.5, 2025.12 and 2026.12 (every MSP layout checked against their source). Older or newer versions are shown read-only.</td></tr>
+</table>
+<h3>Versions</h3>
+<table>
+<tr><th>Version</th><th>Status</th></tr>
+<tr><td>EdgeTX 2.10 and older</td><td>Not supported: they lack the screen functions QuadDeck is built with.</td></tr>
+<tr><td>EdgeTX 2.11</td><td>Works in the 2.11.9 simulator (Jumper T15, 480 × 320): FLY, TUNE, LINK, SWITCH, CRAFT, Settings and Nav open full screen with no errors. Not tried on a radio. The TX15 needs 2.12 or newer.</td></tr>
+<tr><td>EdgeTX 2.12</td><td>Tested: the version QuadDeck is built and tested on, on the TX15 and in the simulator.</td></tr>
+<tr><td>EdgeTX 3.0 (release candidate)</td><td>Works in the 3.0.0-rc1 TX15 simulator: FLY, TUNE, LINK, SWITCH, CRAFT, Settings and Nav open full screen with no errors. Not tried on a radio. CRAFT › Settings marks it "newer than tested".</td></tr>
+<tr><td>ExpressLRS 3.x and 4.x</td><td>LINK finds each setting by name, checked against the 3.6 and 4.1 sources. Module and receivers must share a major version.</td></tr>
+<tr><td>Betaflight 4.3 to 2026.12</td><td>Read and write, every layout checked against its source. Any other version, or a layout QuadDeck doesn't know: read-only.</td></tr>
 </table>
 <h3>1. Back up the SD card</h3>
 <p>Copy the whole SD card to your computer first. Then, if anything looks wrong, you can put it back exactly as it was. (From the project folder, <code>tools\install.ps1 -Sd E: -Go</code> does steps 1 and 2 in one go: full backup, file count checked, then only the widget folder is copied.)</p>
@@ -44,8 +54,14 @@
 <p>Turn on the <b>Demo</b> option (Settings below) to see every screen with sample data and hear nothing sent anywhere; turn it off to fly. Then plug in a quad: FLY shows "Reading FC", then the craft name, its arming state and its mode switches.</p>
 <h3>6. More quads</h3>
 <p>Bind every quad to this same model with the same bind phrase. Each one is recognised by its flight controller the moment it connects; there is nothing to pick.</p>
+<h3>Versions and updates</h3>
+<p>On the setup page, after you connect the radio, <b>Versions and updates</b> shows your EdgeTX version, the ELRS module's major version and each quad's Betaflight (QuadDeck saves those when it sees them), next to the newest official releases and what QuadDeck is tested with. It suggests the newest tested version, and says so when something newer is out but not tested yet. It never flashes anything.</p>
+<ul>
+<li><b>EdgeTX</b>: download the official firmware zip from the link it gives, and drop it on the page. The page opens it, finds your radio's file and checks it was built for your radio. On radios with an STM32H7 chip (TX15, TX16S MK3, GX15 and others) EdgeTX updates from the radio's own <code>EDGETX_UF2</code> USB drive in bootloader mode, so the page lets you save the file and lists the steps. On other radios it can copy the file into the card's <code>FIRMWARE</code> folder, after a checked backup and only when you press the button; you then write it from the radio's bootloader.</li>
+<li><b>ExpressLRS</b>: use the official ExpressLRS Web Flasher or Configurator, with the version the page names. The radio module and every receiver must run the same major version: 4.x doesn't link with 3.x.</li>
+</ul>
 <h3>Remove it</h3>
-<p>Delete <code>/WIDGETS/QuadDeck/</code> and pick another widget for that screen. What it may have changed in the model, each only after you asked: Timer 1 (the timer tip), the RGB LED special functions (paused while TXled runs; switch TXled off first and they come back) and the internal module during a USB sim session (Stop puts it back).</p>
+<p>Delete <code>/WIDGETS/QuadDeck/</code> and pick another widget for that screen. What it may have changed in the model, each only after you asked: Timer 1 (the timer tip), the RGB LED special functions (paused while TXled runs; switch TXled off first and they come back) and the internal module during a USB sim session (Stop puts it back). The setup page sets the <b>QuadDeck theme</b> (EdgeTX's menus in QuadDeck's colours, grey outlines and a yellow frame where the wheel is; without it every control gets EdgeTX's blue outline): pick another in <b>SYS → Themes</b>, or open the setup page again and use <b>Back to how it was</b>, which puts your theme back, or puts a whole backup it made back on the card.</p>
 <p><b>Nothing to set up on the quad for tuning.</b> Reading and changing Betaflight settings travels over the same ELRS telemetry link (the way the Betaflight TX Lua does). If FLY says <b>No FC data</b> while the receiver is linked: turn on Telemetry in Betaflight's Receiver tab, and check the radio model is the one this receiver is bound to (Model Match).</p>
 <p>QuadDeck writes only inside <code>/WIDGETS/QuadDeck/</code>: one small file per quad and a backup of every value it changes.</p>
   <nav class="pager" aria-label="Previous and next"><a class="prev" href="./"><small>Previous</small>Overview</a><a class="next" href="day.html"><small>Next</small>A day at the field</a></nav>

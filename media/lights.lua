@@ -7,29 +7,34 @@
   layout = { left = {ids}, right = {ids}, buttons = {6 ids}, leftAt = {startDeg, dir}, rightAt = {...} }
   (angles as EdgeTX getRGBLedInfo(): 0° = right, 90° = up, dir -1 = clockwise). Default: TX15.
     Lt.config(cfg) -> clean cfg   cfg = { on, sim, maxBright, disarmed = look, armed = look,
-                                          switches = { { sw = "SA", look = look }, ... }, overlays = { heat = true } }
+                                          switches = { { sw = "SA", look = look }, ... }, ground = choice, air = choice,
+                                          stLeft = pack|heat, sag = pack|red, six = follow|pack|radio, idle,
+                                          seasons = off|all|<show> }
+    six = pack: the six show the quad's pack (the radio's battery, s.tx, with no quad), radio: always the radio's,
+    whatever owns the rings. Lt.try(choice | nil): an In flight choice plays on the ground (TXled, a few seconds). idle: a minute untouched on the ground, everything dims and
+    breathes slowly; a stick, a switch or arming wakes it at once. Lt.seasonOf(y, m, d) -> a show for that date or nil;
+    Lt.season(name | nil) plays it on the ground in place of the choice (switch looks and previews stay above it).
+    One owner for the rings per state: ground = look|status|police|rainbow|<show>, air = the same + heat|rpm
+    (status = Flight status: the pack on the left ring and the six, the link on the right, GPS lock first on the ground).
     look = { effect = solid|stick|breathe|gradient|rainbow|police|off, color = {r,g,b}, color2, bright = 0..1 }
     cfg.buttons = auto | radio | all (SW1-SW6: a button set as a switch keeps the model's ON / OFF colours and the
       free ones follow the rings / never touched / all six driven, the one that is on bright, the rest dim)
     cfg.fb = feedback lights (hello, page sweep, write progress and result); failsafe is not part of it
     Lt.step(nowMs, s) -> true when it ran (≤ 15 Hz). s = { armed, prearm, link, failsafe, thr, ail, ele, rud, btn = {6 bools}
-      (-1024..1024), pack (0..1), lq (0..100), sats, switches = { SA = true }, sim, inUse = {6 bools: set as a switch} }
-    Lt.loading(f 0..1 | nil = busy | false = done), Lt.flash(ok): buttons and rings. Lt.hello(r, g, b): a sweep around both rings
-      + a button fade. Lt.nav(page, dir): page = a sweep left ring > SW1-SW6 > right ring (dir -1 = back), else a
+      (-1024..1024), pack (0..1), lq (0..100), margin (dB), sats, switches = { SA = true }, sim, inUse = {6 bools: set as a switch} }
+    Lt.loading(f 0..1 | nil = busy | false = done), Lt.flash(ok): buttons and rings. Lt.hello(r, g, b, fill): a sweep around both rings
+      + a button fade (fill: the greeting, both rings and the six fill once and fade). Lt.nav(page, dir): page = a sweep left ring > SW1-SW6 > right ring (dir -1 = back), else a
       button blink. All disarmed only.
     Lt.find(level 0..1 | nil): Geiger pulse on both rings. Lt.preview(look | nil): show a look being edited (disarmed).
     Lt.serialize(cfg) -> "v=1\n..."; Lt.parse(text) -> clean cfg | nil. Lt.themes: holiday looks, shown on a tap (Lt.preview), never saved or flown.
-  Layers, top first: failsafe > feedback (disarmed) > overlays > switch looks (newest first) > Armed / Disarmed look.
-  Nothing flashes faster than 3 / s; armed: 2 / s and police becomes solid.
+  Layers, top first: failsafe > feedback (disarmed) > Find > arm state (PREARM, the 2 s green) > preview > switch look
+  (newest first) > the state's choice. Nothing flashes faster than 3 / s, except police.
 ]]
 local floor, min, max, cos, sin, sqrt, pi = math.floor, math.min, math.max, math.cos, math.sin, math.sqrt, math.pi
 local EFFECTS = { solid = 1, stick = 1, breathe = 1, gradient = 1, rainbow = 1, police = 1, off = 1 }
-local OVERLAYS = { "find", "arm", "gauge", "gps", "rpm", "heat" }   -- top first
-local OV_DEF = { find = true, heat = true }
--- overlays that cannot share the rings (the upper one hides the other): one on turns these off.
--- Heat (left ring) and GPS (right ring) fit together; Find and arm state fit with all.
-local CLASH = { heat = { rpm = true, gauge = true }, rpm = { heat = true, gauge = true, gps = true },
-                gauge = { heat = true, rpm = true, gps = true }, gps = { rpm = true, gauge = true } }
+local SHOWN = { look = 1, status = 1, police = 1, rainbow = 1, xmas = 1, hanukkah = 1, birthday = 1, halloween = 1 }
+local GROUND, AIR = SHOWN, { heat = 1, rpm = 1 }
+for k in pairs(SHOWN) do AIR[k] = 1 end
 local BTN = { auto = 1, radio = 1, all = 1 }
 local OLD_BTN = { look = "auto", ind = "auto", pos = "all" }    -- 0.11 names
 local WHITE, GREEN, AMBER, RED = { 200, 200, 200 }, { 0, 220, 60 }, { 255, 140, 0 }, { 255, 0, 0 }
@@ -40,6 +45,7 @@ local DEF = { disarmed = { effect = "solid", color = WHITE, color2 = { 0, 0, 0 }
 local TX15 = { right = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 }, left = { 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 },
                buttons = { 20, 21, 22, 23, 24, 25 }, rightAt = { 190, -1 }, leftAt = { 10, -1 } }
 
+local THEME_OF = { hanukkah = 1, xmas = 1, halloween = 1 }   -- the shows Seasons can play
 local function lk(effect, c1, c2, bright, show) return { effect = effect, color = c1, color2 = c2, bright = bright, show = show } end
 -- Armed looks stay calm: no police / rainbow.
 local THEMES = {
@@ -52,6 +58,22 @@ local THEMES = {
   { name = "halloween", label = "Halloween", disarmed = lk("gradient", { 255, 90, 0 }, { 120, 0, 200 }, 0.4, "halloween"),
     armed = lk("solid", { 255, 90, 0 }, { 0, 0, 0 }, 0.3) },
 }
+
+-- Seasons: a show plays on the ground on its days. Hanukkah moves with the Hebrew calendar: its first day each year.
+local HANUKKAH = { [2026] = 338, [2027] = 358, [2028] = 347, [2029] = 335, [2030] = 354, [2031] = 343, [2032] = 332,
+                   [2033] = 350, [2034] = 340, [2035] = 359 }   -- day of the year of the first candle (2026: Dec 4)
+local function yday(y, m, d)
+  local c = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 }
+  return c[m] + d + ((m > 2 and y % 4 == 0 and (y % 100 ~= 0 or y % 400 == 0)) and 1 or 0)
+end
+local function seasonOf(y, m, d)
+  if type(y) ~= "number" or type(m) ~= "number" or type(d) ~= "number" or m < 1 or m > 12 then return end
+  local n = yday(y, m, d)
+  local function hk(yy, from) local h = HANUKKAH[yy]; return h and from >= h and from <= h + 8 end   -- the first candle to the eighth day
+  if hk(y, n) or (m == 1 and hk(y - 1, n + yday(y - 1, 12, 31))) then return "hanukkah" end   -- (it can run into January)
+  if m == 12 and d >= 20 and d <= 26 then return "xmas" end
+  if m == 10 and d >= 25 then return "halloween" end
+end
 
 local function num(v, lo, hi, d)
   if type(v) ~= "number" or v ~= v then return d end
@@ -66,25 +88,28 @@ local function colour(c, d)
   end
   return o
 end
-local function cleanLook(l, d)
+local function cleanLook(l, d, state)                -- state looks: police and rainbow are choices of their own
   if type(l) ~= "table" then l = {} end
-  return { effect = EFFECTS[l.effect] and l.effect or d.effect, color = colour(l.color, d.color),
+  local e = EFFECTS[l.effect] and not (state and (l.effect == "police" or l.effect == "rainbow")) and l.effect
+  return { effect = e or d.effect, color = colour(l.color, d.color),
            color2 = colour(l.color2, d.color2), bright = floor(num(l.bright, 0, 1, d.bright) * 100 + 0.5) / 100 }
 end
 -- Bad or missing values fall back to safe defaults; unknown fields are dropped.
 local function clean(cfg)
   if type(cfg) ~= "table" then cfg = {} end
   local c = { on = cfg.on == true, sim = cfg.sim == true, maxBright = floor(num(cfg.maxBright, 0.05, 1, 0.5) * 100 + 0.5) / 100,
-              disarmed = cleanLook(cfg.disarmed, DEF.disarmed),
-              armed = cleanLook(cfg.armed, DEF.armed), switches = {}, overlays = {},
-              buttons = BTN[cfg.buttons] and cfg.buttons or OLD_BTN[cfg.buttons] or "auto", fb = cfg.fb ~= false }
+              disarmed = cleanLook(cfg.disarmed, DEF.disarmed, true),
+              armed = cleanLook(cfg.armed, DEF.armed, true), switches = {},
+              buttons = BTN[cfg.buttons] and cfg.buttons or OLD_BTN[cfg.buttons] or "auto", fb = cfg.fb ~= false,
+              stLeft = cfg.stLeft == "heat" and "heat" or "pack", sag = cfg.sag == "red" and "red" or "pack",
+              six = (cfg.six == "pack" or cfg.six == "radio") and cfg.six or "follow", idle = cfg.idle ~= false,
+              seasons = (cfg.seasons == "all" or THEME_OF[cfg.seasons]) and cfg.seasons or "off" }
+  -- 0.13 settings (overlays, police / rainbow looks) become the two choices; heat was on by default
   local ov = type(cfg.overlays) == "table" and cfg.overlays or {}
-  for _, n in ipairs(OVERLAYS) do
-    if type(ov[n]) == "boolean" then c.overlays[n] = ov[n] else c.overlays[n] = OV_DEF[n] == true end
-  end
-  for _, n in ipairs(OVERLAYS) do                     -- an old clash: keep the one that showed (the upper one)
-    if c.overlays[n] then for m in pairs(CLASH[n] or {}) do c.overlays[m] = false end end
-  end
+  local function eff(l) local e = type(l) == "table" and l.effect; return (e == "police" or e == "rainbow") and e end
+  c.ground = GROUND[cfg.ground] and cfg.ground or (ov.gauge or ov.gps) and "status" or eff(cfg.disarmed) or "look"
+  c.air = AIR[cfg.air] and cfg.air or ov.rpm and "rpm" or ov.gauge and "status" or eff(cfg.armed) == "rainbow" and "rainbow"
+    or ov.heat ~= false and "heat" or "look"
   for _, e in ipairs(type(cfg.switches) == "table" and cfg.switches or {}) do
     if type(e) == "table" and type(e.sw) == "string" and string.find(e.sw, "^%w+$") and #c.switches < 8 then
       c.switches[#c.switches + 1] = { sw = e.sw, look = cleanLook(e.look, DEF.disarmed) }
@@ -119,19 +144,15 @@ local function stick(s, R)
   end
   return R.cx, R.cy, R.cm
 end
--- Liquid level: lit when the LED's height (0 bottom .. 1 top) is below the level.
-local function below(R, k, lv) return (R.y[k] + 1) / 2 < lv end
 
--- Overlays: full-brightness r, g, b, or nil to show the layer below.
-local OV = {}
-function OV.find(t, s, R, k, calm, Lt)
+-- Find and arm state, above the rings' owner: full-brightness r, g, b, or nil to show the layer below.
+local function find(t, R, k, calm, Lt)
   local lv = Lt.lv
-  if not lv then return end
   local p = max(calm and 500 or 350, 1500 - 1150 * lv)   -- faster ticks when warmer, never over 3 / s
   if t % p >= 100 then return 0, 0, 0 end
   return mix(BLUE, YELLOW, lv)
 end
-function OV.arm(t, s, R, k, calm, Lt)
+local function arm(t, s, Lt)
   if s.armed then
     if Lt.armedAt and t - Lt.armedAt < 2000 then return GREEN[1], GREEN[2], GREEN[3] end
   elseif s.prearm then
@@ -139,45 +160,48 @@ function OV.arm(t, s, R, k, calm, Lt)
     return AMBER[1] * w, AMBER[2] * w, AMBER[3] * w
   end
 end
-local function level(v, warn, crit, R, k)
-  if not below(R, k, v) then return 0, 0, 0 end
-  local c = v <= crit and RED or v <= warn and AMBER or WHITE   -- neutral when normal (21.13)
-  return c[1], c[2], c[3]
-end
-function OV.gauge(t, s, R, k)
-  if R.left and s.pack then return level(num(s.pack, 0, 1, 0), 0.3, 0.15, R, k) end
-  if not R.left and s.lq then return level(num(s.lq, 0, 100, 0) / 100, 0.7, 0.5, R, k) end
-end
-function OV.gps(t, s, R, k)
-  if R.left or not s.sats then return end
-  if not below(R, k, min(1, s.sats / 12)) then return 0, 0, 0 end
-  local c = s.sats >= 8 and GREEN or WHITE    -- green = ready (confirmed)
-  return c[1], c[2], c[3]
-end
-function OV.heat(t, s, R, k)
-  if not R.left or not s.armed then return end   -- in flight only: on the bench the throttle means nothing
-  if not below(R, k, ((s.thr or -1024) + 1024) / 2048) then return end
-  local h = (R.y[k] + 1) / 2                 -- red at the bottom, white-hot at the top
+local function thr01(s) return min(1, max(0, ((s.thr or -1024) + 1024) / 2048)) end
+-- Throttle heat: the left ring fills with the throttle, red at the bottom to white-hot at the top, dark above
+local function heat(s, R, k)
+  local h = (R.y[k] + 1) / 2
+  if h >= thr01(s) then return 0, 0, 0 end
   return 255, 40 + 200 * h, h > 0.7 and (h - 0.7) * 600 or 0
 end
 
--- F1 RPM (key "rpm", off by default): shift lights, as on an F1 steering wheel: armed, the throttle fills both rings from the
--- bottom, green (cruise, to 40 %), amber (punch, to 75 %), red at the top; the six light one by one in the same
--- colours; over 95 % everything flashes red, 2.5 a second ("shift now", under the 3 / s limit). With a Stick look a white LED shows
--- where each stick points, on top of it all.
-local function thr01(s) return min(1, max(0, ((s.thr or -1024) + 1024) / 2048)) end
+-- F1 RPM: shift lights, as on an F1 steering wheel: the throttle fills both rings from the bottom, green (cruise,
+-- to 40 %), amber (punch, to 75 %), red at the top; the six light one by one in the same colours; over 95 %
+-- everything flashes red, 2.5 a second ("shift now"). With a Stick look a white LED shows where each stick points.
 local function f1(x) return x < 0.4 and GREEN or x < 0.75 and AMBER or RED end   -- cruise / punch / near the top
-function OV.rpm(t, s, R, k, calm, Lt)
-  if not s.armed or R.left == nil then return end
-  if Lt.stickLook then                                 -- with a Stick look: a white LED where the stick points, on top
+local function rpm(t, s, R, k, Lt)
+  if Lt.stickLook then
     local x, y, m = stick(s, R)
     if m > 0.15 and (x * R.x[k] + y * R.y[k]) / m > 0.94 then return WHITE[1], WHITE[2], WHITE[3] end
   end
   local v = thr01(s)
   if v > 0.95 then if t % 400 < 200 then return RED[1], RED[2], RED[3] end return 0, 0, 0 end
-  if not below(R, k, v) then return 0, 0, 0 end
-  local c = f1((R.y[k] + 1) / 2)
+  local h = (R.y[k] + 1) / 2
+  if h >= v then return 0, 0, 0 end
+  local c = f1(h)
   return c[1], c[2], c[3]
+end
+
+-- Flight status. The pack: six green when full, going out as it drains (the top one dims first), amber at 30 %,
+-- red at 15 %. Under load the voltage sags: the part it takes off blinks, 2 a second, in the pack's colour (red when
+-- the sag takes it under 15 %, or always red if chosen). x = the LED's place from the bottom (0..1), w = its share.
+local function packC(v) return v <= 0.15 and RED or v <= 0.3 and AMBER or GREEN end
+local function pack(P, t, x, w)
+  if x + w <= P.load then return P.c, 1 end
+  if x < P.rest then
+    if P.sag then return P.sc, t % 500 < 250 and 1 or 0 end
+    local f = w > 0 and (P.rest - x) / w or 1
+    return P.c, f < 1 and 0.25 + 0.75 * f or 1
+  end
+  return P.c, 0
+end
+-- a level bar (the link, GPS satellites) on a ring: lit up to v in colour c
+local function bar(B, R, k)
+  if (R.y[k] + 1) / 2 >= B.v then return 0, 0, 0 end
+  return B.c[1], B.c[2], B.c[3]
 end
 
 -- Police: five light-bar patterns, 4 s each. Left ring / left buttons red, right blue. Every LED stays within
@@ -287,11 +311,11 @@ function SHOW.halloween(t, R, k, b)
 end
 
 local gT, gC, gS = -1, 1, 0                       -- the gradient's angle, worked out once a frame (CPU)
-local function look(L, t, s, R, k, calm, cap)
+local function look(L, t, s, R, k, cap)
   local e, c, b = L.effect, L.color, min(L.bright, cap)
   if e == "off" then return 0, 0, 0 end
   if L.show and SHOW[L.show] then return SHOW[L.show](t, R, k, b) end
-  if e == "police" and not calm then return police(t, R, k, b) end
+  if e == "police" then return police(t, R, k, b) end
   local w = b
   if e == "breathe" then w = b * (0.15 + 0.85 * (0.5 - 0.5 * cos(2 * pi * t / 4000)))
   elseif e == "gradient" then
@@ -320,6 +344,12 @@ local function button(Lt, t, j, cap)
   if f then
     if t - f.t < 400 then local c = f.ok and GREEN or RED; return c[1] * cap, c[2] * cap, c[3] * cap end
     return 0, 0, 0
+  end
+  if h and h.fill then                           -- the greeting: the six light one by one with the rings, then fade
+    local u = t - h.t
+    if u < 800 and (j - 1) / 6 >= u / 800 then return 0, 0, 0 end
+    local w = cap * 0.6 * (u < 800 and 1 or max(0, 1 - (u - 800) / 700))
+    return h.c[1] * w, h.c[2] * w, h.c[3] * w
   end
   if h then
     local w = cap * (1 - math.abs((t - h.t) / 750 - 1))   -- fade in, fade out
@@ -367,6 +397,12 @@ end
 local function hello(Lt, t, R, k, cap)
   local h = Lt.he
   if not h then return end
+  if h.fill then                                              -- the greeting: fill round in 0.8 s, then fade out in 0.7
+    local u = t - h.t
+    if u < 800 and (k - 1) / R.n >= u / 800 then return 0, 0, 0 end
+    local w = cap * 0.6 * (u < 800 and 1 or max(0, 1 - (u - 800) / 700))
+    return h.c[1] * w, h.c[2] * w, h.c[3] * w
+  end
   local d = ((t - h.t) / 1500 * R.n - (k - 1)) % R.n          -- LEDs behind the head
   if d > 3 then return end
   local w = cap * 0.5 * (1 - d / 3)
@@ -402,17 +438,16 @@ return function(out, layout)
   layout = layout or detect()
   if out.noRings then layout = { left = {}, right = {}, buttons = layout.buttons } end   -- the installer asked: no rings fitted
   local rings = { ring(layout.left or {}, layout.leftAt, true), ring(layout.right or {}, layout.rightAt, false) }
-  local Lt = { themes = THEMES, clash = CLASH, layout = layout, last = {} }
+  local Lt = { themes = THEMES, layout = layout, last = {}, seasonOf = seasonOf }
   local row = { n = #(layout.buttons or {}), x = {}, y = {} }      -- SW1-SW6 in a line, for the looks
   for j = 1, row.n do row.x[j], row.y[j] = row.n > 1 and (j - 1) / (row.n - 1) * 2 - 1 or 0, 0 end
   local C = clean()
+  -- police, rainbow and the shows as the state's choice: a look of their own at full brightness (the cap still holds)
+  local CH = { police = lk("police", RED, BLUE, 1), rainbow = lk("rainbow", WHITE, WHITE, 1) }
+  for _, t in ipairs(THEMES) do CH[t.name] = lk("solid", WHITE, WHITE, 1, t.name) end
 
-  local still                                    -- every look solid / off: nothing to animate
   function Lt.config(cfg)
     C = clean(cfg)
-    local function st(l) return l.effect == "solid" or l.effect == "off" end
-    still = st(C.disarmed) and st(C.armed)
-    for _, e in ipairs(C.switches) do still = still and st(e.look) end
     Lt.at = nil                                  -- a new setting shows at once
     return C
   end
@@ -420,7 +455,9 @@ return function(out, layout)
   function Lt.loading(f) if f == false or not C.fb then Lt.ld = nil else Lt.ld = { f = type(f) == "number" and num(f, 0, 1, 0) or nil } end end
   function Lt.flash(ok) Lt.fl = C.fb and { ok = ok and true or false } or nil end
   function Lt.nav(page, dir) Lt.nv = C.fb and { page = page and true or false, dir = dir == -1 and -1 or 1 } or nil end
-  function Lt.hello(r, g, b) Lt.he = C.fb and { c = colour({ r, g, b }, WHITE) } or nil end
+  function Lt.hello(r, g, b, fill) Lt.he = C.fb and { c = colour({ r, g, b }, WHITE), fill = fill and true or nil } or nil end
+  function Lt.season(name) Lt.ssn = name and CH[name] and name or nil; Lt.at = nil end
+  function Lt.try(name) Lt.tr = name and AIR[name] and name or nil; Lt.at = nil end
   function Lt.find(lv) Lt.lv = type(lv) == "number" and num(lv, 0, 1, 0) or nil end
   function Lt.preview(l)                              -- the look being edited, or a theme show; disarmed only
     Lt.pv = l and cleanLook(l, DEF.disarmed) or nil
@@ -431,6 +468,8 @@ return function(out, layout)
   local function push(i, r, g, b)
     local v = -1
     if r then                                  -- clamp and round inline: this runs for every LED, 20 times a second
+      local f = Lt.fI
+      if f then r, g, b = r * f, g * f, b * f end
       r = r > 255 and 255 or r < 0 and 0 or floor(r + 0.5)
       g = g > 255 and 255 or g < 0 and 0 or floor(g + 0.5)
       b = b > 255 and 255 or b < 0 and 0 or floor(b + 0.5)
@@ -443,15 +482,67 @@ return function(out, layout)
   end
 
   function Lt.step(now, s)
-    if Lt.at and now >= Lt.at and now - Lt.at < 66 then return false end   -- ≤ 15 Hz (CPU: the radio UI shares it)
     s = s or {}
-    -- nothing moving (solid looks; no feedback, Find, PREARM, arm flash or heat): twice a second is enough;
-    -- any change of state, a switch or a button shows at once (sig), and the frame after an animation ends
+    -- what owns the rings this step, chosen once (not per LED): a preview, a switch look, or the state's choice
+    local L, m = s.armed and C.armed or C.disarmed, s.armed and C.air or C.ground
+    if Lt.ssn and not s.armed then m = Lt.ssn end   -- a season's show on the ground, under switch looks and previews
+    for j = #C.switches, 1, -1 do               -- newest switch first
+      if s.switches and s.switches[C.switches[j].sw] then L, m = C.switches[j].look, "look"; break end
+    end
+    if Lt.tr and not s.armed then L, m = C.armed, Lt.tr end   -- trying an In flight choice on the ground
+    if Lt.pv and not s.armed then L, m = Lt.pv, "look" end
+    if CH[m] then L, m = CH[m], "look" end
+    if (m == "heat" or m == "rpm") and not s.armed and not Lt.tr then m = "look" end
+    Lt.stickLook = L.effect == "stick"
+    -- stick lights 20 a second, the rest 15 (CPU: the radio UI shares it)
+    if Lt.at and now >= Lt.at and now - Lt.at < (Lt.fI and 100 or (Lt.stickLook or m == "rpm") and 50 or 66) then return false end
+    -- Flight status: the pack (rest level, sag under load) and the link, worked out once a step
+    local P, B
+    if m == "status" or C.six == "pack" then
+      local p = num(s.pack, 0, 1, nil)
+      if p then
+        if not Lt.rest or p > Lt.rest or not s.armed or thr01(s) < 0.2 then Lt.rest = p end   -- at rest: low throttle
+        local sag = Lt.rest - p > 0.03                -- a small dip is noise, not sag
+        local c = packC(Lt.rest)
+        P = { rest = Lt.rest, load = sag and p or Lt.rest, sag = sag, c = c, sc = (C.sag == "red" or p <= 0.15) and RED or c }
+      end
+      if m == "status" and s.link then
+        if not s.armed and s.sats and s.sats < 8 then B = { v = s.sats / 12, c = WHITE }    -- GPS lock first
+        elseif s.margin then B = { v = min(1, max(0, s.margin / 30)), c = s.margin < 5 and RED or s.margin < 10 and AMBER or WHITE }
+        elseif s.lq then B = { v = s.lq / 100, c = s.lq < 50 and RED or s.lq < 70 and AMBER or WHITE } end
+      end
+    end
+    -- the six as a battery: the quad's pack, or the radio's (no quad, or chosen): no sag on the radio
+    local P6 = C.six == "pack" and P
+    local tx = num(s.tx, 0, 1, nil)
+    if C.six ~= "follow" and not P6 and tx then P6 = { rest = tx, load = tx, c = packC(tx) } end
+    -- nothing moving (a still look, bars that did not cross an LED): twice a second is enough; any change shows at once
     local sig, bit = (s.armed and 1 or 0) + (s.failsafe and 2 or 0) + (s.link and 4 or 0) + (s.sim and 8 or 0), 16
     for _, e in ipairs(C.switches) do if s.switches and s.switches[e.sw] then sig = sig + bit end; bit = bit * 2 end
     for j = 1, 6 do if s.btn and s.btn[j] then sig = sig + bit end; bit = bit * 2 end
-    local anim = not still or Lt.fl or Lt.he or Lt.ld or Lt.nv or Lt.pv or Lt.lv or s.prearm
-      or (Lt.armedAt and now - Lt.armedAt < 2100) or (s.armed and (C.overlays.heat or C.overlays.rpm))
+    -- idle: a minute with no stick, switch or state change on the ground, then everything breathes, dimmed
+    local mv, ax = Lt.swSig ~= sig, Lt.ax or {}
+    for _, a in ipairs({ "thr", "ail", "ele", "rud" }) do
+      local v = s[a] or 0
+      if ax[a] and math.abs(v - ax[a]) > 40 then mv = true end
+      ax[a] = v
+    end
+    Lt.ax, Lt.swSig = ax, sig
+    if mv or not Lt.moved or s.armed or s.prearm or s.failsafe or Lt.pv or Lt.lv or Lt.fl or Lt.he or Lt.ld or Lt.nv then Lt.moved = now end
+    local idle = C.on and C.idle and now - Lt.moved >= 60000
+    if idle then                                   -- fades from full to the breath in 2 s, then 0.15..0.5, 6 s a breath
+      local u = now - Lt.moved - 60000
+      local br = 0.15 + 0.35 * (0.5 - 0.5 * cos(2 * pi * u / 6000))
+      Lt.fI = 1 - min(1, u / 2000) * (1 - br)
+    else Lt.fI = nil end
+    local q = (m == "look" or CH[m]) and "" or m == "status" and ((B and floor(B.v * 20) or "-") .. "")
+      or floor(thr01(s) * 20)
+    if P then q = q .. "/" .. floor(P.rest * 60) .. "/" .. floor(P.load * 60) end
+    if P6 then q = q .. "/" .. floor(P6.rest * 60) end
+    sig = sig .. m .. q
+    local still = (L.effect == "solid" or L.effect == "off") and not L.show
+    local anim = not still or Lt.fl or Lt.he or Lt.ld or Lt.nv or Lt.lv or s.prearm or (Lt.armedAt and now - Lt.armedAt < 2100)
+      or (P and P.sag) or (m == "rpm" and thr01(s) > 0.95) or idle
     if not anim and not Lt.anim and sig == Lt.sig and Lt.at and now >= Lt.at and now - Lt.at < 500 then return false end
     Lt.at, Lt.sig, Lt.anim = now, sig, anim and true or false
     if not C.on or (s.sim and not C.sim) then
@@ -463,7 +554,7 @@ return function(out, layout)
       if n > 0 then out.apply() end
       return false
     end
-    local calm, cap = s.armed, C.maxBright
+    local cap = C.maxBright
     if s.armed and not Lt.was then Lt.armedAt = now end
     Lt.was = s.armed
     if now - (Lt.reB or -1e9) >= 5000 then             -- a button's switch type can change in the radio menu:
@@ -476,39 +567,43 @@ return function(out, layout)
     if Lt.he then Lt.he.t = Lt.he.t or now end
     if Lt.fl and now - Lt.fl.t >= 600 then Lt.fl = nil end
     if Lt.he and now - Lt.he.t >= 1500 then Lt.he = nil end
-    local L = s.armed and C.armed or C.disarmed
-    for j = #C.switches, 1, -1 do               -- newest switch first
-      if s.switches and s.switches[C.switches[j].sw] then L = C.switches[j].look; break end
-    end
-    if Lt.pv and not s.armed then L = Lt.pv end
-    Lt.stickLook = L.effect == "stick"
-    local sent, act, fb = 0, {}, Lt.fl or Lt.ld or Lt.nv or Lt.he
-    for _, n in ipairs(OVERLAYS) do if C.overlays[n] then act[#act + 1] = OV[n] end end   -- once a step, not per LED
+    local sent, fb, top = 0, Lt.fl or Lt.ld or Lt.nv or Lt.he, Lt.lv or s.prearm or (s.armed and Lt.armedAt and now - Lt.armedAt < 2000)
     for _, R in ipairs(rings) do
       R.cs = nil                                 -- the stick is read again every step, even from a reused table
+      -- this ring's owner: 1 look, 2 heat, 3 F1 RPM, 4 pack, 5 a level bar
+      local own = m == "rpm" and 3 or m == "heat" and R.left and 2 or m == "status" and (R.left and (C.stLeft == "heat" and s.armed and 2 or P and 4) or not R.left and B and 5) or 1
       for k = 1, R.n do
         local r, g, b
         if s.failsafe then                    -- critical: red double blink, 2 / s
           local p = now % 1000
           r, g, b = (p < 150 or (p >= 300 and p < 450)) and 255 * cap or 0, 0, 0
         else
-          if fb then                                         -- system feedback (disarmed only) above overlays
+          if fb then                                         -- system feedback (disarmed only) above all
             r, g, b = busy(Lt, now, R, k, cap, true)       -- the same order as the buttons: flash > hello > loading
             if not r then r, g, b = sweep(Lt, now, R.X[k], cap) end
             if not r then r, g, b = hello(Lt, now, R, k, cap) end
             if not r then r, g, b = busy(Lt, now, R, k, cap, false) end
           end
-          for q = 1, r and 0 or #act do
-            r, g, b = act[q](now, s, R, k, calm, Lt)
-            if r then r, g, b = r * cap, g * cap, b * cap; break end
+          if not r and top then
+            if Lt.lv then r, g, b = find(now, R, k, s.armed, Lt) else r, g, b = arm(now, s, Lt) end
+            if r then r, g, b = r * cap, g * cap, b * cap end
           end
-          if not r then r, g, b = look(L, now, s, R, k, calm, cap) end
+          if not r then
+            if own == 1 then r, g, b = look(L, now, s, R, k, cap)
+            else
+              if own == 2 then r, g, b = heat(s, R, k)
+              elseif own == 3 then r, g, b = rpm(now, s, R, k, Lt)
+              elseif own == 5 then r, g, b = bar(B, R, k)
+              else local c, w = pack(P, now, (R.y[k] + 1) / 2, 0); r, g, b = c[1] * w, c[2] * w, c[3] * w end
+              r, g, b = r * cap, g * cap, b * cap
+            end
+          end
         end
         sent = sent + push(R.ids[k], r, g, b)
       end
     end
     local mode, sys, fs = C.buttons, Lt.fl or Lt.he or Lt.ld or Lt.nv, nil
-    local shift = C.overlays.rpm and s.armed and thr01(s)
+    local shift = m == "rpm" and thr01(s)
     if s.failsafe and mode ~= "radio" then                      -- critical: the same red double blink as the rings
       local p = now % 1000
       fs = (p < 150 or (p >= 300 and p < 450)) and 255 * cap or 0
@@ -518,16 +613,22 @@ return function(out, layout)
       -- automatic: a button set as a switch keeps the model's ON / OFF colours, even on failsafe
       if mode == "all" or (mode == "auto" and not (s.inUse and s.inUse[j])) then
         if fs then r, g, b = fs, 0, 0
+        elseif sys then
+          r, g, b = button(Lt, now, j, cap)
+          if not r then r, g, b = sweep(Lt, now, 0.3 + (j - 1) * 0.08, cap) end
+        elseif P6 then                                 -- Six show: a battery, whatever the rings show
+          local c, w = pack(P6, now, (j - 1) / row.n, 1 / row.n)
+          r, g, b = c[1] * w * cap, c[2] * w * cap, c[3] * w * cap
         elseif shift then                              -- shift lights: green, amber, red; near full all six flash red
           local c = shift > 0.95 and RED or f1((j - 0.5) / 6)
           local on = shift >= j / 7 and not (shift > 0.95 and now % 400 >= 200)
           r, g, b = on and c[1] * cap or 0, on and c[2] * cap or 0, on and c[3] * cap or 0
-        elseif sys then
-          r, g, b = button(Lt, now, j, cap)
-          if not r then r, g, b = sweep(Lt, now, 0.3 + (j - 1) * 0.08, cap) end
+        elseif m == "status" and P then                -- the pack, SW1 at the bottom
+          local c, w = pack(P, now, (j - 1) / row.n, 1 / row.n)
+          r, g, b = c[1] * w * cap, c[2] * w * cap, c[3] * w * cap
         end
         if not r then
-          r, g, b = look(L, now, s, row, j, calm, cap)            -- the look runs across the six as well
+          r, g, b = look(L, now, s, row, j, cap)            -- the look runs across the six as well
           if mode == "all" and not (s.btn and s.btn[j]) then r, g, b = r * 0.15, g * 0.15, b * 0.15 end
         end
       end
@@ -551,9 +652,15 @@ return function(out, layout)
     o[#o + 1] = "maxBright=" .. c.maxBright
     o[#o + 1] = "buttons=" .. c.buttons
     o[#o + 1] = "fb=" .. (c.fb and 1 or 0)
+    o[#o + 1] = "ground=" .. c.ground
+    o[#o + 1] = "air=" .. c.air
+    o[#o + 1] = "stLeft=" .. c.stLeft
+    o[#o + 1] = "sag=" .. c.sag
+    o[#o + 1] = "six=" .. c.six
+    o[#o + 1] = "idle=" .. (c.idle and 1 or 0)
+    o[#o + 1] = "seasons=" .. c.seasons
     put(o, "d.", c.disarmed)
     put(o, "a.", c.armed)
-    for _, n in ipairs(OVERLAYS) do o[#o + 1] = "ov." .. n .. "=" .. (c.overlays[n] and 1 or 0) end
     for i, e in ipairs(c.switches) do
       o[#o + 1] = "s" .. i .. ".sw=" .. e.sw
       put(o, "s" .. i .. ".", e.look)
@@ -579,9 +686,9 @@ return function(out, layout)
       elseif k then
         local p, f = string.match(k, "^(%w+)%.(%w+)$")
         local si = p and tonumber(string.match(p, "^s(%d+)$"))
-        if k == "on" or k == "sim" or k == "fb" then raw[k] = v == "1"
+        if k == "on" or k == "sim" or k == "fb" or k == "idle" then raw[k] = v == "1"
         elseif k == "maxBright" then raw[k] = tonumber(v)
-        elseif k == "buttons" then raw[k] = v
+        elseif k == "buttons" or k == "ground" or k == "air" or k == "stLeft" or k == "sag" or k == "six" or k == "seasons" then raw[k] = v
         elseif p == "d" or p == "a" then (p == "d" and raw.disarmed or raw.armed)[f] = value(f, v)
         elseif p == "ov" then raw.overlays[f] = v == "1"
         elseif si then

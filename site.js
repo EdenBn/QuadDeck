@@ -21,15 +21,15 @@ import { TX15 } from './radios.js?v=c9acf992';
     n.textContent = c.querySelector('h2').textContent; b.append(n); b.onclick = () => go(c); return b; });
   rail.append(...ticks); document.body.append(rail);
   new IntersectionObserver(([e]) => rail.classList.toggle('in', e.isIntersecting), { rootMargin: '-40% 0px -40% 0px' }).observe($('.chapters'));
-  // the widget's lights, TXled on with the arm-state overlay, from its own light engine
+  // the widget's lights, TXled on, from its own light engine (arm state is always on)
   // [chip, TXled setting, state over time (s) or a holiday show]
-  const BASE = 'v=1\non=1\nov.arm=1\n';
+  const BASE = 'v=1\non=1\nground=look\nair=look\n';
   const circle = (t) => ({ link: true, rud: 900 * Math.sin(t * 1.3), thr: 900 * Math.cos(t * 1.3), ail: 900 * Math.sin(t * 0.9 + 1), ele: 900 * Math.cos(t * 0.9 + 1) });
   const LOOKS = [
     ['Follow the sticks', BASE + 'd.effect=stick\nd.color=0,220,60\nd.bright=0.5\n', circle],
-    ['F1 RPM', BASE + 'ov.rpm=1\n', (t) => ({ link: true, armed: true, thr: -1024 + 2048 * (0.5 - 0.5 * Math.cos(t * 1.3)) })],
-    ['Throttle heat', BASE, (t) => ({ link: true, armed: true, thr: -100 + 900 * Math.sin(t * 0.8) })],
-    ['Pack and link', BASE + 'ov.gauge=1\n', (t) => ({ link: true, pack: 0.6 - 0.45 * ((t / 12) % 1), lq: 95 - 40 * ((t / 9) % 1) })],
+    ['F1 RPM', BASE + 'air=rpm\n', (t) => ({ link: true, armed: true, thr: -1024 + 2048 * (0.5 - 0.5 * Math.cos(t * 1.3)) })],
+    ['Throttle heat', BASE + 'air=heat\n', (t) => ({ link: true, armed: true, thr: -100 + 900 * Math.sin(t * 0.8) })],
+    ['Flight status', BASE + 'ground=status\n', (t) => ({ link: true, pack: 0.95 - 0.85 * ((t / 12) % 1), lq: 95 - 40 * ((t / 9) % 1) })],
     ['Breathe', BASE + 'd.effect=breathe\nd.color=0,80,255\nd.bright=0.5\n'],
     ['Gradient', BASE + 'd.effect=gradient\nd.color=255,0,160\nd.color2=0,80,255\nd.bright=0.5\n'],
     ['Police', BASE, null, 'police'], ['Christmas', BASE, null, 'xmas'], ['Hanukkah', BASE, null, 'hanukkah'], ['Birthday', BASE, null, 'birthday'], ['Halloween', BASE, null, 'halloween'],
