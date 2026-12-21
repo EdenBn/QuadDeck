@@ -274,7 +274,8 @@ function T.unhex(s)
 end
 
 --[[ The write path. writer(msp, P, apiFn) -> W; W.run(readCmd, writeCmd, new, onDone, onStep, prof)
-  1. STATUS_EX: refuse if armed, or if the FC's profile is not the one the values were read from (prof)
+  1. STATUS_EX: refuse if armed, or if the FC's profile is not the one the values were read from (prof);
+     then read again: refuse unless held(fresh) (the FC still holds what the edit started from)
   2. write (never sent twice: on a timeout it is read back to see if it landed)   3. EEPROM_WRITE 250
   4. read back   5. verify byte by byte
   onDone(ok, msg, back, kind): kind "saved" | "active" (in use until power off) | "unknown" | "none" (nothing written)
@@ -283,7 +284,7 @@ function T.writer(msp, P, api)
   local W = { busy = false }
   -- check(back) -> ok, byte: a read-back test of its own when the read and the write differ in shape
   -- try: written and read back without MSP_EEPROM_WRITE (Betaflight runs it from RAM; a power cycle undoes it)
-  function W.run(readCmd, writeCmd, new, done, step, prof, check, try)
+  function W.run(readCmd, writeCmd, new, done, step, prof, check, try, held)
     if W.busy then return done(false, "Busy", nil, "none") end
     W.busy = true
     local function fin(ok, msg, back, kind) W.busy = false; done(ok, msg, back, kind or (ok and "saved" or "none")) end
@@ -326,23 +327,32 @@ function T.writer(msp, P, api)
       if was and now ~= was then
         return fin(false, "Profile changed on the FC (was " .. was .. ", now " .. tostring(now) .. "). Reopen to edit", nil, "none")
       end
-      if step and step("Writing") == false then     -- the caller's backup failed: nothing is sent
-        return fin(false, "Backup could not be saved (SD card full?) - nothing written")
-      end
-      msp.request(writeCmd, new, function(_, e1)
-        if not e1 then return save() end
-        if e1 == "error" then return fin(false, "The FC refused the write - nothing changed") end
-        if e1 == "refused" then return fin(false, (msp.why or "Not safe") .. " - nothing written") end
-        if e1 ~= "timeout" then                       -- cancelled (link lost, armed): the frames may have landed
-          return fin(false, "Interrupted - the FC may run the new values until power-off. Reopen to check", nil, "unknown")
+      local function write()
+        if step and step("Writing") == false then     -- the caller's backup failed: nothing is sent
+          return fin(false, "Backup could not be saved (SD card full?) - nothing written")
         end
-        s("Checking")
-        msp.request(readCmd, nil, function(back)
-          if same(back) then return save() end
-          fin(false, back and "No reply to the write - nothing changed" or "No reply to the write or the check",
-            nil, back and "none" or "unknown")
-        end)
-      end, true)
+        msp.request(writeCmd, new, function(_, e1)
+          if not e1 then return save() end
+          if e1 == "error" then return fin(false, "The FC refused the write - nothing changed") end
+          if e1 == "refused" then return fin(false, (msp.why or "Not safe") .. " - nothing written") end
+          if e1 ~= "timeout" then                       -- cancelled (link lost, armed): the frames may have landed
+            return fin(false, "Interrupted - the FC may run the new values until power-off. Reopen to check", nil, "unknown")
+          end
+          s("Checking")
+          msp.request(readCmd, nil, function(back)
+            if same(back) then return save() end
+            fin(false, back and "No reply to the write - nothing changed" or "No reply to the write or the check",
+              nil, back and "none" or "unknown")
+          end)
+        end, true)
+      end
+      if not held then return write() end
+      s("Reading")
+      msp.request(readCmd, nil, function(cur)          -- changed since it was read (Configurator, another radio)?
+        if not cur then return fin(false, "No reply from the FC. Check the battery is plugged in") end
+        if not held(cur) then return fin(false, "Changed on the FC since it was read - nothing written", cur) end
+        write()
+      end)
     end)
   end
   return W

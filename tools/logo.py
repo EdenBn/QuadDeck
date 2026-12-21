@@ -32,5 +32,6 @@ def logo(size):
 
 model_image().save('src/IMAGES/quaddeck.png')
 logo(256).save('docs/logo.png')
-logo(80).save('src/WIDGETS/QuadDeck/img/logo_80.png')   # the widget's hold-to-open cover
+logo(80).save('src/WIDGETS/QuadDeck/img/logo_80.png')   # the site and videos
+logo(112).save('src/WIDGETS/QuadDeck/img/logo_112.png')   # the widget's hold-to-open cover: the logo is what you press
 print('ok')

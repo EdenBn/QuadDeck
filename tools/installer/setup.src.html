@@ -70,11 +70,20 @@ progress { width: 100%; height: 6px; accent-color: var(--color-accent); }
 .drop { display: block; border: 1px dashed var(--color-muted); border-radius: var(--radius-card); padding: var(--space-lg); text-align: center; cursor: pointer; margin: var(--space-md) 0; }
 .drop.over, .drop:focus-within { border-color: var(--color-accent); }
 .drop input { position: absolute; opacity: 0; width: 1px; }
+.set { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 12rem); gap: var(--space-2xs) var(--space-md); align-items: center; padding: var(--space-xs) 0; border-top: 1px solid var(--color-rule); }
+.set small { display: block; }
+.set .val { display: flex; gap: var(--space-xs); align-items: center; max-width: 16rem; }
+input[type="number"], input[type="text"] { font: inherit; background: var(--color-paper-2); color: var(--color-ink); border: 1px solid var(--color-rule); border-radius: var(--radius-control); padding: var(--space-2xs) var(--space-xs); min-width: 0; width: 100%; }
+#phrase { max-width: 24rem; }
+input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+input:disabled, .set select:disabled { opacity: 0.6; }
+.set input[aria-invalid="true"] { border-color: var(--color-error); }
 pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-radius: var(--radius-card); max-height: 240px; overflow: auto; font-size: var(--text-xs); white-space: pre-wrap; }
 @media (max-width: 60rem) {
   .setup { grid-template-columns: minmax(0, 1fr); }
   .setup .rig { position: relative; top: 0; order: -1; max-width: 24rem; width: 100%; margin-inline: auto; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .set { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .step { animation: none; }
@@ -122,6 +131,7 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
       </div>
       <div id="radioMsg"></div>
       <p class="muted">Is everything up to date? <button class="btn" id="vers">Versions and updates</button></p>
+      <p class="muted">The radio’s own settings, and its link: <button class="btn" id="radioSet">Radio settings</button> <button class="btn" id="bindOpen">Bind phrase</button></p>
       <div id="undo" class="undo" hidden>
         <p><b>Back to how it was</b><br><small id="undoSub"></small></p>
         <div class="row"><button class="btn" id="undoTheme" hidden></button><button class="btn" id="undoAll">Restore a backup</button></div>
@@ -188,6 +198,26 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
       <div id="elrsSay"></div>
       <div class="row"><button class="btn" id="back6">Back</button></div>
     </section>
+
+    <section class="step" id="s7" hidden>
+      <h2>Radio settings.</h2>
+      <p class="lead">The ones that are slow to set on the radio. Change what you like: nothing is written until you check the list and confirm.</p>
+      <div id="rsRead"></div>
+      <div id="rsForm"></div>
+      <div id="rsMsg" aria-live="polite"></div>
+      <div class="row"><button class="btn primary" id="rsReview">Check the changes</button><button class="btn" id="back7">Back</button></div>
+    </section>
+
+    <section class="step" id="s8" hidden>
+      <h2>Bind phrase.</h2>
+      <p class="lead">Type the bind phrase your receivers use. This page turns it into the 6-byte code ELRS binds with, and puts only that code on the card.</p>
+      <div id="bindVer"></div>
+      <p><label for="phrase"><b>Bind phrase</b></label><br><input type="text" id="phrase" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="128"></p>
+      <p class="muted">Spaces and capitals count. The phrase isn't saved anywhere: not on the card, not in this browser.</p>
+      <p id="uidLine" class="muted" aria-live="polite"></p>
+      <div id="bindMsg" aria-live="polite"></div>
+      <div class="row"><button class="btn primary" id="bindGo" disabled>Put the code on the card</button><button class="btn" id="back8">Back</button></div>
+    </section>
   </div>
   <div class="rig radio" id="rig" aria-label="Your radio"></div>
 </main>
@@ -203,6 +233,8 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
 <script>/*QDMODEL*/</script>
 <script>/*QDSETTINGS*/</script>
 <script>/*QDVERSIONS*/</script>
+<script>/*QDEDGETX*/</script>
+<script>/*QDBIND*/</script>
 <script>document.documentElement.classList.add('js');</script>
 <script>/*SETUP*/</script>
 </body>

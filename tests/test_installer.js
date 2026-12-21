@@ -74,7 +74,7 @@ ok(Q.radioFacts("").mode === null && Q.radioFacts("").link === null, "radioFacts
   ok(S.settingsOf("v=1\nAccent=3\n").Accent === 3 && S.settingsOf("").Accent === 0 && S.settingsOf("v=1\nAccent=9\n").Accent === 0, "accent 0-4, yellow by default");
   ok(S.editSettings("v=1\nAccent=1\n", { Accent: 4 }) === "v=1\nAccent=4\n", "accent written as its number");
   const th = fs.readFileSync("src/THEMES/QuadDeck/theme.yml", "utf8"), thP = S.themeAccent(th, 2);
-  ok(thP && thP.split("\n").filter((l, i) => l !== th.split("\n")[i]).join("|") === "  FOCUS: 0xFF6EAA|  ACTIVE: 0xFF6EAA", "theme.yml: only FOCUS and ACTIVE change");
+  ok(thP && thP.split("\n").filter((l, i) => l !== th.split("\n")[i]).join("|") === "  FOCUS: 0xFF6EAA|  ACTIVE: 0x913F61", "theme.yml: only FOCUS and ACTIVE change (ACTIVE a deep shade)");
   ok(S.themeAccent(thP, 0) === th && S.accentOfTheme(thP) === 2 && S.accentOfTheme(th) === 0, "theme.yml: back to yellow = the shipped file");
   ok(S.themeAccent(th.replace(/\n/g, "\r\n"), 1).indexOf("  FOCUS: 0x5EC8E5\r\n") > 0, "theme.yml: CRLF kept");
   ok(S.themeAccent("colors:\n  FOCUS: 0x112233\n", 1) === null && S.themeAccent(th, 7) === null, "theme.yml: an unknown file or accent is left alone");

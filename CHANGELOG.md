@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.14.1
+- **Flights are saved when you disarm.** A pack flown 10 s or more is kept as soon as it is disarmed, so turning the
+  radio off right after landing loses nothing. More flights on the same pack update its one entry. A flight that
+  ends in a failsafe is kept after 30 s without the link; a fresh pack after a failsafe is found again.
+- **Turtle on FLY.** The switch row reads the channel as Betaflight does, so a switch past 100 % shows TURTLE (and
+  the ARM switch reads right) instead of ACRO.
+- **Steadier screen:** far less work per refresh, no screen rebuild every 15 s in a sim.
+- **QuadDeck theme readable everywhere:** every text in EdgeTX's menus and dialogs reaches 4.5:1, OK / Cancel
+  included.
+- **LINK: Apply bind code.** Set the bind phrase on the setup page; the radio gets only its code, asks you first,
+  and reads it back (ExpressLRS 4.x).
+- **Setup: Radio settings** (battery, brightness, dim time, alarms, volume, vibration, units), listed before
+  writing, with a copy of radio.yml kept first.
+- **TXled:** every In flight choice plays on the ground for 8 s; your own look opens its editor; Remove is red and
+  takes two taps; pictures in the choices; Looks for All quads or one quad; a new Police program.
+- **Easier to use:** hold the logo to open, Save / Revert grey until something changed, bigger buttons, clearer words.
+- **Safer writes:** each TUNE write and PIT Undo reads the FC again first and writes nothing if it changed; the
+  installer and settings page re-read files before writing and read them back after.
+- **Black-and-white radios (untested):** a mono version for 128x64 and 212x64 screens, as a separate download. Not
+  yet tried on a real radio; reports welcome.
+
 ## 0.14.0
 - **Nav: flight instruments for one quad.** Turn it on per quad (CRAFT › Settings › Screen), then tap the first tab
   again: artificial horizon, heading tape with the home mark, speed and altitude tapes, climb, and a home block with

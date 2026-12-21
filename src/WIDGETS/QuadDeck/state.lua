@@ -105,7 +105,8 @@ return function(msp, P, store)
       local b, k = S.raw[cmd], fpKey(cmd)
       local v = b and f[2](b)
       if v then
-        if c[k] and c[k] ~= v then news[#news + 1] = f[3](c[k], v) end
+        local o = c[k] and tostring(c[k])        -- an all-digit fingerprint reads back from the file as a number
+        if o and o ~= v then news[#news + 1] = f[3](o, v) end
         c[k] = v
       end
     end

@@ -26,5 +26,6 @@ Copy-Item (Join-Path $PSScriptRoot "txmodel.ps1") $t
 Copy-Item (Join-Path (Join-Path $root "dist") "QuadDeck-installer.html") $out
 Get-ChildItem $out -Recurse -Filter *.luac | Remove-Item -Force
 $zip = "$out.zip"; if (Test-Path $zip) { Remove-Item $zip }
-Compress-Archive -Path $out -DestinationPath $zip
+# zip with forward slashes inside (Compress-Archive and .NET on PowerShell 5 write backslashes: broken on Mac / Linux)
+& python -c "import os,sys,zipfile;o,z=sys.argv[1],sys.argv[2];b=os.path.dirname(o);zf=zipfile.ZipFile(z,'w',zipfile.ZIP_DEFLATED);[zf.write(os.path.join(r,f),os.path.relpath(os.path.join(r,f),b).replace(os.sep,'/')) for r,_,fs in os.walk(o) for f in fs];zf.close()" $out $zip
 Write-Host "Package: $zip"

@@ -70,5 +70,28 @@ A = new()
 said = run(A, 0, 40000, with({ armed = false, perCell = 3.0, lq = 10 }))
 ok(#said == 0, "disarmed: silent")
 
+-- a LAND that comes while another message holds the 3 s slot is kept, even when a milder one comes after it
+do
+  local A2 = new()
+  A2.step(-2500, with({ perCell = 3.2, lq = 100 }))                -- the pack under minimum from -2.5 s
+  local m0 = A2.step(0, with({ perCell = 3.2, lq = 75 }))          -- link weak: takes the slot (LAND not due yet)
+  local said2 = {}
+  for t = 100, 3500, 100 do
+    local m = A2.step(t, with({ perCell = 3.2, lq = t >= 600 and 55 or 75 }))   -- LAND due at 0.5 s, link critical after
+    if m then said2[#said2 + 1] = m.file end
+  end
+  ok(m0 and m0.file == "linkweak" and said2[1] == "landnow", "LAND waiting in the 3 s slot is not dropped by a later message (" .. tostring(said2[1]) .. ")")
+end
+-- a LAND kept while the slot is busy plays on the step the slot frees, even when a milder one comes on that step
+do
+  local A3 = new()
+  A3.step(-3000, with({ perCell = 3.4 }))                          -- under the warning cell from -3 s
+  A3.step(-2000, with({ perCell = 3.2 }))                          -- under the minimum from -2 s
+  local m0 = A3.step(0, with({ perCell = 3.2 }))                   -- LOW plays, takes the slot
+  local m1 = A3.step(1000, with({ perCell = 3.2 }))                -- LAND due: waits
+  local m3 = A3.step(3000, with({ perCell = 3.2, lq = 75 }))       -- slot frees, link weak due on the same step
+  ok(m0 and m0.file == "batlow" and not m1 and m3 and m3.file == "landnow",
+    "LAND waiting is played first when the slot frees with a milder new one (" .. tostring(m3 and m3.file) .. ")")
+end
 print(fails == 0 and "all alert tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

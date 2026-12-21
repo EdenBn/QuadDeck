@@ -2,9 +2,11 @@
   QuadDeck · pack recorder and pack summary (see the guide, "Pack summary" and "Smart features"). Pure logic, tested on the PC.
   F.step(nowMs, s) every refresh; s = { link, armed, v (pack V), cells, a (A), mah, lq, margin,
   thr, ail, ele, rud (-1024..1024) }.
-  Session = every arm on one pack. A new pack = first link, or the link came back with the voltage up
+  Session = every arm on one pack. A new pack = first link, or the link came back disarmed with the voltage up
   > 0.1 V/cell. The summary opens 30 s after the last disarm, or when the link drops while disarmed
   (a drop while armed is a failsafe: nothing opens). Re-arming or F.close() closes it.
+  The pack is saved by the caller at each disarm (>= 10 s armed), once more when p.final is set, and after 30 s
+  lost while armed (p.fsEnd: the flight ended in a failsafe). s.known = false: the FC state is not fresh yet.
 ]]
 local F = {}
 
@@ -72,22 +74,33 @@ return function()
     local pc = s.v and s.cells and s.cells > 0 and s.v > 0 and s.v / s.cells or nil
     -- pack change: first link, or link back with the voltage up
     if s.link and not R.wasLink then
-      if not R.pack then newPack(now)
-      elseif pc and R.lastV and pc > R.lastV + 0.1 then
-        -- swapped while the link was gone (a failsafe, then a fresh pack): the flown pack gets its summary first
-        if R.pack.armedMs >= 10000 and not R.pack.shown and not R.open then R.swap, R.open = true, true else newPack(now) end
-      end
+      if not R.pack then newPack(now) else R.back, R.pack.fsEnd = now, nil end
     end
     -- link dropped: opens the summary only if last known state was disarmed; while armed it is a failsafe
     if not s.link and R.wasLink then
       local p = R.pack
       if p and p.armedMs >= 10000 and not R.wasArmed and not p.shown then R.open = true end   -- < 10 s armed: a bench arm
       if p and R.wasArmed and #p.fs < 5 then p.fs[#p.fs + 1] = { math.floor(p.armedMs / 1000), R.lastLq } end
+      if R.wasArmed then R.lostAt = now end
     end
     if s.link and s.lq then R.lastLq = s.lq end
     R.wasLink = s.link
+    -- lost armed for 30 s: the flight ended in a failsafe; the caller saves it (a radio turned off keeps it)
+    local p0 = R.pack
+    if not s.link and R.wasArmed and p0 and R.lostAt and now - R.lostAt >= 30000 and p0.armedMs >= 10000 then p0.fsEnd = true end
+    if R.back and s.link then
+      -- link back: the FC's state comes after the link (s.known = false while it says only "!FS!"), the pack
+      -- voltage a moment later; until then the pack is not judged (a stale "armed" kept a fresh pack as the old one)
+      local wait = now - R.back
+      if s.known ~= nil and wait < 5000 and (s.known == false or (not s.armed and wait < 1000)) then R.lastT = now return end
+      R.back = nil
+      if pc and R.lastV and pc > R.lastV + 0.1 and not s.armed then   -- armed: back from a sag, the same pack
+        -- swapped while the link was gone (a failsafe, then a fresh pack): the flown pack gets its summary first
+        if R.pack.armedMs >= 10000 and not R.pack.shown and not R.open then R.swap, R.open = true, true else newPack(now) end
+      end
+    end
     if R.swap then                                       -- the flown pack stays as it was until its summary closes
-      if s.armed then R.swap = nil; newPack(now) else R.lastT = now return end
+      if s.armed then R.swap = nil; newPack(now) else R.lastT, R.wasArmed = now, false return end   -- (seen disarmed)
     end
     if not s.link or not R.pack then return end
     local p = R.pack
@@ -96,7 +109,7 @@ return function()
     if s.armed then
       if not R.wasArmed then                              -- arm
         p.arms = p.arms + 1
-        R.open, p.shown = false, false
+        R.open, p.shown, p.final = false, false, nil
         p.mah0 = p.mah0 or s.mah
       end
       local dt = R.lastT and math.min(500, now - R.lastT) or 0
@@ -163,6 +176,7 @@ return function()
       if p.lastDisarm then
         local since = now - p.lastDisarm
         if since >= 10000 and since <= 30000 and pc then p.restAfter = pc end
+        if since >= 30000 then p.final = true end                 -- rest measured: the pack's last save
         if since >= 30000 and p.armedMs >= 10000 and not p.shown then R.open = true end
       end
     end

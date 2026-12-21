@@ -228,8 +228,11 @@ return function(P, k)
       cat({ 0, 9 }, z("Telem Ratio"), z("Std;Off;1:128;1:64;1:32;1:16;1:8;1:4;1:2;Race"), { 0, 0, 9, 0 }, z("")) }
     local E
     local function cmdAnswer(id, step) E.handle(0x2B, cat({ 0xEA, 0xEE, id, 0 }, { 0, 13 }, z(id == 3 and "Enable WiFi" or "BLE Joystick"), { step, 20 }, z(""))) end
+    local uid = { 1, 2, 3, 4, 5, 6 }                  -- the binding UID: set and asked over the module's own MSP
     E = newElrs(function(cmd, b)
-      if cmd == 0x28 then E.handle(0x29, cat({ 0xEA, 0xEE }, z("ELRS TX"), { 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 1, 0, 6, 1 }))
+      if cmd == 0x28 then E.handle(0x29, cat({ 0xEA, 0xEE }, z("ELRS TX"), { 69, 76, 82, 83, 0, 0, 0, 0, 0, 4, 1, 0, 6, 1 }))
+      elseif cmd == 0x7C and b[5] == 0x2D then uid = { table.unpack(b, 7, 12) }
+      elseif cmd == 0x7A and b[5] == 0x2D then E.handle(0x7B, cat({ 0xEA, 0xEE, 0x30, 7, 0x2D, 0 }, uid, { 0 }))
       elseif cmd == 0x2C and F[b[3]] then E.handle(0x2B, cat({ 0xEA, 0xEE, b[3], 0 }, F[b[3]]))
       elseif cmd == 0x2D and (b[3] == 3 or b[3] == 4) then if b[4] == 1 then cmdAnswer(b[3], 2) end
       elseif cmd == 0x2D and F[b[3]] then local f = F[b[3]]; f[#f - 4] = b[4] end

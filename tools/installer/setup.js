@@ -4,8 +4,8 @@ var $ = function (id) { return document.getElementById(id); };
 var S = { sd: null, radio: null, models: [], text: {}, src: null, update: null, rings: null, free: [], ledOff: true, six: null, accent: 0 };
 
 function step(n) {
-  for (var i = 0; i <= 6; i++) $("s" + i).hidden = i !== n;
-  if (n < 6) {                                   // 6: versions and updates, a side page off the radio's step
+  for (var i = 0; i <= 8; i++) $("s" + i).hidden = i !== n;
+  if (n < 6) {                                   // 6-8: versions, radio settings, bind phrase: side pages off the radio's step
     [].forEach.call($("steps").children, function (li, i) { li.className = i === n ? "on" : i < n ? "done" : ""; });
     $("steps").setAttribute("aria-label", "Step " + (n + 1) + " of 6");
   }
@@ -15,7 +15,7 @@ function step(n) {
 }
 
 // what each step is about stays lit: the switches it read, the screen for the model, the rings for the lights
-var LIT = [[], ["SA", "SB", "SC", "SD", "SE", "SF"], ["screen"], ["L", "R", "keys"], [], ["screen"], []];
+var LIT = [[], ["SA", "SB", "SC", "SD", "SE", "SF"], ["screen"], ["L", "R", "keys"], [], ["screen"], [], ["screen"], []];
 // the radio, drawn: a TX15 asleep until the card is read, then the detected radio wakes with the lights' hello
 var RIG = { r: null, leds: null, mk: null, specs: null };
 Promise.all([import("./radio2d.js"), import("./radios.js")]).then(function (m) {
@@ -124,11 +124,17 @@ function showUndo() {
   $("undoTheme").textContent = "Put back " + (S.themeWas || "EdgeTX Default");
   $("undoSub").textContent = (mine ? "The radio uses the QuadDeck theme. " : "") + "A backup this page made can go back on the card: everything in it as it was, and what QuadDeck added removed.";
 }
-async function writeRadioYml(t) { await writeFile(await dirOf(S.sd, "RADIO"), "radio.yml", t); S.radioYml = t; S.theme = QD.themeOf(t); }
+// RADIO/radio.yml rewritten: stopped if it changed on the card since it was read (e.stale), the file from before
+// copied to WIDGETS/QuadDeck/backup first, then written and read back. Returns the copy's name.
+async function writeRadioYml(t) {
+  var bd = await ensureDir(S.sd, "WIDGETS/QuadDeck/backup"), bn = await QDS.freshName(bd, "radio.yml." + QDS.stamp());
+  await QDS.replaceFile(await dirOf(S.sd, "RADIO"), "radio.yml", S.radioYml, t, { dir: bd, name: bn });
+  S.radioYml = t; S.theme = QD.themeOf(t); return bn;
+}
 $("undoTheme").onclick = async function () {
   var t = QD.setTheme(S.radioYml, S.themeWas || "EdgeTX Default");
   if (!t) { $("undoMsg").innerHTML = '<div class="note err">This radio.yml is not one this page can change. Pick a theme on the radio: SYS, Themes.</div>'; return; }
-  try { await writeRadioYml(t); stage(true); $("undoMsg").innerHTML = '<div class="note ok">The radio uses <b>' + esc(S.theme) + "</b> again. QuadDeck's theme stays in THEMES, to pick on the radio any time.</div>"; $("undoTheme").hidden = true; }
+  try { var bn = await writeRadioYml(t); stage(true); $("undoMsg").innerHTML = '<div class="note ok">The radio uses <b>' + esc(S.theme) + "</b> again. QuadDeck's theme stays in THEMES, to pick on the radio any time. The file from before is <code>WIDGETS/QuadDeck/backup/" + esc(bn) + "</code>.</div>"; $("undoTheme").hidden = true; }
   catch (e) { stage(false); $("undoMsg").innerHTML = '<div class="note err">' + esc(e.message) + "</div>"; }
 };
 // a backup made here holds MODELS, RADIO, WIDGETS, SCRIPTS, IMAGES (or the whole card). Put back: the card's
@@ -157,8 +163,9 @@ $("undoAll").onclick = async function () {
   $("undoGo").onclick = async function () {
     $("undoGo").disabled = true; lastSix = -1;
     var say = function (t) { $("undoMsg").innerHTML = '<div class="note">' + esc(t) + "</div>"; };
+    var keep = null;
     try {
-      var keep = await dirOf(bak, "before-restore-" + stamp(), true), n = 0;
+      var n = 0; keep = (await QDS.freshDir(bak, "before-restore-" + QDS.stamp())).dir;
       var save = async function (path) {
         var ps = path.split("/"), fn = ps.pop(), d = S.sd;
         try { for (var q of ps) d = await dirOf(d, q); var fh = await d.getFileHandle(fn); }
@@ -177,12 +184,15 @@ $("undoAll").onclick = async function () {
         await writeFile(await ensureDir(S.sd, ps2.join("/")), fn2, await f2.h.getFile());
         bar(0.3 + ++n / files.length * 0.65);
       }
+      var short = await QDS.differ(S.sd, files);
+      if (short.length) throw new Error(short.length + " file" + (short.length > 1 ? "s don't" : " doesn't") + " match the backup's size on the card (" + short.slice(0, 3).join(", ") + (short.length > 3 ? "..." : "") + ").");
       for (var g2 of gone) { var gp = g2.split("/"), gl = gp.pop(); await (await ensureDir(S.sd, gp.join("/"))).removeEntry(gl, { recursive: true }); }
       bar(1); stage(true); if (RIG.leds) RIG.leds.act("loading", false);
       $("undoMsg").innerHTML = '<div class="note ok"><b>Done.</b> The card is as it was in that backup. What it had before this is in <code>' + esc(keep.name) + "</code> inside the backup folder. Eject the drive, then unplug the radio.</div>";
     } catch (err) {
       stage(false); if (RIG.leds) RIG.leds.act("loading", false);
-      $("undoMsg").innerHTML = '<div class="note err">Stopped: ' + esc(err.message) + " The backup folder is untouched; the card's files from before are in before-restore.</div>";
+      $("undoMsg").innerHTML = '<div class="note err">Stopped: ' + esc(err.message) + " The backup's own files are as they were" +
+        (keep ? "; the card's files from before this are in <code>" + esc(keep.name) + "</code> inside the backup folder. The card may be part way back: restore again, or copy those files back." : ". Nothing on the card changed.") + "</div>";
     }
   };
 };
@@ -375,8 +385,6 @@ async function ensureDir(root, path) {
   for (var i = 0; i < parts.length; i++) if (parts[i]) d = await dirOf(d, parts[i], true);
   return d;
 }
-function stamp() { var d = new Date(), z = function (n) { return (n < 10 ? "0" : "") + n; };
-  return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "-" + z(d.getHours()) + z(d.getMinutes()); }
 // the radio's own write lights: SW1-SW6 fill with the bar, green flash per stage, red if it stops
 var lastSix = -1;
 function bar(v) {
@@ -385,9 +393,10 @@ function bar(v) {
   if (RIG.leds && n !== lastSix) { lastSix = n; RIG.leds.act("loading", v); }
 }
 function stage(ok) { if (RIG.leds) RIG.leds.act("flash", ok); }
-// the card's files copied to a new dated folder in bakRoot, then counted; throws before anything on the card changes
+// the card's files copied to a new dated folder in bakRoot (never one already there), then checked by count and size;
+// throws before anything on the card changes
 async function backupTo(bakRoot, all, prog) {
-  var name = "QuadDeck-backup-sd-" + stamp(), bak = await dirOf(bakRoot, name, true);
+  var nb = await QDS.freshDir(bakRoot, "QuadDeck-backup-sd-" + QDS.stamp()), name = nb.name, bak = nb.dir;
   for (var i = 0; i < all.length; i++) {
     var f = await all[i].h.getFile(), parts = all[i].path.split("/"), fn = parts.pop();
     await writeFile(await ensureDir(bak, parts.join("/")), fn, f);
@@ -395,6 +404,8 @@ async function backupTo(bakRoot, all, prog) {
   }
   var got = await listAll(bak, "", []);
   if (got.length < all.length) throw new Error("The backup has " + got.length + " of " + all.length + " files. Stopped; the card is untouched.");
+  var short = await QDS.differ(bak, all);
+  if (short.length) throw new Error(short.length + " file" + (short.length > 1 ? "s" : "") + " in the backup differ in size (" + short.slice(0, 3).join(", ") + "). Stopped; the card is untouched.");
   return name;
 }
 function bytes(b64) { var s = atob(b64), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
@@ -447,7 +458,7 @@ $("go").onclick = async function () {
       var ty = QD.setTheme(S.radioYml, "QuadDeck");
       if (ty) {
         await writeFile(await ensureDir(S.sd, "THEMES/QuadDeck"), "was.txt", (S.theme || "EdgeTX Default") + "\n");
-        var was = S.theme; await writeRadioYml(ty); S.themeWas = was; log("Theme: QuadDeck (was " + was + ").");
+        var was = S.theme; await writeRadioYml(ty); S.themeWas = was; log("Theme: QuadDeck (was " + was + "), read back.");
       }
     }
 
@@ -459,7 +470,10 @@ $("go").onclick = async function () {
     if (S.free.length) t = QD.freeSixPos(t, S.free);
     if (S.ledOff && !S.update) t = QD.ledFunctionsOff(t);
     if (S.update && t === S.text[S.update]) log("Your QuadDeck model was up to date.");
-    else { await writeFile(md, S.target, t); log((S.update ? "Updated " : "Made ") + "MODELS/" + S.target + "."); }
+    else {                                       // the file as read when the card was opened (a new one: not there), read back after
+      await QDS.replaceFile(md, S.target, S.text[S.target], t); S.text[S.target] = t;
+      log((S.update ? "Updated " : "Made ") + "MODELS/" + S.target + ", read back.");
+    }
     bar(1); stat("");
     $("doneWhat").textContent = "Backup in \"" + name + "\". QuadDeck is installed" + (S.update ? " and your model updated." : " and the model \"QuadDeck\" is ready.");
     $("done").hidden = false; $("s5h").textContent = "Done.";
@@ -468,7 +482,7 @@ $("go").onclick = async function () {
   } catch (err) {
     if (RIG.leds) RIG.leds.act("loading", false);
     stage(false); stat(""); log("Stopped: " + err.message);
-    $("log").insertAdjacentHTML("afterend", '<div class="note err">' + esc(err.message) + " Your backup folder has everything that was on the card.</div>");
+    $("log").insertAdjacentHTML("afterend", '<div class="note err">' + esc(err.message) + (name ? " The backup \"" + esc(name) + "\" has the card as it was before." : "") + "</div>");
   }
 };
 // 7. versions and updates: a side page off the radio's step. Only reads, until "Back up and copy" is pressed;
@@ -621,4 +635,114 @@ async function copyFirmware() {
     done(note("Stopped: " + esc(err.message), "err"));
   }
 }
+// 8. the radio's own settings (RADIO/radio.yml): shown in words, written only after the list of changes is
+// confirmed. The file is copied to WIDGETS/QuadDeck/backup on the card first, and read back after.
+var HELP = {
+  batWarn: "The radio warns when its own battery gets this low.", batMin: "Its battery bar shows empty here.",
+  batMax: "Its battery bar shows full here.", bright: "The screen when on, 1 to 100%.",
+  lightOff: "With no touch or key, the screen dims after this.", idle: "The radio beeps when it's on and untouched this long. 0 = never.",
+  volume: "0 is silent, 23 the loudest.", haptic: "1 is soft, 5 strong.", imperial: "Metric: m, km/h. Imperial: ft, mph."
+};
+var RS = { cur: null };
+$("radioSet").onclick = function () { step(7); showRadioSet(); };
+$("back7").onclick = function () { step(1); };
+function showRadioSet() {
+  var t = S.radioYml, cur = QDE.readRadio(t), v = S.radio.version, ro = !cur || !QDE.writable(t), dis = ro ? " disabled" : "";
+  RS.cur = cur; $("rsMsg").innerHTML = ""; $("rsReview").hidden = ro;
+  $("rsRead").innerHTML = !cur ? note("This radio.yml isn't one this page can read. Set these on the radio: SYS, Radio setup.", "err")
+    : ro ? note("This radio runs EdgeTX " + esc(v ? v.text : "?") + ". This page knows the settings file of EdgeTX 2.12 only, so it shows the values and changes nothing. Set them on the radio: SYS, Radio setup.") : "";
+  if (!cur) { $("rsForm").innerHTML = ""; return; }
+  var h = "";
+  if (cur.batMin !== undefined && cur.batMax !== undefined && cur.batWarn !== undefined)
+    h += '<div class="set"><label for="rs_pack"><b>Radio battery</b><small>Fills in the three battery values below. Fine-tune them after.</small></label><div class="val"><select id="rs_pack"' + dis + '><option value="">As set now</option>' +
+      Object.keys(QDE.PACKS).map(function (p) { return "<option>" + esc(p) + "</option>"; }).join("") + "</select></div></div>";
+  QDE.FIELDS.forEach(function (f) {
+    var x = cur[f.id], id = "rs_" + f.id, ctl;
+    if (x === undefined) ctl = '<small class="muted">Not in this file: left as it is.</small>';
+    else if (f.names) ctl = '<select id="' + id + '"' + dis + ">" + f.names.map(function (n, i) { return '<option value="' + i + '"' + (i === x ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select>";
+    else ctl = '<input type="number" id="' + id + '" inputmode="decimal" min="' + f.min + '" max="' + f.max + '" step="' + f.step + '" value="' + (f.step < 1 ? x.toFixed(1) : x) + '"' + dis + ">" + (f.unit ? "<span>" + f.unit + "</span>" : "");
+    h += '<div class="set"><label for="' + id + '"><b>' + f.label + "</b><small>" + HELP[f.id] + "</small></label><div class=\"val\">" + ctl + "</div></div>";
+  });
+  $("rsForm").innerHTML = h;
+  if ($("rs_pack")) $("rs_pack").onchange = function () {
+    var p = QDE.PACKS[this.value]; if (!p) return;
+    Object.keys(p).forEach(function (k) { $("rs_" + k).value = p[k].toFixed(1); });
+  };
+  $("rsForm").oninput = function () { $("rsMsg").innerHTML = ""; };
+}
+// the values in the form, rounded to what EdgeTX stores; a field the file doesn't have is left out
+function rsWanted() {
+  var w = {};
+  QDE.FIELDS.forEach(function (f) {
+    var el = $("rs_" + f.id); if (!el) return;
+    var x = el.value === "" ? NaN : Number(el.value);
+    w[f.id] = isFinite(x) ? +(Math.round(x / f.step) * f.step).toFixed(f.step < 1 ? 1 : 0) : NaN;
+    el.setAttribute("aria-invalid", QDE.check(Object.fromEntries([[f.id, w[f.id]]]), RS.cur).length ? "true" : "false");
+  });
+  return w;
+}
+$("rsReview").onclick = function () {
+  var cur = RS.cur, want = rsWanted(), all = Object.assign({}, cur, want), bad = QDE.check(all, cur), d = QDE.diff(cur, want);
+  if (bad.length) { $("rsMsg").innerHTML = note("<b>Not yet:</b><br>" + bad.map(esc).join("<br>"), "err"); return; }
+  if (!d.length) { $("rsMsg").innerHTML = note("Nothing changed."); return; }
+  var ch = {}; d.forEach(function (x) { ch[x.id] = want[x.id]; });
+  $("rsMsg").innerHTML = note("<b>Write " + (d.length > 1 ? "these " + d.length + " changes" : "this change") + " to the radio?</b>" +
+    '<ul class="plan">' + d.map(function (x) { return "<li>" + esc(x.label) + ": " + esc(x.from) + " → <b>" + esc(x.to) + "</b></li>"; }).join("") + "</ul>" +
+    "<small>Only these lines of <code>RADIO/radio.yml</code> change. The file is copied to <code>WIDGETS/QuadDeck/backup</code> first.</small>" +
+    '<div class="row"><button class="btn primary" id="rsGo">Back up and write</button><button class="btn" id="rsNo">Not now</button></div>');
+  $("rsNo").onclick = function () { $("rsMsg").innerHTML = ""; };
+  $("rsGo").onclick = function () { this.disabled = true; rsWrite(ch); };
+};
+async function rsWrite(ch) {
+  var say = function (h, k) { $("rsMsg").innerHTML = note(h, k); };
+  try {
+    var t = QDE.setRadio(S.radioYml, ch, QD.crc16);
+    if (!t) throw new Error("These values can't go into this radio.yml. Nothing changed.");
+    var bn = await writeRadioYml(t);
+    var back = await readText(await dirOf(S.sd, "RADIO"), "radio.yml"), got = QDE.readRadio(back);
+    if (back !== t || !got || Object.keys(ch).some(function (k) { return got[k] !== ch[k]; }))
+      throw new Error("RADIO/radio.yml doesn't read back as written. The file from before is WIDGETS/QuadDeck/backup/" + bn + ": copy it back to RADIO/radio.yml.");
+    S.facts = QD.radioFacts(back); stage(true); showRadioSet();
+    say("<b>Written and checked.</b> The file from before is <code>WIDGETS/QuadDeck/backup/" + esc(bn) + "</code>. " +
+      "Eject the drive, unplug the radio, and turn it off and on: it reads its settings when it starts.", "ok");
+  } catch (e) {
+    if (e.stale && e.now !== null) {
+      S.radioYml = e.now; S.theme = QD.themeOf(e.now); showRadioSet();
+      e.message = "RADIO/radio.yml changed on the card since this page read it. It's read again: check the values, then try once more.";
+    }
+    stage(false); say(esc(e.message), "err");
+  }
+}
+
+// 9. bind phrase: the phrase becomes the ELRS UID here, and only the UID goes to WIDGETS/QuadDeck/bind.txt.
+// The phrase is never stored or logged; it lives in the input box until the page leaves this step.
+var BD = { major: null };
+$("bindOpen").onclick = async function () {
+  step(8); $("bindMsg").innerHTML = ""; bindClear();
+  BD.major = QDV.cardVersions(await widgetFiles()).elrsMajor;
+  var old = BD.major !== null && BD.major < 4;
+  $("phrase").disabled = old;
+  $("bindVer").innerHTML = old ? note("Your radio module runs ExpressLRS " + BD.major + ".x. QuadDeck sets bind phrases on ExpressLRS 4.x only. On 3.x, set it with the ExpressLRS Lua script on the radio (SYS, Tools, ExpressLRS), or when you flash the module.", "err")
+    : BD.major ? "" : note("This needs ExpressLRS 4.x on the radio module. QuadDeck hasn't seen your module's version yet (open LINK once); the radio checks it before it uses the code.");
+};
+function bindClear() { $("phrase").value = ""; $("uidLine").textContent = ""; $("bindGo").disabled = true; }
+$("back8").onclick = function () { bindClear(); step(1); };
+$("phrase").oninput = function () {
+  var u = QDB.uidOf(this.value);
+  $("bindMsg").innerHTML = "";
+  $("uidLine").textContent = u ? "Its code: " + u.match(/../g).join(" ").toUpperCase() : "";
+  $("bindGo").disabled = !u;
+};
+$("bindGo").onclick = async function () {
+  var u = QDB.uidOf($("phrase").value), f = QDB.bindFile(u), say = function (h, k) { $("bindMsg").innerHTML = note(h, k); };
+  if (!f) return;
+  try {
+    var d = await ensureDir(S.sd, "WIDGETS/QuadDeck");
+    await writeFile(d, "bind.txt", f);
+    if (await readText(d, "bind.txt") !== f) throw new Error("bind.txt didn't read back the same. Try again.");
+    bindClear(); stage(true);
+    say("<b>On the card.</b> <code>WIDGETS/QuadDeck/bind.txt</code> holds the code " + esc(u.match(/../g).join(" ").toUpperCase()) + ", not the phrase. " +
+      "On the radio, QuadDeck's LINK screen sends it to the radio module, which restarts with it. Receivers bound with the same phrase then link to it.", "ok");
+  } catch (e) { stage(false); say(esc(e.message), "err"); }
+};
 step(0);

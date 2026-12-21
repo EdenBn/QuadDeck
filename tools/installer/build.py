@@ -12,6 +12,7 @@ for p in sorted(src.rglob("*")):
         files[rel] = base64.b64encode(p.read_bytes()).decode()
 page = (here / "index.src.html").read_text(encoding="utf-8")
 page = page.replace("/*QDMODEL*/", (here / "qd-model.js").read_text(encoding="utf-8"), 1)
+page = page.replace("/*QDSETTINGS*/", (here / "qd-settings.js").read_text(encoding="utf-8"), 1)
 page = page.replace("/*FILES*/{}", json.dumps(files, indent=0), 1)
 out = root / "dist" / "QuadDeck-installer.html"
 out.parent.mkdir(exist_ok=True)
@@ -23,6 +24,8 @@ page = page.replace("/*SETUP*/", (here / "setup.js").read_text(encoding="utf-8")
 page = page.replace("/*QDSETTINGS*/", (here / "qd-settings.js").read_text(encoding="utf-8"), 1)
 page = page.replace("/*QDMODEL*/", (here / "qd-model.js").read_text(encoding="utf-8"), 1)
 page = page.replace("/*QDVERSIONS*/", (here / "qd-versions.js").read_text(encoding="utf-8"), 1)
+page = page.replace("/*QDEDGETX*/", (here / "edgetx.js").read_text(encoding="utf-8"), 1)
+page = page.replace("/*QDBIND*/", (here / "elrs-bind.js").read_text(encoding="utf-8"), 1)
 # what QuadDeck is tested with: tools/tested.txt, and the newest MSP API from the widget's TESTED
 api = re.search(r"TESTED = \{[^}]*api = ([\d.]+)", (src / "WIDGETS/QuadDeck/main.lua").read_text(encoding="utf-8")).group(1)
 page = page.replace("/*TESTED*/{}", json.dumps({"text": (root / "tools" / "tested.txt").read_text(encoding="utf-8"), "api": float(api)}), 1)

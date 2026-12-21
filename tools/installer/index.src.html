@@ -111,6 +111,7 @@
   </section>
 </main>
 <script>/*QDMODEL*/</script>
+<script>/*QDSETTINGS*/</script>
 <script>
 "use strict";
 var FILES = /*FILES*/{};
@@ -305,8 +306,6 @@ async function ensureDir(root, path) {
   for (var i = 0; i < parts.length; i++) if (parts[i]) d = await dirOf(d, parts[i], true);
   return d;
 }
-function stamp() { var d = new Date(), z = function (n) { return (n < 10 ? "0" : "") + n; };
-  return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "-" + z(d.getHours()) + z(d.getMinutes()); }
 function bytes(b64) { var s = atob(b64), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
 
 $("go").onclick = async function () {
@@ -317,7 +316,7 @@ $("go").onclick = async function () {
   try {
     // backup, checked by count and size
     stat("Reading the card...");
-    var all = await listAll(S.sd, "", []), name = "QuadDeck-backup-sd-" + stamp(), bak = await dirOf(bakRoot, name, true);
+    var all = await listAll(S.sd, "", []), nb = await QDS.freshDir(bakRoot, "QuadDeck-backup-sd-" + QDS.stamp()), name = nb.name, bak = nb.dir;   // never an earlier backup's folder
     log("Backup: " + all.length + " files to " + name);
     for (var i = 0; i < all.length; i++) {
       var f = await all[i].h.getFile(), parts = all[i].path.split("/"), fn = parts.pop();

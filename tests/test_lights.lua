@@ -36,7 +36,11 @@ Lt.step(200, with(DIS, { armed = true }))
 ok(o.sets == 20 and o.applies == 1 and is(o.led[RIGHT], 0, 220, 60), "arming: only the 20 ring LEDs change (the 2 s green)")
 
 -- 15 Hz cap.
-ok(Lt.step(220, DIS) == false and Lt.step(265, DIS) == false and Lt.step(266, DIS) == true, "steps closer than 66 ms skipped")
+local ARM = with(DIS, { armed = true })
+ok(Lt.step(220, ARM) == false and Lt.step(265, ARM) == false and Lt.step(266, ARM) == true, "steps closer than 66 ms skipped")
+ok(Lt.step(280, DIS) == true and Lt.step(310, with(DIS, { failsafe = true })) == true and is(o.led[LEFT], 255, 0, 0),
+  "disarming and a failsafe show at once, not after the 66 ms gate")
+Lt.step(400, DIS)
 -- Nothing moving: twice a second, but a change shows at once.
 o = fake(); Lt = newLights(o); Lt.config(base())
 Lt.step(1000, DIS); Lt.step(1100, DIS)
@@ -161,12 +165,12 @@ Lt.step(2700, DIS)
 ok(is(o.led[BTN + 5], 0, 0, 0), "flash and hello over: back to loading")
 Lt.loading(false)
 Lt.step(2800, DIS)
-ok(is(o.led[BTN], 100, 100, 100) and is(o.led[LEFT + 7], 100, 100, 100), "loading done: buttons and rings show the look")
+ok(o.led[BTN] == "rel" and is(o.led[LEFT + 7], 100, 100, 100), "loading done: the rings show the look, the buttons back to the radio")
 Lt.flash(true); Lt.hello(9, 9, 9); Lt.loading()
 Lt.step(3000, with(DIS, { armed = true }))
-ok(is(o.led[BTN], 0, 100, 0), "armed: no feedback, the Armed look")
+ok(o.led[BTN] == "rel", "armed: no feedback on the buttons")
 Lt.step(3100, DIS)
-ok(is(o.led[BTN], 100, 100, 100), "feedback asked for while armed is dropped, not shown later")
+ok(o.led[BTN] == "rel" and is(o.led[LEFT], 100, 100, 100), "feedback asked for while armed is dropped, not shown later")
 
 -- Hello on the rings: one soft head of light going round, the look elsewhere; over after 1.5 s
 o = fake(); Lt = newLights(o); Lt.config(base({ buttons = "auto" }))
@@ -186,11 +190,14 @@ ok(not (Lt.he or Lt.nv or Lt.ld or Lt.fl), "Feedback off: hello, sweep, loading 
 local SW3 = { false, false, true, false, false, false }
 o = fake(); Lt = newLights(o); Lt.config(base({ buttons = "auto" }))
 Lt.step(0, with(DIS, { inUse = SW3 }))
-ok(o.led[BTN + 2] == "rel" and is(o.led[BTN], 100, 100, 100), "auto: SW3 a switch = radio's own, SW1 = the look")
+ok(o.led[BTN + 2] == "rel" and o.led[BTN] == "rel", "auto: SW3 a switch = radio's own; an ordinary look keeps SW1 off")
 Lt.flash(true); Lt.step(100, with(DIS, { inUse = SW3 }))
 ok(o.led[BTN + 2] == "rel" and is(o.led[BTN], 0, 220, 60), "auto: write flash on free buttons only")
 Lt.step(1000, with(DIS, { inUse = SW3, armed = true, failsafe = true }))
 ok(is(o.led[BTN], 255, 0, 0) and o.led[BTN + 2] == "rel", "auto: failsafe red on free buttons, SW3 keeps its colours")
+do local o2 = fake(); local L2 = newLights(o2); L2.config(base({ buttons = "auto", ground = "police" }))
+  L2.step(4000, with(DIS, { inUse = SW3 })); L2.step(4050, with(DIS, { inUse = SW3 }))   -- (the first Police call makes its program)
+  ok(o2.led[BTN + 2] == "rel" and type(o2.led[BTN]) == "table", "auto: Police paints the free buttons, SW3 keeps its colours") end
 -- Radio's own: never touched
 o = fake(); Lt = newLights(o); Lt.config(base({ buttons = "radio" }))
 Lt.loading(); Lt.step(0, with(DIS, { failsafe = true }))
@@ -204,7 +211,9 @@ ok(is(o.led[BTN + 2], 100, 100, 100) and is(o.led[BTN], 15, 15, 15), "all six: S
 o = fake(); Lt = newLights(o)
 Lt.config(base({ buttons = "auto", ground = "rainbow" }))
 Lt.step(0, DIS)
-ok(not is(o.led[BTN], o.led[BTN + 3][1], o.led[BTN + 3][2], o.led[BTN + 3][3]), "rainbow runs across the buttons too")
+ok(o.led[BTN] == "rel" and o.led[BTN + 3] == "rel", "rainbow (an ordinary look) leaves the buttons to the radio")
+Lt.config(base({ buttons = "auto", ground = "birthday" })); Lt.step(1000, DIS)
+ok(type(o.led[BTN]) == "table" and not is(o.led[BTN], o.led[BTN + 3][1], o.led[BTN + 3][2], o.led[BTN + 3][3]), "a show runs across the buttons too")
 -- old 0.11 names still read
 ok(Lt.config({ buttons = "pos" }).buttons == "all" and Lt.config({ buttons = "ind" }).buttons == "auto"
   and Lt.config({}).buttons == "auto", "old button names mapped; default Automatic")
@@ -249,7 +258,8 @@ ok(o.sets == 0, "off: then silent")
 -- Sim: off unless chosen.
 o = fake(); Lt = newLights(o); Lt.config(base())
 Lt.step(0, with(DIS, { sim = true }))
-ok(o.sets == 0, "sim: lights off by default")
+ok(o.sets == 20 and is(o.led[LEFT], 0, 0, 0) and o.led[BTN] == nil, "sim: lights off by default (rings dark once, buttons untouched)")
+o.sets = 0
 Lt.config(base({ sim = true })); Lt.step(100, with(DIS, { sim = true }))
 ok(o.sets == 26, "sim: on when chosen")
 
@@ -298,7 +308,7 @@ ok(rate(base(), with(DIS, { failsafe = true })) <= 6, "failsafe double blink: 2 
 ok(rate(base(), with(DIS, { prearm = true })) <= 9, "prearm breathe")
 ok(rate(base({ buttons = "auto" }), DIS, function(L2) L2.loading() end) <= 9, "loading spinner")
 ok(rate(base({ air = "status" }), with(STICK, { armed = true, pack = 0.5, lq = 80, sats = 9 }), hot) <= 6, "Flight status and Find armed")
--- Police and the theme shows over a whole cycle: no LED (rings and the six) flashes more than 3 times in any 1 s
+-- The theme shows over a whole cycle (police may flash fast): no LED (rings and the six) flashes more than 3 times in any 1 s
 local function maxFlash(setup, label)
   local o2 = fake(); local L2 = newLights(o2)
   L2.config(base({ ground = "police", buttons = "all" }))
@@ -320,7 +330,39 @@ local function maxFlash(setup, label)
   end
   ok(used >= 12 and worst <= 3, label .. ", 20 s: every LED at most 3 flashes in any second (worst " .. worst .. ", " .. used .. " LEDs lit)")
 end
-maxFlash(function() end, "police")
+-- Police: a varied light-bar program, 60 s without errors, only the LEDs it may paint, a failsafe still on top
+do
+  local o2 = fake(); local L2 = newLights(o2)
+  L2.config(base({ ground = "police", air = "police", buttons = "auto" }))
+  local SW3b, frames, sigs, whites, allWhite, ringWhite, redL, blueR, bad = { false, false, true, false, false, false }, 0, {}, 0, false, false, false, false, nil
+  for t = 0, 60000, 50 do
+    local okc, err = pcall(L2.step, t, with(DIS, { inUse = SW3b }))
+    if not okc then bad = err; break end
+    if o2.led[BTN + 2] ~= "rel" then bad = "SW3 painted" end
+    local sig, w6 = {}, 0
+    for i = 0, 25 do
+      local c = o2.led[i]
+      if i ~= BTN + 2 and type(c) ~= "table" then bad = "LED " .. i .. " not painted" end
+      if type(c) == "table" then
+        sig[#sig + 1] = c[1] > 0 and (c[3] > 0 and "w" or "r") or c[3] > 0 and "b" or "."
+        if c[1] > 200 and c[3] > 200 then if i >= BTN then w6 = w6 + 1 else ringWhite = true end end
+        if i >= LEFT and i < BTN and c[1] > 0 and c[3] == 0 then redL = true end
+        if i < LEFT and c[3] > 0 and c[1] == 0 then blueR = true end
+      end
+    end
+    if w6 > 0 then whites = whites + 1 end
+    if w6 >= 5 then allWhite = true end
+    sig = table.concat(sig)
+    sigs[sig] = true
+  end
+  local n = 0; for _ in pairs(sigs) do n = n + 1 end
+  ok(not bad, "police 60 s: runs, paints every free LED, never SW3 (a switch) " .. tostring(bad or ""))
+  ok(n >= 100, "police: the program varies (" .. n .. " different frames in 60 s)")
+  ok(whites >= 10 and not allWhite and ringWhite, "police: white bursts on some of the six (never all) and on the rings")
+  ok(redL and blueR, "police: red left, blue right")
+  L2.step(61000, with(DIS, { armed = true, failsafe = true, inUse = SW3b }))
+  ok(is(o2.led[LEFT], 255, 0, 0) and is(o2.led[RIGHT], 255, 0, 0) and is(o2.led[BTN], 255, 0, 0), "police in flight: the failsafe blink still on top")
+end
 for _, th in ipairs(newLights(fake()).themes) do
   maxFlash(function(L2) L2.preview(th.disarmed) end, "theme " .. th.name)
   ok(th.disarmed.show, "theme " .. th.name .. " is a show")
@@ -449,6 +491,45 @@ do
   ok(L3.config({}).air == "heat" and L3.config({}).ground == "look", "defaults: heat in flight, your look on the ground")
 end
 
+-- Defaults (Automatic, six Follow): an ordinary look keeps the six off (the owner's choice); Flight status with no
+-- pack reading shows the radio's battery on the six, as the Battery setting does, instead of going dark
+do
+  local o2 = fake(); local L2 = newLights(o2)
+  L2.config(base({ buttons = "auto" }))
+  L2.step(0, with(DIS, { tx = 0.5 }))
+  ok(o2.led[BTN] == "rel" and o2.led[BTN + 5] == "rel", "ordinary look, six Follow: the six stay off")
+  L2.config(base({ buttons = "auto", ground = "status" }))
+  L2.step(1000, with(DIS, { tx = 0.5 }))
+  ok(is(six(o2)[1], 0, 220, 60) and is(six(o2)[3], 0, 220, 60) and is(six(o2)[6], 0, 0, 0),
+    "Flight status, no pack reading: the six show the radio's battery (" .. tostring(o2.led[BTN]) .. ")")
+  L2.step(2000, with(DIS, { pack = 1, tx = 0.2 }))
+  ok(is(six(o2)[6], 0, 220, 60), "Flight status with a pack: the pack, not the radio")
+end
+
+-- Police at the radio's real call rate (about 50 ms, jittered): a quad flash shows 4 distinct pulses, none merged or lost
+for _, idle in ipairs({ true, false }) do                 -- (the quad flash comes after a minute: idle, or not)
+  local o2 = fake(); local L2 = newLights(o2)
+  L2.config(base({ ground = "police", idle = idle }))
+  L2.step(0, DIS)
+  local g; for _, x in ipairs(L2.policeProg()) do if x.r == 2 then g = x; break end end
+  ok(g, "the Police program has a quad flash")
+  local t, seed, runs, lit, dark = g.at + 70 - 300, 3, 0, false, 0
+  while g and t < g.at + 70 + 1500 do
+    seed = (seed * 75 + 74) % 65537
+    t = t + 40 + seed % 26                             -- 40-65 ms between calls
+    L2.step(t, DIS)
+    local c = o2.led[LEFT]
+    local on = type(c) == "table" and (c[1] + c[2] + c[3]) > 0
+    if t >= g.at + 70 then
+      if on and not lit then runs = runs + 1; dark = 0 end
+      if not on then dark = dark + 1 end
+      if runs > 0 and dark >= 4 then break end         -- the other side's turn: this burst is over
+    end
+    lit = on
+  end
+  ok(runs == 4, "Police quad flash sampled every ~50 ms, idle " .. tostring(idle) .. ": 4 pulses (" .. runs .. ")")
+end
+
 -- Six buttons: always the pack, whatever the rings show; no pack reading = the six follow the rings
 do
   local o2 = fake(); local L2 = newLights(o2)
@@ -481,7 +562,7 @@ do
   ok(is(o2.led[LEFT], 100, 100, 100), "idle: not before a minute")
   L2.step(63000, DIS)
   local v = o2.led[LEFT][1]
-  ok(v >= 14 and v <= 51 and o2.led[BTN][1] == v, "idle: rings and six breathe dimmed (" .. v .. ")")
+  ok(v >= 14 and v <= 51 and o2.led[BTN] == "rel", "idle: rings breathe dimmed (" .. v .. ")")
   local seen = {}
   for t = 63100, 69000, 100 do L2.step(t, DIS); seen[o2.led[LEFT][1]] = true end
   local n = 0; for _ in pairs(seen) do n = n + 1 end
@@ -550,6 +631,19 @@ do
   ok(n == 10, "greeting: full at 0.9 s")
   L2.step(1600, DIS)
   ok(is(o2.led[LEFT], 100, 100, 100), "greeting: gone at 1.6 s, the look again")
+end
+-- Stick look: every call steps (no rate gate), the greeting gives way at the first stick move, a slow move wakes idle
+do
+  local o2 = fake(); local L2 = newLights(o2)
+  L2.config(base({ buttons = "auto", disarmed = { effect = "stick", color = { 0, 0, 255 }, bright = 1 } }))
+  L2.hello(255, 255, 255, true)
+  L2.step(0, with(DIS, { thr = 0, rud = 0 }))
+  ok(L2.he ~= nil and L2.step(10, with(DIS, { thr = 1024, rud = 0 })) and L2.he == nil, "stick look: steps 10 ms apart, a stick move ends the greeting")
+  local top = o2.led[LEFT + 2]
+  ok(L2.step(20, with(DIS, { thr = -1024, rud = 0 })) and o2.led[LEFT + 2] ~= top, "stick look: the ring follows at once")
+  local thr = -1024
+  for t = 100, 66000, 100 do thr = thr + (t % 1000 == 0 and 30 or 0); L2.step(t, with(DIS, { thr = math.min(thr, 1024) })) end
+  ok(not L2.fI, "idle: a slow stick move (30 a second) keeps it awake")
 end
 print(fails == 0 and "all lights tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

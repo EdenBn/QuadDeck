@@ -34,7 +34,9 @@ return function()
     if best > H.shown and (not s.armed or best == 2) then nudge = best end
     H.shown = best
     if best == 0 then H.hidden = 0 end
-    return { chip = best > H.hidden and chip or nil, level = best }, nudge
+    local r = H.r or {}; H.r = r                     -- (one table, reused: no garbage a frame)
+    r.chip, r.level = best > H.hidden and chip or nil, best
+    return r, nudge
   end
   return H
 end

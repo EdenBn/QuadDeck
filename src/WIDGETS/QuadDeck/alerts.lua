@@ -62,11 +62,12 @@ return function()
       end
     end
 
-    if #want == 0 or now - A.lastMsg < 3000 then
-      if #want > 0 then A.pending = want end           -- spoken at the next free slot
-      if not A.pending or now - A.lastMsg < 3000 then return nil end
+    if A.pending then                                  -- what waits joins the new ones (a newer, milder one must not drop a waiting LAND)
+      for _, w in ipairs(want) do A.pending[#A.pending + 1] = w end
       want = A.pending
     end
+    if #want == 0 then return nil end
+    if now - A.lastMsg < 3000 then A.pending = want; return nil end   -- kept for the next free slot
     A.pending = nil
     table.sort(want, function(a, b) return a[1] < b[1] end)
     A.lastMsg = now

@@ -3,9 +3,11 @@
     local L = logs(fs, dir [, capBytes])      dir = "/WIDGETS/QuadDeck/logs/", cap 2 MB by default
   fs = { read(path) -> text|nil (whole file), write(path, text) -> bool (atomic: the caller's job),
          del(path), list(dir) -> { names }, size(path) -> bytes|nil }
-  L.add(uid, S, line, dt) -> bool   once per pack summary. S = flight summary (time, vLoadMin, mah, health,
+  L.add(uid, S, line, dt [, rec]) -> bool   once per pack save. S = flight summary (time, vLoadMin, mah, health,
       capEst; the caller may add S.pack = chip number and S.sag = recorder sag()), line = timeline (default
       S.line), dt = getDateTime(). Under 10 s armed = bench arm: nothing written, false.
+      rec = the pack's own table, kept between saves: once its line is written, the next save of the same pack
+      replaces that line and its timeline (same date, time and file) instead of adding a pack.
   L.ready(uid) -> bool   starts loading <uid>.idx (one craft cached at a time, kept until another uid);
   L.work([n]) -> busy    parses at most n idx lines (default 100) per call: one Lua call stays far
       under EdgeTX's instruction limit. L.close() frees the cache.
@@ -253,9 +255,9 @@ return function(fs, dir, cap)
 
   -- One pack's log, in small steps so no Lua call nears EdgeTX's instruction limit:
   -- timeline points n at a time, then the two files, then the folder size n files at a time.
-  function L.begin(uid, S, line, dt)
+  function L.begin(uid, S, line, dt, rec)
     if not (uid and S and dt) or (tonumber(S.time) or 0) < 10 then return nil end
-    return { uid = uid, S = S, line = line or S.line or {}, dt = dt, j = 1, out = { "v=1" }, ph = 1 }
+    return { uid = uid, S = S, line = line or S.line or {}, dt = rec and rec.dt or dt, j = 1, out = { "v=1" }, ph = 1, rec = rec }
   end
   function L.step(J, n)
     n = n or 40
@@ -282,28 +284,45 @@ return function(fs, dir, cap)
       if not old or old == "" then old = "v=1\n"
       elseif not v then old = "v=1\n" .. old end          -- v0 → v1: old rows kept, read leniently
       if string.sub(old, -1) ~= "\n" then old = old .. "\n" end   -- a line cut by power loss stays apart
-      local base = string.format("%04d%02d%02d-%02d%02d", dt.year, dt.mon, dt.day, dt.hour, dt.min)
-      local stamp = base
-      for k = 1, 25 do
-        if not fs.size(dir .. uid .. "-" .. stamp .. ".tl") then break end
-        stamp = base .. string.char(97 + k)                -- two packs in one minute: b, c, ...
+      local rec, tail = J.rec, ""
+      local stamp = rec and rec.stamp ~= "" and rec.stamp
+      if rec and rec.stamp then                            -- this pack saved before: its line is the last one
+        local body = string.gsub(old, "\n+$", "")
+        local s0 = string.match(body, "()[^\n]*$")
+        while s0 > 1 and string.find(body, "^gone=", s0) do   -- the cap's notes, written after the pack's line
+          tail = string.sub(body, s0) .. "\n" .. tail
+          body = string.sub(body, 1, s0 - 2)
+          s0 = string.match(body, "()[^\n]*$")
+        end
+        local a = fields(string.sub(body, s0))
+        if a and a[1] == rec.day and a[2] == rec.hm and (a[9] or "") == rec.stamp then old = string.sub(body, 1, s0 - 1)
+        else tail, stamp = "", nil end                     -- not found: a line of its own
+      end
+      if not stamp then
+        local base = string.format("%04d%02d%02d-%02d%02d", dt.year, dt.mon, dt.day, dt.hour, dt.min)
+        stamp = base
+        for k = 1, 25 do
+          if not fs.size(dir .. uid .. "-" .. stamp .. ".tl") then break end
+          stamp = base .. string.char(97 + k)              -- two packs in one minute: b, c, ...
+        end
       end
       local tlPath = dir .. uid .. "-" .. stamp .. ".tl"
       local tlOk = #J.line > 0 and fs.write(tlPath, table.concat(J.out, "\n") .. "\n")
       J.out = nil
       local worst, lq = 0, J.lq
       for _, h in ipairs(S.health or {}) do if h[1] > worst then worst = h[1] end end
-      local r = table.concat({ string.format("%04d-%02d-%02d", dt.year, dt.mon, dt.day),
-        string.format("%02d:%02d", dt.hour, dt.min), floor(S.time), S.pack and floor(S.pack) or "",
+      local day, hm = string.format("%04d-%02d-%02d", dt.year, dt.mon, dt.day), string.format("%02d:%02d", dt.hour, dt.min)
+      local r = table.concat({ day, hm, floor(S.time), S.pack and floor(S.pack) or "",
         S.vLoadMin and string.format("%.2f", S.vLoadMin) or "", S.mah and floor(S.mah) or "", lq and floor(lq) or "",
         worst, tlOk and stamp or "", S.capEst and floor(S.capEst) or "", S.sag and string.format("%.4f", S.sag) or "" }, ",")
-      if not fs.write(idx, old .. r .. "\n") then
-        if tlOk then fs.del(tlPath) end
+      if not fs.write(idx, old .. r .. "\n" .. tail) then
+        if tlOk and not (rec and rec.stamp == stamp) then fs.del(tlPath) end
         J.ok, J.ph = false, 4 return true
       end
       if C and C.uid == uid then
-        if C.done then take(C, r) else C = nil end          -- loaded: append, no re-parse; half-loaded: start over
+        if C.done and not (rec and rec.stamp) then take(C, r) else C = nil end   -- appended: no re-parse; else read again
       end
+      if rec then rec.dt, rec.day, rec.hm, rec.stamp = dt, day, hm, tlOk and stamp or "" end
       J.ok, J.ph = true, 3
       return false
     elseif J.ph == 3 then                                -- folder size, then the cap
@@ -324,8 +343,8 @@ return function(fs, dir, cap)
     return true
   end
   -- all steps at once (PC tests and tools)
-  function L.add(uid, S, line, dt)
-    local J = L.begin(uid, S, line, dt)
+  function L.add(uid, S, line, dt, rec)
+    local J = L.begin(uid, S, line, dt, rec)
     if not J then return false end
     while not L.step(J, 100000) do end
     return J.ok
@@ -338,11 +357,16 @@ return function(fs, dir, cap)
     if not old or (version(old) or 0) > VER then return false end
     local body = string.gsub(old, "\n+$", "")
     local s0 = string.match(body, "()[^\n]*$")        -- the last line's start, in one C call (no Lua loop per line)
-    local last = string.sub(body, s0)
-    local a = fields(last)
+    local tail = ""
+    while s0 > 1 and string.find(body, "^gone=", s0) do   -- the cap's notes, written after the pack's line
+      tail = string.sub(body, s0) .. "\n" .. tail
+      body = string.sub(body, 1, s0 - 2)
+      s0 = string.match(body, "()[^\n]*$")
+    end
+    local a = fields(string.sub(body, s0))
     if not a then return false end
     a[4] = n and tostring(floor(n)) or ""
-    if not fs.write(idx, string.sub(body, 1, s0 - 1) .. table.concat(a, ",") .. "\n") then return false end
+    if not fs.write(idx, string.sub(body, 1, s0 - 1) .. table.concat(a, ",") .. "\n" .. tail) then return false end
     if C and C.uid == uid then C = nil end            -- re-read on the next visit
     return true
   end

@@ -8,6 +8,17 @@
 local DIR = "/WIDGETS/QuadDeck/"
 local DBG = io.open(DIR .. "debug.txt", "r")
 if DBG then io.close(DBG); DBG = { n = 0, gap = 0, t0 = getTime() } end
+local function dbgLine(line)                     -- debug.txt on: one line in slow.txt (at most 300 a session)
+  if not DBG or (DBG.lines or 0) >= 300 then return end
+  DBG.lines = (DBG.lines or 0) + 1
+  local f = io.open(DIR .. "slow.txt", "a")
+  if f then io.write(f, line, "\n"); io.close(f) end
+end
+local function dbgFlight(wgt)                    -- the pack recorder's state, for a flight that was not counted
+  local st, p = wgt.st, wgt.flight and wgt.flight.pack
+  return string.format("armed=%s fm=%s arms=%d air=%d open=%s saved=%s", tostring(st.armed), tostring(wgt.inp and wgt.inp.fm),
+    p and p.arms or -1, p and math.floor(p.armedMs / 1000) or -1, tostring(wgt.flight and wgt.flight.open), tostring(wgt.histSaved))
+end
 local floor, min, max = math.floor, math.min, math.max
 
 local P = loadScript(DIR .. "parse.lua")()
@@ -17,7 +28,7 @@ local newAlerts = loadScript(DIR .. "alerts.lua")()
 local newHeat = loadScript(DIR .. "heat.lua")()
 local newLogs = loadScript(DIR .. "logs.lua")()
 local newFind = loadScript(DIR .. "find.lua")()
-local FINDF = DIR .. "find_state.txt"
+local FINDF, SIMF = DIR .. "find_state.txt", DIR .. "simrun.txt"
 local T = loadScript(DIR .. "tune.lua")()
 local X = loadScript(DIR .. "pit.lua")()
 local newFlight, FL = loadScript(DIR .. "flight.lua")()
@@ -33,7 +44,7 @@ local options = {
   { "DemoCraft", VALUE, 1, 1, 3 }, -- which sample craft: 1 whoop (1S LiHV), 2 5" freestyle (6S), 3 7" long range (6S LiHV, GPS)
 }
 
-local VERSION = "0.14.0"
+local VERSION = "0.14.1"
 -- tested with (newer: everything runs, writes stay behind the layout check)
 local TESTED = { etx = "2.12", elrs = 4, api = 1.49 }
 
@@ -75,10 +86,11 @@ local function readAll(p)
   io.close(f)
   return s
 end
+local TEXT = { hv = 1, lr = 1, nav = 1, ltOwn = 1, propsOut = 1 }   -- flags compared with "1": kept as text
 local function parseKV(s)
   local t = {}
   for key, v in string.gmatch(s or "", "([%w_]+)=([^\n]*)") do   -- a number only if it reads back the same:
-    local n = tonumber(v)                                              -- "0264646464" (a fingerprint) stays text
+    local n = not TEXT[key] and tonumber(v)                            -- "0264646464" (a fingerprint) stays text
     t[key] = n and tostring(n) == v and n or v
   end
   return next(t) and t or nil
@@ -125,7 +137,7 @@ function fsx.armSwitch(ranges)
   if not (ranges and getOutputValue) then return fsx.ch5() end
   for _, r in ipairs(ranges) do
     if r.id == 0 then
-      local us = 1500 + (getOutputValue(4 + r.aux) or 0) * 500 / 1024
+      local us = math.max(901, math.min(2099, 1500 + (getOutputValue(4 + r.aux) or 0) * 500 / 1024))   -- held as Betaflight does
       if us >= r.lo and us < r.hi then return true end
     end
   end
@@ -159,10 +171,18 @@ function fsx.write(p, body)
   return true
 end
 function fsx.del(p) if del then del(p) end end
+function fsx.bootAt()                            -- when the radio started, in seconds: a file from before a restart is old
+  local d = getDateTime and getDateTime()
+  return d and ((d.year * 400 + d.mon * 32 + d.day) * 86400 + d.hour * 3600 + d.min * 60 + d.sec - floor(getTime() / 100)) or 0
+end
 -- ELRS keeps rate / power per Receiver number (Model > Internal RF), not per model name; old backups hold a name
 function fsx.rxKey() local m = model.getModule and model.getModule(0); return "rx" .. tostring(m and m.modelId or 0) end
 function fsx.mine(k) return not k or k == fsx.rxKey() or k == fsx.modelName() end
 function fsx.modelName() local i = model.getInfo and model.getInfo(); return i and i.name or "" end   -- files kept per model
+function fsx.modelKey()                          -- the model's file name: stays through a rename, unique for twins
+  local i = model.getInfo and model.getInfo()
+  return i and i.filename and i.filename ~= "" and i.filename or fsx.modelName()
+end
 function fsx.list(d)
   local t = {}
   local it = dir and dir(d)
@@ -331,7 +351,11 @@ local function auxName(aux) return chanSwitch(5 + aux) or ("AUX" .. (aux + 1)) e
 local function rangeOf(st, name)               -- first mode range of a box name
   for _, r in ipairs(st.fc.ranges or {}) do if P.boxName(r.id) == name then return r end end
 end
-local function rangeOn(r) local us = chUs(5 + r.aux); return us >= r.lo and us < r.hi end
+local function rangeOn(r)                    -- as Betaflight: the channel held inside 901..2099 first (rc_modes.c)
+  local us = max(901, min(2099, chUs(5 + r.aux))); return us >= r.lo and us < r.hi
+end
+-- turtle (FLIP OVER AFTER CRASH) on: Betaflight's flight-mode text never says it (it stays ACRO / AIR / STAB)
+local function turtleOn(st) local r = rangeOf(st, "FLIP OVER AFTER CRASH"); return r ~= nil and rangeOn(r) end
 
 -- simulator: "usb" when the model's RF modules are off (a sim model, or USB sim started here), "wifi" / "ble"
 -- while the ELRS module runs as a wireless joystick (started here, runs until Stop, whatever page is open)
@@ -507,11 +531,13 @@ local function button(x, y, w, h, label, fn, col, tcol, font, drawn)
   hit(x, y, w, h, fn); K.hits[#K.hits][7] = label
   if not drawn and lvgl.button and lvgl.isFullScreen and lvgl.isFullScreen() then
     local c = type(col) == "function" and col() or col or C.surface
+    local tc = type(tcol) == "function" and tcol() or tcol or C.text
     local btn = mk("button", { x = floor(x), y = floor(y), w = floor(w), h = floor(h), text = label,
-      font = font or F_B, color = c, textColor = tcol or C.text, cornerRadius = 6,
+      font = font or F_B, color = c, textColor = tc, cornerRadius = 6,
       press = function() K.nativeAt = getTime(); fn(); return 0 end })
     K.hits[#K.hits].native = btn
     if type(col) == "function" then live(btn, "color", col, c) end   -- 4 times a second, like every drawn colour
+    if type(tcol) == "function" then live(btn, "textColor", tcol, tc) end
     return
   end
   box(x, y, w, h, col or C.surface, 6)
@@ -1006,7 +1032,7 @@ local function pageFly(wgt, W, H)
   if #rows == 0 and sk and (sk ~= "usb" or wgt.usbOwn) then  -- sim started on LINK: Stop here
     local E = wgt.elrs
     button(rx, by, rw, 34, sk == "usb" and "Stop sim - module and LEDs back on" or "Stop sim - back to the quad link", function()
-      if sk == "usb" then usbStop(); wgt.usbOwn = nil; modCheckNow()
+      if sk == "usb" then usbStop(wgt); wgt.usbOwn = nil; modCheckNow()
       else E.stop(); wgt.simOffAt = getTime() end
       wgt.dirty = true
     end, C.accent, C.dark, F_S)
@@ -1301,6 +1327,7 @@ local function findRestore(wgt)
   local r = wgt.find.restore()
   if not r or not fsx.mine(r.model) then return end   -- only this Receiver number's own
   wgt.findQ, wgt.findBad, wgt.findQAt = {}, nil, getTime()
+  if wgt.elrs and wgt.elrs.state == "failed" and wgt.elrs ~= wgt.bindE then wgt.elrs = nil end   -- read the module again
   if wgt.elrs then wgt.elrs.result = nil end                -- an earlier write's result is not this one's
   if r.power then wgt.findQ[#wgt.findQ + 1] = { "power", r.power } end
   if r.dyn then wgt.findQ[#wgt.findQ + 1] = { "dyn", r.dyn } end
@@ -1335,7 +1362,7 @@ local function findTick(wgt, now)
     return
   end
   if not (wgt.page == "LINK" and wgt.sub.LINK == "FIND") then
-    wgt.findSt = nil
+    wgt.findSt, wgt.findWant = nil, nil
     if wgt.lt and wgt.findLive then wgt.lt.find(nil) end
     if Fd.restore() and wgt.findLive and calm then wgt.findLive = nil; findRestore(wgt) end   -- left Find: back as it was
     -- (not calm: the "Put ELRS back" button waits on LINK until it is)
@@ -1356,6 +1383,8 @@ local function findTick(wgt, now)
     if E.f.dyn and E.f.dyn.value ~= 0 then E.set("dyn", 0, now)    -- Dynamic power off first, or the module overrides it
     else E.set("power", map[s.want], now) end
     if playHaptic then playHaptic(10, 0) end
+  elseif wgt.findWant and E and E.state == "done" then             -- a manual step waiting for Dynamic power to go off
+    E.set("power", wgt.findWant, now); wgt.findWant = nil
   end
   if s.tone and now >= (wgt.toneAt or 0) and playTone then        -- vario-style: pitch and rate follow the signal
     playTone(s.tone.freq, s.tone.len, 0, PLAY_NOW or 0)
@@ -1390,18 +1419,18 @@ local function pageSummary(wgt, W, H, S)
   local lg = S.log
   if lg then                                   -- a flight from CRAFT > Logs: back, older / newer
     local older, newer = wgt.logs.neighbours(c.uid, lg)
-    button(4, 4, 80, 30, "< Logs", function() wgt.logRow = nil; wgt.dirty = true end, C.surface, C.text, F_S)
-    text(90, 8, 220, lg.date .. "  " .. lg.time .. (lg.pack and ("  pack #" .. lg.pack) or ""), F_B + BOLD, C.text)
-    button(W - 156, 4, 74, 30, "Older", function() if older then wgt.logRow = older; wgt.dirty = true end end,
+    button(4, 2, 80, 36, "< Logs", function() wgt.logRow = nil; wgt.dirty = true end, C.surface, C.text, F_S)
+    text(90, 10, 220, lg.date .. "  " .. lg.time .. (lg.pack and ("  pack #" .. lg.pack) or ""), F_B + BOLD, C.text)
+    button(W - 156, 2, 74, 36, "Older", function() if older then wgt.logRow = older; wgt.dirty = true end end,
       C.surface, older and C.text or C.muted, F_S)
-    button(W - 78, 4, 74, 30, "Newer", function() if newer then wgt.logRow = newer; wgt.dirty = true end end,
+    button(W - 78, 2, 74, 36, "Newer", function() if newer then wgt.logRow = newer; wgt.dirty = true end end,
       C.surface, newer and C.text or C.muted, F_S)
   else
-    text(8, 8, 300, "Pack summary - " .. S.arms .. (S.arms == 1 and " arm" or " arms"), F_B + BOLD, C.text)
+    text(8, 10, 300, "Pack summary - " .. S.arms .. (S.arms == 1 and " arm" or " arms"), F_B + BOLD, C.text)
     -- Pack #: numbers a pack so CRAFT > Packs can follow it (one tap, then pick 1-12)
-    button(W - 214, 4, 108, 30, wgt.packNo and ("Pack #" .. wgt.packNo) or "Pack #?", function() wgt.packPick = true; wgt.dirty = true end,
+    button(W - 214, 2, 108, 36, wgt.packNo and ("Pack #" .. wgt.packNo) or "Pack #?", function() wgt.packPick = true; wgt.dirty = true end,
       C.surface, wgt.packNo and C.text or C.muted, F_S)
-    button(W - 100, 4, 96, 30, "Close", function() wgt.closeSummary() end, C.rule)
+    button(W - 100, 2, 96, 36, "Close", function() wgt.closeSummary() end, C.rule)
   end
   local times = hist(c, "hTime")
   local avgT = #times >= 3 and FL.median(times)
@@ -1526,7 +1555,7 @@ local UI = { C = C, K = K, P = P, T = T, F_S = F_S, F_B = F_B, F_T = F_T, floor 
   simKind = simKind, FL = FL, TESTED = TESTED, VERSION = VERSION, X = X, auxName = auxName,
   craftTips = craftTips, fmtTime = fmtTime, hist = hist, knownCrafts = knownCrafts, moved = moved, opt = opt,
   packCells = packCells, rangeOf = rangeOf, swLabel = swLabel, switchPill = switchPill, today = today, pageSummary = pageSummary,
-  chUs = chUs, rangeOn = rangeOn, switchRows = switchRows, tlm = tlm, fit = fit }
+  chUs = chUs, rangeOn = rangeOn, turtleOn = turtleOn, switchRows = switchRows, tlm = tlm, fit = fit }
 local TABF = {}
 local function tab(name)
   UI.usbStart, UI.lightsGet, UI.lightsOwn, UI.lightsSave = usbStart, lightsGet, lightsOwn, lightsSave   -- set further down
@@ -1580,17 +1609,12 @@ local function build(wgt)
     if not wgt.st.armed then                                      -- hold to open: EdgeTX's own long press
       local cy = floor(H / 2)
       mk("image", { x = 0, y = 0, w = W, h = H, file = DIR .. "img/topo.png" })   -- faint map lines, this screen only
-      mk("image", { x = floor((W - 80) / 2), y = cy - 118, w = 80, h = 80, file = DIR .. "img/logo_80.png" })
+      mk("image", { x = floor((W - 112) / 2), y = cy - 104, w = 112, h = 112, file = DIR .. "img/logo_112.png" })   -- the thing to press
       local wq, wd = textW("Quad", F_T), textW("Deck", F_T)
-      text(floor((W - wq - wd) / 2), cy - 30, wq + 4, "Quad", F_T, C.text)
-      text(floor((W - wq - wd) / 2) + wq, cy - 30, wd + 4, "Deck", F_T, C.accent)
-      local pw = 220
-      box(floor((W - pw) / 2), cy + 24, pw, 48, C.surface, 24)          -- like slide to unlock, but hold
-      box(floor((W - pw) / 2) + 6, cy + 30, 36, 36, C.accent, 18)          -- a press target, not a slider knob
-      box(floor((W - pw) / 2) + 10, cy + 34, 28, 28, C.surface, 14)
-      box(floor((W - pw) / 2) + 17, cy + 41, 14, 14, C.accent, 7)
-      text(floor((W - pw) / 2) + 42, cy + 37, pw - 48, "Hold to open", F_B, C.text, CENTER)
-      text(0, H - 26, W, "A menu? Choose Full screen. Long RTN: back to EdgeTX", F_S, C.muted, CENTER)
+      text(floor((W - wq - wd) / 2), cy + 16, wq + 4, "Quad", F_T, C.text)
+      text(floor((W - wq - wd) / 2) + wq, cy + 16, wd + 4, "Deck", F_T, C.accent)
+      text(0, cy + 58, W, "Hold the logo to open QuadDeck", F_B, C.text, CENTER)
+      text(0, H - 26, W, "Then choose Full screen if a menu opens. Long RTN: back to EdgeTX", F_S, C.muted, CENTER)
     else
       text(0, H - 34, W, "Touch and hold, then Full screen, to use the tabs", F_S, C.muted, CENTER)
     end
@@ -1621,7 +1645,7 @@ usbSaved = function()
   local f = io.open(USBF, "r"); if not f then return end
   local s = io.read(f, 200) or ""; io.close(f)
   local name, m, sf = string.match(s, "^(.-)|([%d,%-]+)|([%d,]*)$")
-  if not name or name ~= fsx.modelName() then return end
+  if not name or (name ~= fsx.modelKey() and name ~= fsx.modelName()) then return end
   local v = {}
   for n in string.gmatch(m, "[%-%d]+") do v[#v + 1] = tonumber(n) end
   if #v ~= 5 then return end
@@ -1644,7 +1668,7 @@ usbStart = function()
     if cf.func == RGB_SF and cf.active == 1 then idx[#idx + 1] = i end
   end
   local f = io.open(USBF, "w"); if not f then return false end          -- nothing changes unless saved
-  io.write(f, fsx.modelName(), "|", table.concat({ m.Type, m.subType or 0, m.modelId or 0, m.firstChannel or 0, m.channelsCount or 16 }, ","),
+  io.write(f, fsx.modelKey(), "|", table.concat({ m.Type, m.subType or 0, m.modelId or 0, m.firstChannel or 0, m.channelsCount or 16 }, ","),
     "|", table.concat(idx, ","))
   io.close(f)
   if not usbSaved() then return false end
@@ -1655,16 +1679,18 @@ usbStart = function()
   ledsOff()
   return true
 end
-usbStop = function()
+usbStop = function(wgt)
   local v, idx = usbSaved()
   if not v then return end
   model.setModule(0, { Type = v[1] })                    -- Type first: it resets the other fields
   model.setModule(0, { subType = v[2], modelId = v[3], firstChannel = v[4], channelsCount = v[5] })
-  for _, i in ipairs(idx) do
+  local lt = wgt.ltCfg and wgt.ltCfg.on                  -- TXled on: its LED lines stay paused, kept with TXled's
+  for _, i in ipairs(lt and lightsOwn(wgt, true, idx) and {} or idx) do
     local cf = model.getCustomFunction(i)
     if cf and cf.func == RGB_SF then cf.active = 1; model.setCustomFunction(i, cf) end
   end
   local f = io.open(USBF, "w"); if f then io.close(f) end           -- emptied: no restore pending
+  if not lt then lightsOwn(wgt, false) end              -- TXled turned off during the sim: its lines back now
 end
 
 -- Lights: the engine (lights.lua) loads the first time it is needed. LEDs go out with setRGBLedColor; a SW
@@ -1713,32 +1739,36 @@ lightsSave = function(wgt, cfg)
   end
 end
 -- one LED owner: Lights on pauses this model's RGB LED special functions (saved first), off puts them back
--- lightsf.txt: one line per model, "<model name>|<paused special function lines>". Each model's own line
--- is written before anything changes and put back only on that model (switching models never mixes them).
-lightsOwn = function(wgt, on)
+-- lightsf.txt: one line per model, "<model file name>|<paused special function lines>" (older lines: the model
+-- name). Each model's own line is written before anything changes and put back only on that model.
+-- also = lines another owner (USB sim) already paused, kept in this line from now on
+lightsOwn = function(wgt, on, also)
   if wgt.demo then return true end
-  local me, rows, mine = fsx.modelName(), {}, nil
+  local me, nm, rows, mine = fsx.modelKey(), fsx.modelName(), {}, nil
   for l in string.gmatch(fsx.read(LIGHTSF) or "", "[^\n]+") do
     local name, list = string.match(l, "^(.*)|([%d,]*)$")
-    if name == me then mine = list elseif name then rows[#rows + 1] = l end
+    if name == me or name == nm then mine = (mine and (mine .. ",") or "") .. list elseif name then rows[#rows + 1] = l end
   end
   local function save(extra)
     if extra then rows[#rows + 1] = extra end
     return fsx.write(LIGHTSF, #rows > 0 and (table.concat(rows, "\n") .. "\n") or "")
   end
-  if on then
-    if mine then return true end                       -- already paused on this model: keep that list
-    local idx = {}
+  if on then                                           -- lines still active (added since, a copied model) join the list
+    local idx, has, new = {}, {}, {}
+    for n in string.gmatch(mine or "", "%d+") do if not has[n] then has[n] = true; idx[#idx + 1] = n end end
+    for _, i in ipairs(also or {}) do if not has[tostring(i)] then has[tostring(i)] = true; idx[#idx + 1] = i end end
     for i = 0, 63 do
       local cf = model.getCustomFunction(i)
       if not cf then break end
-      if cf.func == RGB_SF and cf.active == 1 then idx[#idx + 1] = i end
+      if cf.func == RGB_SF and cf.active == 1 then new[#new + 1] = i; if not has[tostring(i)] then idx[#idx + 1] = i end end
     end
+    if mine and #new == 0 and not also then return true end   -- already paused on this model, nothing new
     if not save(me .. "|" .. table.concat(idx, ",")) then return false end   -- nothing changes unless saved
-    for _, i in ipairs(idx) do local cf = model.getCustomFunction(i); cf.active = 0; model.setCustomFunction(i, cf) end
+    for _, i in ipairs(new) do local cf = model.getCustomFunction(i); cf.active = 0; model.setCustomFunction(i, cf) end
     return true
   end
   if not mine then return true end
+  if usbSaved() then return true end                   -- USB sim: the LEDs stay off; its Stop puts these back too
   for n in string.gmatch(mine, "%d+") do
     local cf = model.getCustomFunction(tonumber(n))
     if cf and cf.func == RGB_SF then cf.active = 1; model.setCustomFunction(tonumber(n), cf) end
@@ -1755,6 +1785,7 @@ local function swPos(name)
   if type(v) ~= "number" then return nil end
   return v < -300 and 0 or v > 300 and 2 or 1
 end
+local function swOn(v) return v and v ~= "-" and swPos(string.sub(v, 1, -2)) == tonumber(string.sub(v, -1)) end   -- "SA2"
 local function lightsTick(wgt)
   local Lt = wgt.lt
   if not Lt and not (wgt.ltPick and wgt.ltPick.arm) then return end   -- (Sim > ARM switch works without lights)
@@ -1787,7 +1818,9 @@ local function lightsTick(wgt)
         end
       end
     end
-    if wgt.ltPick and getTime() - p.at > 1500 then wgt.ltPick = nil; wgt.dirty = true end   -- 15 s: gave up
+    -- 15 s: gave up. The sim's own ARM / Reset question waits for a switch or Skip (timing it out asked again at
+    -- once: the whole screen was rebuilt every 15 s while a sim ran)
+    if wgt.ltPick and not p.ask and getTime() - p.at > 1500 then wgt.ltPick = nil; wgt.dirty = true end
   end
   if not Lt then return end
   if st.armed and wgt.ltEdit then wgt.ltEdit = nil; Lt.preview(nil); wgt.dirty = true end
@@ -1827,35 +1860,46 @@ local function lightsTick(wgt)
     wgt.ltLost = wgt.ltLost or wgt.now
     if wgt.now - wgt.ltLost > 300 then wgt.ltHi = nil end
   end
-  if (wgt.dirty or (K and K.later[1])) and (wgt.ltWait or 0) < 2 then   -- a screen build frame: the LEDs wait a frame
-    wgt.ltWait = (wgt.ltWait or 0) + 1; return                               -- (CPU limit), never more than 2 in a row
+  if (wgt.dirty or (K and K.later[1])) and (wgt.ltWait or 0) < 1 then   -- a screen build frame: the LEDs wait a frame
+    wgt.ltWait = (wgt.ltWait or 0) + 1; return                               -- (CPU limit), never two in a row
   end
   wgt.ltWait = 0
-  local sw = {}
+  -- one table per step, reused (a fresh one each frame was most of the widget's garbage: GC work on the radio)
+  local s = wgt.ltS or { switches = {}, bt = {} }
+  wgt.ltS = s
+  local sw = s.switches
+  for k in pairs(sw) do sw[k] = nil end
   for _, e in ipairs(cfg.switches) do sw[e.sw] = swPos(string.sub(e.sw, 1, -2)) == tonumber(string.sub(e.sw, -1)) end
   local cells = packCells(wgt)
   local pc = cells and i.v and i.v > 0 and i.v / cells
   local pre = wgt.lightsPreForTest ~= false and not st.armed and st.link == "up" and rangeOf(st, "PREARM")
   -- a sim never tells the radio it armed: the ARM switch set on SWITCHES > Sim (none set = never armed in a sim)
   local sim, sa, sr = simKind(wgt) ~= nil, wgt.set and wgt.set.simArm, wgt.set and wgt.set.simReset
-  local function on(v) return v and v ~= "-" and swPos(string.sub(v, 1, -2)) == tonumber(string.sub(v, -1)) end
-  local simArmed = sim and on(sa)
-  local rs = sim and on(sr)
+  local simArmed = sim and swOn(sa)
+  local rs = sim and swOn(sr)
   if rs and not wgt.simRs and simArmed then Lt.armedAt = wgt.now * 10 end   -- reset in the sim: the green "go" again
   wgt.simRs = rs
-  Lt.step(wgt.now * 10, { armed = st.armed or simArmed or false, prearm = pre and rangeOn(pre) or false, failsafe = st.failsafe, link = i.link, thr = i.thr, ail = i.ail, ele = i.ele,
-    rud = i.rud, pack = pc and max(0, min(1, (pc - 3.3) / 0.9)), tx = cfg.six ~= "follow" and (function()
+  s.tx = nil
+  if cfg.six ~= "follow" or cfg.ground == "status" or cfg.air == "status" then
+    if wgt.slow or not wgt.battLH then             -- the radio's battery range, as the bar's (read 4 times a second)
       local g = getGeneralSettings and getGeneralSettings() or {}
       local lo, hi = g.battMin or 6.0, g.battMax or 8.4
-      if not (hi > lo and lo > 2 and hi < 20) then lo, hi = 6.0, 8.4 end   -- as the bar's radio battery
-      return i.txV and i.txV > 0 and max(0, min(1, (i.txV - lo) / (hi - lo))) or nil
-    end)() or nil, lq = i.link and i.lq, margin = i.link and margin(i), sats = i.link and i.sats,
-    switches = sw, sim = sim,
-    inUse = wgt.ltInUse, btn = cfg.buttons == "all" and (function()
-      local t = {}           -- SW1-SW6 "on": only a button the model uses as a switch (set to None = never on)
-      for j = 1, 6 do t[j] = (wgt.ltInUse[j] and swPos("SW" .. j) == 2) or false end
-      return t
-    end)() })
+      if not (hi > lo and lo > 2 and hi < 20) then lo, hi = 6.0, 8.4 end
+      wgt.battLH = { lo, hi }
+    end
+    local lo, hi = wgt.battLH[1], wgt.battLH[2]
+    s.tx = i.txV and i.txV > 0 and max(0, min(1, (i.txV - lo) / (hi - lo))) or nil
+  end
+  s.btn = nil
+  if cfg.buttons == "all" then                     -- SW1-SW6 "on": only a button the model uses as a switch (None = never on)
+    s.btn = s.bt
+    for j = 1, 6 do s.bt[j] = (wgt.ltInUse[j] and swPos("SW" .. j) == 2) or false end
+  end
+  s.armed, s.prearm, s.failsafe, s.link = st.armed or simArmed or false, pre and rangeOn(pre) or false, st.failsafe, i.link
+  s.thr, s.ail, s.ele, s.rud = i.thr, i.ail, i.ele, i.rud
+  s.pack = pc and max(0, min(1, (pc - 3.3) / 0.9)) or nil
+  s.lq, s.margin, s.sats, s.sim, s.inUse = i.link and i.lq, i.link and margin(i), i.link and i.sats, sim, wgt.ltInUse
+  Lt.step(wgt.now * 10, s)
 end
 
 local function tick(wgt, fromRefresh)
@@ -1872,13 +1916,16 @@ local function tick(wgt, fromRefresh)
   local E0, md = wgt.elrs, wgt.mod                   -- the module's version and Telem Ratio, kept for the next start
   if E0 and E0.state == "done" then
     local mv = E0.ver and string.match(E0.ver, "^%d+")
-    if (to and to ~= md.tlm) or (mv and mv ~= md.ver) then md.tlm, md.ver = to or md.tlm, mv or md.ver; store.save("module", md) end
+    if (to and to ~= md.tlm) or (mv and mv ~= tostring(md.ver)) then   -- (ver reads back from the file as a number)
+      md.tlm, md.ver = to or md.tlm, mv or md.ver; store.save("module", md)
+    end
   end
   to = to or md.tlm
   local sw = fsx.armSwitch(wgt.st.fc.ranges)
   if to == "Off" or to == "Race" then               -- telemetry stops at arming: the ARM switch tells instead
     if sw or wgt.st.armed then i0.link = true end
-    if sw then i0.fm = "ARM" end                     -- (no '*': armed; a blocked arm only makes it more careful)
+    if sw then i0.fm = "ARM"                         -- (no '*': armed; a blocked arm only makes it more careful)
+    elseif to == "Off" and not i0.fm then i0.fm = "ARM*" end   -- Off: armed only ever comes from the switch, so off = disarmed
   elseif sw and i0.link and not i0.fm then           -- no flight mode (no FM sensor, first frames after a restart):
     i0.fm = "ARM"                                    -- the ARM switch on counts as armed, so no MSP goes out
   end
@@ -1921,6 +1968,17 @@ local function tick(wgt, fromRefresh)
   if wgt.simOffAt and wgt.now - wgt.simOffAt > 300 then wgt.elrs, wgt.simOffAt = nil, nil end   -- module rebooted: read again
   -- ELRS module: read on LINK (settings, wireless sim), kept while a sim runs; disarmed only
   local sk0 = simKind(wgt)
+  do                                                -- a wireless sim running: kept in a file, so a widget rebuilt
+    local E1 = wgt.elrs                             -- (model or option change) still offers its Stop
+    if sk0 and sk0 ~= "usb" and E1.state == "running" and not wgt.simRun and not wgt.demo then
+      wgt.simRun = { sk0, E1.f[sk0].id }
+      fsx.write(SIMF, sk0 .. " " .. E1.f[sk0].id .. " " .. fsx.bootAt())
+    elseif wgt.simRun and ((E1 and sk0 ~= wgt.simRun[1]) or wgt.st.link == "up") then   -- stopped, or a quad linked
+      if wgt.st.link == "up" and E1 and E1.cmd then wgt.elrs = nil end
+      wgt.simRun, sk0 = nil, nil
+      fsx.del(SIMF)
+    end
+  end
   if wgt.st.armed and wgt.st.link == "up" and wgt.link.phase == "busy" then   -- armed mid-write: stop, never resume
     wgt.link.q, wgt.link.ok, wgt.link.msg, wgt.link.phase, wgt.dirty = nil, false, "Armed - stopped. Check the settings after landing", "result", true
   end
@@ -1931,11 +1989,13 @@ local function tick(wgt, fromRefresh)
     if wgt.lt and (busy ~= (wgt.ltLinkBusy or false) or busy and not wgt.lt.ld) then wgt.ltLinkBusy = busy; if busy then wgt.lt.loading() else wgt.lt.loading(false) end end
   end
   -- (armed with the link down = a lost quad: Find may still raise the power)
-  if (wgt.page == "LINK" or (sk0 and sk0 ~= "usb") or wgt.findQ) and (not wgt.st.armed or wgt.st.link ~= "up") then
+  if wgt.bindE then wgt.elrs = wgt.bindE end        -- a bind waiting for its check keeps its reader (a reset must not lose it)
+  if (wgt.page == "LINK" or (sk0 and sk0 ~= "usb") or wgt.simRun or wgt.findQ or wgt.bindE) and (not wgt.st.armed or wgt.st.link ~= "up") then
     if not wgt.elrs then
       wgt.elrs = wgt.demo and wgt.demo.elrs(newElrs) or newElrs(function(c, b)
-        if crossfireTelemetryPush then crossfireTelemetryPush(c, b) end
+        if crossfireTelemetryPush then return crossfireTelemetryPush(c, b) end   -- false: queue full, sent again
       end)
+      if wgt.simRun then wgt.elrs.resume(wgt.simRun[1], wgt.simRun[2]) end   -- a sim started before a rebuild: Stop again
     end
     wgt.elrs.tick(wgt.now * 10)
     local v = wgt.st.fc.vtx
@@ -1964,6 +2024,16 @@ local function tick(wgt, fromRefresh)
           end
         else L.q, L.ok, L.msg, L.phase, wgt.dirty = nil, true, "Preset applied and checked", "result", true end
       end
+    elseif wgt.bindE and E.state ~= "bind" then      -- bind code: checked, or sent without an answer (any page)
+      local b = E.bound
+      wgt.bindE, wgt.bindRes = nil, { b ~= "differs", b == "ok" and "Done: the module has the new binding. Your receiver connects once it has the same phrase."
+        or b == "differs" and "The module kept another binding. Try again, or set the phrase in the ELRS Lua script."
+        or "Sent; the module did not confirm. Check that the receiver connects." }
+      if b == "ok" and not wgt.demo then                -- done: the card file goes (an empty one where del is missing)
+        local p = DIR .. "bind.txt"
+        if not (del and del(p) == 0) then local f = io.open(p, "w"); if f then io.close(f) end end
+      end
+      if wgt.page == "LINK" and L.phase == "bindbusy" then wgt.showBind() end   -- else shown when LINK opens next
     elseif L.phase == "busy" and E.result then
       L.ok = E.result == "ok"
       L.msg = L.ok and "Changed and checked" or "The module did not take it"
@@ -1990,16 +2060,17 @@ local function tick(wgt, fromRefresh)
   end
   do                                                -- a trial ends when the FC loses power (RAM values gone)
     local tu, st = wgt.tune, wgt.st
-    local uid = st.link == "up" and st.craft and st.craft.uid
+    local uid = st.link == "up" and not st.reading and st.craft and st.craft.uid   -- (reading: the craft may be the last one)
     -- the trial outlives a radio restart (the quad may still run it): kept per craft, checked on the next read
     if uid and wgt.trLoaded ~= uid then
+      if tu.trial and tu.trial.uid ~= uid then tu.trial = nil end   -- another quad's trial: it stays saved under its own uid
       wgt.trLoaded = uid
       local r = store.load(uid .. "-trial")
       local rd, wr = tonumber(r and r.read), tonumber(r and r.write)
       local nw, od = T.unhex(r and r.new), T.unhex(r and r.old)
       -- only a whole trial (rates 111 > 204 or PIDs 140 > 141, old and new the same size): a damaged file is ignored
       if ((rd == 111 and wr == 204) or (rd == 140 and wr == 141)) and #nw > 0 and #nw == #od and not tu.trial then
-        tu.trial = { read = rd, write = wr, name = r.name, new = nw, old = od, down = true }
+        tu.trial = { read = rd, write = wr, name = r.name, new = nw, old = od, down = true, uid = uid }
       end
       wgt.trSaved = tu.trial
     end
@@ -2052,10 +2123,10 @@ local function tick(wgt, fromRefresh)
   findTick(wgt, wgt.now * 10)
   if wgt.logShow then wgt.logShow = nil; wgt.dirty = true end     -- the charts: a frame after the last read step
   if wgt.logLineOf and not wgt.logLine and wgt.logRow == wgt.logLineOf then   -- the flight's timeline, 80 points a tick
-    wgt.logJob = wgt.logJob and wgt.logJob.of == wgt.logRow and wgt.logJob or
-      { of = wgt.logRow, step = wgt.logs.timelineJob(wgt.st.craft.uid, wgt.logRow) }
-    local pts = wgt.logJob.step(80)
-    if pts ~= nil then wgt.logLine, wgt.logJob, wgt.logShow = pts or {}, nil, true end
+    wgt.tlJob = wgt.tlJob and wgt.tlJob.of == wgt.logRow and wgt.tlJob or    -- (its own field: logJob is the
+      { of = wgt.logRow, step = wgt.logs.timelineJob(wgt.st.craft.uid, wgt.logRow) }   -- pack log being written)
+    local pts = wgt.tlJob.step(80)
+    if pts ~= nil then wgt.logLine, wgt.tlJob, wgt.logShow = pts or {}, nil, true end
   end
   if wgt.logWait then                                -- CRAFT > Logs / Packs: the log is read 40 lines per tick
     if wgt.logs.seed then                            -- demo: its log is made first, a pack per tick
@@ -2065,9 +2136,10 @@ local function tick(wgt, fromRefresh)
   do
     -- heat: chip in the header + one beep and buzz when a level is reached; never changes the screen
     local st, i = wgt.st, wgt.inp
-    local hs, nudge = wgt.heat.step(wgt.now * 10, { armed = st.armed, link = i.link, video = not wgt.demo and st.craft and st.craft.video or nil,
-      core = not st.armed and st.fc.status and st.fc.status.coreTemp or nil, esc = not st.armed and st.fc.escTemp or nil,
-      temp = i.temp })
+    local hz = wgt.heatS or {}; wgt.heatS = hz                -- (step inputs: one table reused, no garbage a frame)
+    hz.armed, hz.link, hz.video = st.armed, i.link, not wgt.demo and st.craft and st.craft.video or nil
+    hz.core, hz.esc, hz.temp = not st.armed and st.fc.status and st.fc.status.coreTemp or nil, not st.armed and st.fc.escTemp or nil, i.temp
+    local hs, nudge = wgt.heat.step(wgt.now * 10, hz)
     wgt.heatChip, wgt.heatLevel = opt(wgt, "HeatChip") ~= 0 and hs.chip or nil, hs.level
     if nudge then
       if playTone then playTone(nudge == 2 and 2000 or 1500, 120, 60, PLAY_NOW or 0) end
@@ -2086,19 +2158,24 @@ local function tick(wgt, fromRefresh)
   if not st.armed and not (i.v and i.v > 0) then wgt.cellsG = nil end   -- pack out: guess again for the next
   local cells = packCells(wgt)
   local bc = st.fc.battery
-  local say = wgt.alerts.step(wgt.now * 10, { armed = st.armed or st.failsafe, link = i.link,
-    perCell = cells and i.v and i.v > 0 and i.v / cells, warnV = bc and bc.warn or 3.5, minV = bc and bc.min or 3.3,
-    lq = i.link and i.lq, margin = margin(i) })
+  local az = wgt.alertS or {}; wgt.alertS = az
+  az.armed, az.link, az.perCell = st.armed or st.failsafe, i.link, cells and i.v and i.v > 0 and i.v / cells
+  az.warnV, az.minV, az.lq, az.margin = bc and bc.warn or 3.5, bc and bc.min or 3.3, i.link and i.lq, margin(i)
+  local say = wgt.alerts.step(wgt.now * 10, az)
   -- no voice of our own: EdgeTX already speaks telemetry and link alarms (two voices = noise).
   -- Only the battery, which EdgeTX does not watch per cell, gets a buzz.
   if say and (say.file == "batlow" or say.file == "landnow") and playHaptic then
     playHaptic(say.file == "landnow" and 60 or 20, 0)
   end
   local f = wgt.flight
-  f.step(wgt.now * 10, { hv = st.craft and st.craft.hv == "1", link = i.link, armed = st.armed, v = i.v, cells = cells, a = i.a, mah = i.mah, lq = i.lq,
-    margin = margin(i), thr = i.thr, ail = i.ail, ele = i.ele, rud = i.rud })
+  local fz = wgt.flightS or {}; wgt.flightS = fz
+  fz.hv, fz.link, fz.armed, fz.v, fz.cells, fz.a, fz.mah, fz.lq = st.craft and st.craft.hv == "1", i.link, st.armed, i.v, cells, i.a, i.mah, i.lq
+  fz.known = not (i.link and i.fm == "!FS!")         -- this frame's flight mode (st reads it only after this step)
+  if i.link and i.fm and fz.known then fz.armed = not string.find(i.fm, "[%*!%?]$") end
+  fz.margin, fz.thr, fz.ail, fz.ele, fz.rud = margin(i), i.thr, i.ail, i.ele, i.rud
+  f.step(wgt.now * 10, fz)
   if f.pack ~= wgt.packObj then                     -- a new pack: its number is asked again (next one suggested)
-    wgt.packObj, wgt.lastPackNo, wgt.packNo, wgt.logged = f.pack, wgt.packNo or wgt.lastPackNo, nil, nil
+    wgt.packObj, wgt.lastPackNo, wgt.packNo, wgt.logged, wgt.histSaved = f.pack, wgt.packNo or wgt.lastPackNo, nil, nil, nil
     wgt.alerts.newPack()                            -- LOW and LAND warn again for this pack
     if not st.armed then wgt.cellsG = nil end
   end
@@ -2107,13 +2184,23 @@ local function tick(wgt, fromRefresh)
     if wgt.alertUid then wgt.alerts.newPack(); wgt.cellsG = nil end
     wgt.alertUid = cu
   end
-  if f.open and not wgt.histSaved then wgt.histSaved = true; wgt.heavy = true; wgt.saveHistory() end   -- once per summary, set first:
-  if not f.open then wgt.histSaved = nil end           -- a CPU-limit stop must not repeat it
+  -- the pack is saved as soon as it is disarmed (a radio turned off right after landing keeps the flight), again
+  -- after each later flight on it and once its rest voltage is in (summary time): one entry, updated, never added twice
+  -- (last known state: a failsafe is not a landing, but 30 s lost armed ends the flight: pk.fsEnd)
+  local pk = f.pack
+  local down = not st.armed and not f.wasArmed or (pk and pk.fsEnd)
+  if pk and f.open then pk.final = true end
+  if pk and down and pk.armedMs >= 10000 then
+    local sig = pk.armedMs * 2 + (pk.final and 1 or 0)
+    if pk.sig ~= sig then pk.sig, wgt.histSaved, wgt.heavy = sig, true, true; wgt.saveHistory() end   -- set first:
+  end                                                  -- a CPU-limit stop must not repeat it
   local J = wgt.logJob                                 -- the log line + timeline, written over several ticks
   if J then
-    J.S.pack = wgt.packNo                              -- a pack number picked before the line is written
-    if not (wgt.heavy or wgt.dirty or (K and K.later[1])) and wgt.logs.step(J, 30) then   -- never in a build frame
-      wgt.logged, wgt.logJob = J.ok, nil
+    local mine = J.rec == (pk and pk.sv and pk.sv.log)   -- (a job left from the pack before keeps its number)
+    if mine then J.S.pack = wgt.packNo end             -- a pack number picked before the line is written
+    if down and not (wgt.heavy or wgt.dirty or (K and K.later[1])) and wgt.logs.step(J, 30) then   -- never armed, nor in a build frame
+      if mine then wgt.logged = J.ok end
+      wgt.logJob, wgt.logNext = wgt.logNext, nil
     end
   end
   local open = f.open and opt(wgt, "Summary") == 1
@@ -2122,8 +2209,17 @@ local function tick(wgt, fromRefresh)
   if mx and cr then cr.frame, cr.propsOut = mx.name, mx.propsOut and "1" or "0" end
   local wasLink = wgt.st.link
   wgt.msp.setUid(wgt.st.fc.uid and wgt.st.fc.uid.uid)
-  wgt.st.update(wgt.now * 10, { link = wgt.inp.link, fm = wgt.inp.fm, page = wgt.page })
+  local uz = wgt.updS or {}; wgt.updS = uz
+  uz.link, uz.fm, uz.page = wgt.inp.link, wgt.inp.fm, wgt.page
+  wgt.st.update(wgt.now * 10, uz)
   if wasLink == "up" and wgt.st.link == "lost" then wgt.lostAt = wgt.now end
+  if DBG then                                         -- arm, disarm, link, summary and save: a line each
+    local ev = tostring(wgt.st.armed) .. wgt.st.link .. tostring(f.open) .. tostring(wgt.histSaved) .. tostring(wgt.logged)
+    if ev ~= DBG.ev then
+      DBG.ev = ev
+      dbgLine(string.format("%d s event link=%s logged=%s %s", floor(wgt.now / 100), wgt.st.link, tostring(wgt.logged), dbgFlight(wgt)))
+    end
+  end
 end
 
 local function create(zone, opts)
@@ -2147,7 +2243,7 @@ local function create(zone, opts)
     while true do
       local c, d = pop()
       if not c then return end
-      if c == 0x29 or c == 0x2B then
+      if c == 0x29 or c == 0x2B or (c == 0x7B and d[2] == 0xEE) then   -- (0x7B from 0xEE: the module's own MSP)
         if wgt and wgt.elrs then wgt.elrs.handle(c, d) end
       else return c, d end
     end
@@ -2163,14 +2259,22 @@ local function create(zone, opts)
   wgt.set = store.load("settings") or {}
   wgt.find = newFind()
   wgt.lightsGetForTest = function() return lightsGet(wgt) end
+  wgt.livePassForTest = function() return K.slow end           -- 1 = the last frame updated every live value
   wgt.lightsSaveForTest = function(cfg) lightsSave(wgt, cfg) end
   wgt.tipsForTest = function() return craftTips(wgt) end
+  wgt.armBlockForTest = function() return armBlock(wgt, wgt.st) end
+  wgt.fsxForTest = function() return fsx end
+  wgt.auxRowsForTest = function() return auxRows(wgt.st) end
   if setRGBLedColor and applyRGBLedColors and fsx.size(LIGHTF) then   -- Lights set up before: on again, or put
     local cfg = lightsGet(wgt) and wgt.ltCfg                          -- the model's LED line back if it was turned off
     if (fsx.size(LIGHTSF) or 0) > 0 or cfg.on then lightsOwn(wgt, cfg.on) end   -- this model: paused while on, else back
   end
   wgt.pit = {}
   wgt.find.parse(fsx.read(FINDF))               -- switched off inside Find: LINK offers to put ELRS back
+  do                                            -- a wireless sim this widget started before it was rebuilt
+    local k, id, t = string.match(fsx.read(SIMF) or "", "^(%a+) (%d+) (%-?%d+)")
+    if k and math.abs(fsx.bootAt() - tonumber(t)) <= 10 then wgt.simRun = { k, tonumber(id) } elseif k then fsx.del(SIMF) end
+  end
   if mkdir and fstat and not fstat(DIR .. "logs") then mkdir(DIR .. "logs") end
   if mkdir and fstat and not fstat(DIR .. "crafts") then mkdir(DIR .. "crafts") end
   wgt.logs = newLogs(fsx, DIR .. "logs/")
@@ -2198,17 +2302,21 @@ local function create(zone, opts)
     if wgt.demo then wgt.demo.closed = getTime() else wgt.flight.close() end
     wgt.sumOpen = false; wgt.dirty = true
   end
-  function wgt.saveHistory()                       -- once per pack, when its summary opens
+  function wgt.saveHistory()                       -- the pack's entry: added at its first save, then replaced
     local S, c = wgt.summary(), wgt.st.craft
     if not S or not c then return end
-    -- the same pack flown again after its summary: one pack (its total replaces the last), only the new air
-    -- time is added to the day, and the log gets the new part as its own line
+    -- saved again (flown again, or its rest voltage came in): still one pack, its total replaces the last,
+    -- only the new air time is added to the day, and its log line + timeline are rewritten
     local pk = wgt.flight.pack or {}
-    local again, t0, l0 = pk.savedT ~= nil, pk.savedT or 0, pk.savedL or 0
-    pk.savedT, pk.savedL = S.time or 0, #(S.line or {})
-    if again then
-      local t = hist(c, "hTime"); t[#t] = S.time; c.hTime = table.concat(t, ",")
-    else histAdd(c, "hTime", S.time) end
+    local sv = pk.sv and pk.sv.uid == c.uid and pk.sv or nil   -- (another craft file: an entry of its own there)
+    local again, t0 = sv ~= nil, sv and sv.t or 0
+    if not sv then sv = { uid = c.uid, log = {} }; pk.sv = sv end
+    sv.t = S.time or 0
+    local function put(k, v, had)                  -- replace this pack's value, or add it
+      if not had then return histAdd(c, k, v) end
+      local t = hist(c, k); t[math.max(1, #t)] = v; c[k] = table.concat(t, ",")
+    end
+    put("hTime", S.time, again)
     if S.mah then c.lastMah = S.mah end
     if pk.hv then c.hvSeen = "1" end                -- rested over 4.22 V a cell: a LiHV pack
     local d = today()                          -- packs flown today, for "pack N today"
@@ -2219,20 +2327,17 @@ local function create(zone, opts)
     for _, pt in ipairs(S.line or {}) do if pt[3] and (not lq or pt[3] < lq) then lq = pt[3] end end
     if not same then c.dayLq, c.dayLqN = nil, nil end
     if lq and (not tonumber(c.dayLq) or lq < tonumber(c.dayLq)) then c.dayLq, c.dayLqN = floor(lq), c.dayN end
-    if S.hover and not again then histAdd(c, "hHover", S.hover) end
-    if S.capEst and not again then histAdd(c, "hCap", S.capEst) end
+    if S.hover then put("hHover", S.hover, sv.hover); sv.hover = true end
+    if S.capEst then put("hCap", S.capEst, sv.cap); sv.cap = true end
     store.save("last", c)
     if c.uid and not wgt.st.newCraft then
       store.save(c.uid, c)
       if not wgt.demo then                     -- one line in the craft's flight log + its timeline
         S.sag, S.pack = wgt.flight.sag and wgt.flight.sag() or nil, wgt.packNo
-        local L, line = S, nil
-        if again then                          -- this flight only: its time and its part of the timeline
-          L = {}; for k, v in pairs(S) do L[k] = v end
-          L.time, line = (S.time or 0) - t0, {}
-          for k = l0 + 1, #(S.line or {}) do line[#line + 1] = S.line[k] end
-        end
-        wgt.logJob, wgt.logged = wgt.logs.begin(c.uid, L, line, getDateTime()), nil
+        -- this pack's unfinished job is dropped (sv.log knows whether its line was written); the pack before's ends first
+        local nj, old = wgt.logs.begin(c.uid, S, nil, getDateTime(), sv.log), wgt.logJob
+        if old and old.rec ~= sv.log then wgt.logNext = nj else wgt.logJob = nj end
+        wgt.logged = nil
       end
     end
   end
@@ -2269,6 +2374,10 @@ local function create(zone, opts)
   end
   function wgt.hitsForTest() return K and K.hits or {} end   -- desktop tests press buttons by label
   function wgt.focusForTest() return foc.i and K.hits[foc.i] end
+  function wgt.showBind()                                       -- the bind result on LINK, once
+    local L, r = wgt.link, wgt.bindRes
+    L.ok, L.msg, L.phase, wgt.bindRes, wgt.dirty = r[1], r[2], "result", nil, true
+  end
   function wgt.goPage(name)
     if wgt.tune.phase == "busy" then return end                  -- a write in progress finishes first
     if name == "FLY" and wgt.page == "FLY" and wgt.st.craft and wgt.st.craft.nav == "1" then   -- again: Flight / Nav
@@ -2291,6 +2400,9 @@ local function create(zone, opts)
     if name == "TUNE" then wgt.tune.asked = false end           -- fresh values each visit
     if name == "LINK" and wgt.elrs and wgt.elrs.state == "failed" then wgt.elrs = nil end   -- try the module again
     wgt.link.phase = nil
+    if name == "LINK" then                                      -- a bind still checking, or its result not seen yet
+      if wgt.bindE then wgt.link.phase = "bindbusy" elseif wgt.bindRes then wgt.showBind() end
+    end
     if wgt.page == "LINK" and name ~= "LINK" then wgt.sub.LINK = nil end   -- Find ends when LINK is left
     for k in pairs(TABF) do if k ~= string.lower(name) then TABF[k] = nil end end   -- a tab left: its code is freed
     if wgt.lt and name ~= wgt.page then                         -- a sweep in the tab's direction (dropped when armed)
@@ -2331,8 +2443,9 @@ local function refresh(wgt, event, touchState)
     lcd.drawText(wgt.zone.x + 4, wgt.zone.y + 4, "QuadDeck needs EdgeTX 2.11+", SMLSIZE)
     return
   end
+  if DBG then DBG.t0 = getTime() end
   tick(wgt, true)
-  if lvgl.isFullScreen and not lvgl.isFullScreen() and wgt.page ~= "FLY" then wgt.page = "FLY"; wgt.dirty = true end
+  if lvgl.isFullScreen and not lvgl.isFullScreen() and wgt.page ~= "FLY" then wgt.page, wgt.sub.LINK, wgt.dirty = "FLY", nil, true end   -- (Find ends)
   -- full screen keeps every key and Lua cannot pass one on to EdgeTX. A short MDL / SYS / TELE leaves full
   -- screen (press again for EdgeTX's menu); a long press is left alone, so it can never fire the wrong thing
   if event == EVT_MODEL_LONG or event == EVT_SYS_LONG or event == EVT_TELEM_LONG then wgt.keyLong = true
@@ -2396,6 +2509,8 @@ local function refresh(wgt, event, touchState)
     key = (simKind(wgt) or "") .. (wgt.usbOwn and "O" or "") .. (preflightOn(wgt, LCD_W) and "Q" or "") .. (E and E.state or "") .. (picMode(wgt) and "P" or "") .. full .. wgt.page .. (wgt.sub and wgt.sub[wgt.page] or "") .. (wgt.st.craft and wgt.st.craft.name or "") .. #(wgt.st.fc.ranges or "") .. (wgt.heatChip and "H" or "") .. (wgt.pitChip and "T" or "")
   end
   if wgt.heavy then wgt.heavy = nil                          -- this tick saved a pack: the screen builds next frame
+  elseif K and wgt.builtAt == frame and (wgt.ltWait or 0) >= 1 and not (event and event ~= 0) and wgt.ltCfg and wgt.ltCfg.on then
+    -- a build last frame too, and the LEDs missed it: they go first, this rebuild waits a frame (never starved)
   elseif wgt.dirty or key ~= wgt.builtKey then
     if wgt.page ~= foc.page then foc.i, foc.edit, foc.page = nil, false, wgt.page end
     build(wgt); wgt.builtKey = not wgt.dirty and key or nil; K.fresh = true; wgt.builtAt = frame + 1
@@ -2410,15 +2525,16 @@ local function refresh(wgt, event, touchState)
   if DBG then                                    -- debug.txt on the SD card: a line in slow.txt per slow update
     local t = getTime()
     local g = t - (DBG.last or t); DBG.last = t
-    if g > 15 and t - (DBG.wrote or -1000) > 1000 and (DBG.lines or 0) < 200 then   -- a slow update: one line, 10 s apart
-      DBG.wrote, DBG.lines = t, (DBG.lines or 0) + 1
-      local f = io.open(DIR .. "slow.txt", "a")
-      if f then
-        io.write(f, string.format("%d s %d ms %s/%s link=%s reading=%s craft=%s elrs=%s logs=%s\n", floor(t / 100), g * 10, wgt.page,
-          tostring(wgt.sub and wgt.sub[wgt.page]), tostring(wgt.st.link), tostring(wgt.st.reading), tostring(wgt.st.craft and wgt.st.craft.name),
-          tostring(wgt.elrs and wgt.elrs.state), tostring(wgt.logWait or wgt.logJob ~= nil)))
-        io.close(f)
-      end
+    if g > 15 then DBG.n = (DBG.n or 0) + 1 end
+    -- a slow update: one line, 10 s apart. own: the time QuadDeck's last call took (the rest of the gap is EdgeTX),
+    -- n = slow gaps since the last line, sim = the sim running, mem = Lua memory in kB
+    if g > 15 and t - (DBG.wrote or -1000) > 1000 and (DBG.lines or 0) < 200 then
+      DBG.wrote = t
+      dbgLine(string.format("%d s %d ms own=%d n=%d %s/%s link=%s reading=%s craft=%s elrs=%s sim=%s mem=%d logs=%s %s", floor(t / 100), g * 10,
+        (DBG.own or 0) * 10, DBG.n, wgt.page, tostring(wgt.sub and wgt.sub[wgt.page]), tostring(wgt.st.link), tostring(wgt.st.reading),
+        tostring(wgt.st.craft and wgt.st.craft.name), tostring(wgt.elrs and wgt.elrs.state), tostring(simKind(wgt)),
+        collectgarbage and floor(collectgarbage("count")) or 0, tostring(wgt.logWait or wgt.logJob ~= nil), dbgFlight(wgt)))
+      DBG.n = 0
     end
   end
   frame = frame + 1
@@ -2427,11 +2543,16 @@ local function refresh(wgt, event, touchState)
   local moved = event == EVT_VIRTUAL_NEXT or event == EVT_VIRTUAL_PREV or event == EVT_ROT_RIGHT or event == EVT_ROT_LEFT
     or ((event == EVT_VIRTUAL_INC or event == EVT_VIRTUAL_DEC) and not foc.edit) or event == EVT_TOUCH_SLIDE
   local pressed = event and event ~= 0 and not moved
-  if pressed then K.slow = 0 end
+  -- arming, failsafe or the link changing: every value at once next pass, not a fifth a frame (no mixed screen)
+  local ss = (wgt.st.armed and 1 or 0) + (wgt.st.failsafe and 2 or 0) + (wgt.st.link == "up" and 4 or wgt.st.link == "lost" and 8 or 0)
+  if pressed or ss ~= wgt.liveSig then K.slow = 0 end
+  wgt.liveSig = ss
   runLive()
-  if wgt.builtAt ~= frame and not pressed then lightsTick(wgt) end   -- (that full pass + the LEDs: over the CPU limit)
+  if wgt.builtAt ~= frame and not pressed then lightsTick(wgt)        -- (that full pass + the LEDs: over the CPU limit)
+  else wgt.ltWait = (wgt.ltWait or 0) + 1 end                         -- a skipped frame: the next one shows the LEDs
   if wgt.builtAt ~= frame then for _ = 1, min(30, #K.later) do table.remove(K.later, 1)() end end   -- not in the build's own frame
   if K.flashUntil and getTime() > K.flashUntil then K.flash:hide(); K.flashUntil = nil end
+  if DBG then DBG.own = getTime() - DBG.t0 end
 end
 
 ---------------------------------------------------------------- safe mode
@@ -2464,11 +2585,15 @@ local function failScreen(wgt, event, touchState)
   end
   if event == EVT_VIRTUAL_ENTER or (touchState and event == EVT_TOUCH_TAP) then
     wgt.failed, wgt.failShown, wgt.dirty, wgt.builtKey = nil, nil, true, nil
-    wgt.page = "FLY"                               -- a tab that fails again can't lock the widget
+    wgt.page, wgt.sub.LINK = "FLY", nil            -- a tab that fails again can't lock the widget (Find ends too)
   end
 end
 local function guard(wgt, fn, event, touchState)
-  if wgt.failed then return failScreen(wgt, event, touchState) end
+  if wgt.failed then                             -- LOW / LAND buzz, failsafe and the pack keep running; in flight the
+    pcall(tick, wgt)                             -- screen stays as it was (rule 3), the failure shows once disarmed
+    if fn == refresh and (wgt.failShown or not (wgt.st and wgt.st.armed)) then failScreen(wgt, event, touchState) end
+    return
+  end
   if wgt.skipUntil and getTime() < wgt.skipUntil then return end
   local ok, err = pcall(fn, wgt, event, touchState)
   if ok then return end

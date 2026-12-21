@@ -1,7 +1,8 @@
 --[[
   QuadDeck · Lights engine: gimbal rings + SW1–SW6 buttons. Pure logic, tested on the PC; no screen code.
     local Lt = newLights(out, layout)
-  out.set(i, r, g, b) colours one LED; out.set(i) with no colour hands a button back to the radio (model colours);
+  out.set(i, r, g, b) colours one LED; out.set(i) with no colour turns a free button off, and hands a button set as
+  a switch back to the radio (the model's ON / OFF colours);
   out.apply() shows the frame. On the radio: setRGBLedColor(i, r, g, b) + applyRGBLedColors(); a button whose
   switch is not "NONE" needs setCFSLedColor(name, r, g, b) / setCFSLedColor(name) – that mapping lives in `out`.
   layout = { left = {ids}, right = {ids}, buttons = {6 ids}, leftAt = {startDeg, dir}, rightAt = {...} }
@@ -11,7 +12,9 @@
                                           stLeft = pack|heat, sag = pack|red, six = follow|pack|radio, idle,
                                           seasons = off|all|<show> }
     six = pack: the six show the quad's pack (the radio's battery, s.tx, with no quad), radio: always the radio's,
-    whatever owns the rings. Lt.try(choice | nil): an In flight choice plays on the ground (TXled, a few seconds). idle: a minute untouched on the ground, everything dims and
+    whatever owns the rings; follow: the six follow Police and the shows (and Flight status: the pack, else the radio's
+    battery; F1 RPM); an ordinary look (solid, stick, breathe, gradient, rainbow, off) keeps the free ones off (the
+    model's RGB LED function is paused while TXled is on). Lt.try(choice | nil): an In flight choice plays on the ground (TXled, a few seconds). idle: a minute untouched on the ground, everything dims and
     breathes slowly; a stick, a switch or arming wakes it at once. Lt.seasonOf(y, m, d) -> a show for that date or nil;
     Lt.season(name | nil) plays it on the ground in place of the choice (switch looks and previews stay above it).
     One owner for the rings per state: ground = look|status|police|rainbow|<show>, air = the same + heat|rpm
@@ -20,7 +23,7 @@
     cfg.buttons = auto | radio | all (SW1-SW6: a button set as a switch keeps the model's ON / OFF colours and the
       free ones follow the rings / never touched / all six driven, the one that is on bright, the rest dim)
     cfg.fb = feedback lights (hello, page sweep, write progress and result); failsafe is not part of it
-    Lt.step(nowMs, s) -> true when it ran (≤ 15 Hz). s = { armed, prearm, link, failsafe, thr, ail, ele, rud, btn = {6 bools}
+    Lt.step(nowMs, s) -> true when it ran (≤ 15 Hz; a Stick look and F1 RPM every call). s = { armed, prearm, link, failsafe, thr, ail, ele, rud, btn = {6 bools}
       (-1024..1024), pack (0..1), lq (0..100), margin (dB), sats, switches = { SA = true }, sim, inUse = {6 bools: set as a switch} }
     Lt.loading(f 0..1 | nil = busy | false = done), Lt.flash(ok): buttons and rings. Lt.hello(r, g, b, fill): a sweep around both rings
       + a button fade (fill: the greeting, both rings and the six fill once and fade). Lt.nav(page, dir): page = a sweep left ring > SW1-SW6 > right ring (dir -1 = back), else a
@@ -149,7 +152,7 @@ end
 local function find(t, R, k, calm, Lt)
   local lv = Lt.lv
   local p = max(calm and 500 or 350, 1500 - 1150 * lv)   -- faster ticks when warmer, never over 3 / s
-  if t % p >= 100 then return 0, 0, 0 end
+  if t % p >= 150 then return 0, 0, 0 end              -- 150 ms: seen at the 66 ms step rate, jitter or not
   return mix(BLUE, YELLOW, lv)
 end
 local function arm(t, s, Lt)
@@ -204,47 +207,155 @@ local function bar(B, R, k)
   return B.c[1], B.c[2], B.c[3]
 end
 
--- Police: five light-bar patterns, 4 s each. Left ring / left buttons red, right blue. Every LED stays within
--- 3 flashes a second (a turning beam passes each LED once a turn; the split never goes dark).
-local pT, pC, pS = -1, 1, 0
-local function police(t, R, k, b)
-  local ph, u = floor(t / 4000) % 5, t % 4000
-  local x, y, row = R.x[k], R.y[k], R.left == nil
-  local left = row and x < 0 or R.left
-  local rr, rg, rb = 255 * b, 0, 0                   -- red
-  local br, bg, bb = 0, 60 * b, 255 * b              -- blue
-  if ph == 0 then                                    -- wig-wag: left, right, 1.5 a second
-    if (u % 667 < 333) ~= left then return 0, 0, 0 end
-  elseif ph == 3 then                                -- double flashes, then two white bursts
-    if u >= 3000 then
-      local v = u - 3000
-      if v < 150 or (v >= 500 and v < 650) then return 255 * b, 255 * b, 255 * b end
-      return 0, 0, 0
+-- Police: a light-bar show. A program of 30 segments, 1.5-4 s each, made once from a fixed seed (the same show on
+-- every radio, a lookup a step). Each segment picks a ring pattern and a pattern for the six apart, never
+-- the one before; now and then the right ring runs a pattern of its own, red and blue swap sides, and two or three
+-- of the six (never all) give a white burst. Every sixth segment is a steady "cruise" burn. Police may flash fast
+-- (the owner's choice); everything else keeps the 3-a-second limit. Every pulse and gap is 70 ms or more: the
+-- radio calls about every 50 ms, so each one is seen, none merge.
+-- A pattern gets (u ms into the segment, k, n, a = 0 left / 1 right, h = this LED's half) and returns a colour:
+-- 0 dark, 1 this side's, 2 the other side's, 3 white, 4 red, 5 blue (red and blue swap with the segment), a weight.
+local function quick(v, n, on, gap) return v < n * (on + gap) and v % (on + gap) < on end   -- n pulses from v = 0
+local seed = 7
+local function rand(n) seed = (seed * 75 + 74) % 65537; return seed % n end   -- small numbers: exact on any Lua
+local function strobe(u, k, a)                       -- every LED on its own: fixed noise from its number and time
+  local x = k * 13 + a * 57 + floor(u / 70)
+  local r = x * (x * 31 + 17) % 97
+  return r < 37 and 1 or r < 45 and 3 or r < 56 and 2 or 0
+end
+local function cruise(u) if quick(u % 1400, 2, 80, 70) then return 1 end return 1, 0.3 end
+local tU, tP, tC, tS = -1, 0, 1, 0
+local function turn2(u, per)                          -- a turning angle, worked out once a step (CPU)
+  if u ~= tU or per ~= tP then tU, tP = u, per; local a = 2 * pi * u / per; tC, tS = cos(a), sin(a) end
+  return tC, tS
+end
+local RING = {
+  function(u, k, n, a) return (u % 500 < 250) == (a == 0) and 1 or 0 end,                        -- wig-wag
+  function(u, k, n, a) local v = u % 1120; return (v < 560) == (a == 0) and quick(v % 560, 4, 70, 70) and 1 or 0 end,   -- quad flash
+  function(u, k, n, a) local v = u % 760; return (v < 380) == (a == 0) and quick(v % 380, 2, 80, 70) and 1 or 0 end,   -- double flash
+  function(u, k, n, a) local v = u % 900; return (v < 450) == (a == 0) and quick(v % 450, 3, 75, 70) and 1 or 0 end,   -- triple flash
+  function(u, k, n, a, h) if u % 240 >= 170 then return 0 end return h == (u % 480 < 240) and 1 or 2 end,  -- halves trade colours
+  function(u, k, n, a)                               -- rotator: a red and a blue beam opposite, the rings turning apart
+    local d = (a == 0 and k - 1 - u * n / 700 or u * n / 700 - k + 1) % n
+    if d < 3 then return 1, 1 - d / 3 end
+    d = d - n / 2
+    if d >= 0 and d < 3 then return 2, 1 - d / 3 end
+    return 0
+  end,
+  function(u) local v = u % 600; if v % 300 < 70 then return 0 end return v < 300 and 1 or 2 end,      -- cross: the rings swap colours
+  function(u, k, n, a, h)                            -- split quad: one half quad-flashes its colour, then the other
+    local v = u % 1120
+    if h ~= (v < 560) or not quick(v % 560, 4, 70, 70) then return 0 end
+    return h and 1 or 2
+  end,
+  function(u, k, n, a)                               -- takedown: white strobe, then the colour, the rings in turn
+    local v = (u + a * 600) % 1200
+    if v < 600 then return quick(v, 4, 70, 70) and 3 or 0 end
+    return quick(v - 600, 2, 90, 80) and 1 or 0
+  end,
+  function(u, k, n, a) return strobe(u, k, a) end,   -- strobe: every LED on its own
+  function(u, k) local v = u % 320; if v % 160 >= 90 then return 0 end return (k % 2 == 0) == (v < 160) and 1 or 2 end,  -- alternate
+  function(u, k, n, a, h, x, y)                      -- beam: one light with a fading tail, the rings turning apart
+    local c, s = turn2(u, 1000)
+    local d = x * c + y * (a == 0 and s or -s)
+    if d > 0 then return 1, d ^ 4 end
+    return 0
+  end,
+  function(u, k, n, a, h, x, y)                      -- turning split: red and blue halves going round, never dark
+    local c, s = turn2(u, 2000)
+    return x * c + y * (a == 0 and s or -s) > 0 and 1 or 2
+  end,
+  cruise,
+}
+local SIX = {
+  function(u, k)                                     -- light bar: outer pairs wig-wag, the centre pair strobes white
+    if k == 3 or k == 4 then return quick((u + (k - 3) * 500) % 1000, 2, 75, 70) and 3 or 0 end
+    return (u % 500 < 250) == (k <= 2) and 1 or 0
+  end,
+  function(u, k)                                     -- alternate: odd ones, then even ones
+    local v = u % 360
+    if v % 180 >= 110 or (k % 2 == 1) ~= (v < 180) then return 0 end
+    return k % 2 == 1 and 4 or 5
+  end,
+  function(u, k)                                     -- scanner: red across, blue back
+    local v = u % 900
+    local d = math.abs(k - 1 - (v < 450 and v or 900 - v) / 90)
+    if d >= 1.5 then return 0 end
+    return v < 450 and 4 or 5, 1 - d / 1.5
+  end,
+  function(u, k) local v = u % 1120; return (k <= 3) == (v < 560) and quick(v % 560, 4, 70, 70) and 1 or 0 end,   -- quad halves
+  function(u, k)                                     -- inside out: centre, middle, outer pairs, red then blue
+    local st = floor(u / 110) % 6
+    if floor(math.abs(k - 3.5)) ~= st % 3 then return 0 end
+    return st < 3 and 4 or 5
+  end,
+  function(u, k)                                     -- takedown: SW2 and SW5 white, the rest wig-wag
+    if k == 2 or k == 5 then return quick(u % 660, 3, 70, 70) and 3 or 0 end
+    return (u % 400 < 200) == (k <= 3) and 1 or 0
+  end,
+  function(u, k, n, a) return strobe(u, k + 20, a) end,
+  function(u, k, n, a, x)                            -- a bar of light sliding left and right
+    local _, s = turn2(u, 1000)
+    local d = 1 - math.abs(x - s) * 1.5
+    if d > 0 then return 1, d end
+    return 0
+  end,
+  cruise,
+}
+local PROG, PLEN = {}, 0
+local function program()                             -- made by the first Police step, alone in that call (CPU)
+  local r, s = 0, 0
+  for i = 1, 30 do
+    local g = { at = PLEN }
+    if i % 6 == 1 then g.r, g.six, g.d = #RING, #SIX, 1500 + 250 * rand(3)
+    else
+      repeat g.r = 1 + rand(#RING - 1) until g.r ~= r
+      repeat g.six = 1 + rand(#SIX - 1) until g.six ~= s
+      g.d = 1500 + 250 * rand(11)
+      if rand(10) < 3 then g.r2 = g.r % (#RING - 1) + 1 end   -- the right ring on a pattern of its own
+      g.swap = rand(4) == 0
+      if rand(10) < 6 then                           -- a white burst on two or three of the six
+        g.wm, g.wa = {}, 200 + 100 * rand(floor((g.d - 700) / 100))
+        for _ = 1, 2 + rand(2) do g.wm[1 + rand(6)] = true end
+      end
     end
-    local v = u % 1000
-    local on = left and (v < 100 or (v >= 200 and v < 300)) or not left and ((v >= 500 and v < 600) or (v >= 700 and v < 800))
-    if not on then return 0, 0, 0 end
-  else                                               -- a turning beam (1, 2) or a turning split (4)
-    local per = ph == 1 and 1000 or ph == 2 and 1333 or 2000
-    if t ~= pT then pT = t; local a = 2 * pi * t / per; pC, pS = cos(a), sin(a) end
-    local d
-    if row then d = 1 - math.abs(x - pS) * 1.5      -- the six: a bar sliding left and right
-    else d = x * pC + y * (R.left and pS or -pS) end -- the two rings turn opposite ways
-    if ph == 4 then                                  -- red / blue halves turning, never dark
-      if d > 0 then return rr, rg, rb end
-      return br, bg, bb
-    end
-    if ph == 2 then                                  -- two beams, red and blue, opposite each other
-      if d > 0.6 then local w = (d - 0.6) / 0.4; return rr * w, 0, 0 end
-      if d < -0.6 then local w = (-d - 0.6) / 0.4; return 0, bg * w, bb * w end
-      return 0, 0, 0
-    end
-    local w = d > 0 and d ^ 4 or 0                   -- one beam with a fading tail
-    if left then return rr * w, 0, 0 end
-    return 0, bg * w, bb * w
+    g.r2 = g.r2 or g.r
+    r, s, PLEN = g.r, g.six, PLEN + g.d
+    PROG[i] = g
   end
-  if left then return rr, rg, rb end
-  return br, bg, bb
+end
+local pT, pI, pG, pU = -1, 1, nil, 0
+local function police(t, R, k, b)
+  if t ~= pT then                                    -- the segment, once a step
+    pT = t
+    if not PROG[1] then program() end
+    local tt, g = t % PLEN, PROG[pI]
+    if tt < g.at or tt >= g.at + g.d then
+      pI = 1
+      while tt >= PROG[pI].at + PROG[pI].d do pI = pI + 1 end
+      g = PROG[pI]
+    end
+    pG, pU = g, tt - g.at
+  end
+  local g, u = pG, pU - 70
+  if u < 0 then return 0, 0, 0 end                   -- a short dark beat between segments
+  local c, w, a
+  if R.left == nil then
+    a = k <= R.n / 2 and 0 or 1
+    c, w = SIX[g.six](u, k, R.n, a, R.x[k])
+    if g.wm and g.wm[k] and u >= g.wa and u < g.wa + 420 and (u - g.wa) % 140 < 70 then c, w = 3, 1 end
+  else
+    a = R.left and 0 or 1
+    local x, y = R.x[k], R.y[k]
+    c, w = RING[a == 0 and g.r or g.r2](u, k, R.n, a, a == 0 and y > 0 or a == 1 and x < 0, x, y)
+  end
+  if c == 0 then return 0, 0, 0 end
+  w = (w or 1) * b
+  if c == 3 then return 255 * w, 255 * w, 255 * w end
+  local blue = c == 5 or (c == 1 and a == 1) or (c == 2 and a == 0)
+  if g.swap then blue = not blue end
+  if blue then return 0, 60 * w, 255 * w end
+  return 255 * w, 0, 0
 end
 
 -- Theme shows (CRAFT > TXled > Theme, disarmed, while that page is open; never saved or flown). Patterns from
@@ -305,7 +416,7 @@ function SHOW.halloween(t, R, k, b)
     local f = 0.5 + 0.5 * cos(2 * pi * t / 3000 + (k % 2) * pi)
     return (120 + 135 * f) * b, 90 * f * b, 200 * (1 - f) * b
   end
-  if t % 3000 < 120 then return 200 * b, 160 * b, 255 * b end   -- lightning, once every 3 s
+  if t % 3000 < 150 then return 200 * b, 160 * b, 255 * b end   -- lightning, once every 3 s (150 ms: never missed)
   local w = 0.55 + 0.45 * noise(k, t, 120)        -- fire flicker
   return 255 * b * w, (40 + 60 * noise(k + 3, t, 200)) * b * w, 0
 end
@@ -458,13 +569,14 @@ return function(out, layout)
   function Lt.hello(r, g, b, fill) Lt.he = C.fb and { c = colour({ r, g, b }, WHITE), fill = fill and true or nil } or nil end
   function Lt.season(name) Lt.ssn = name and CH[name] and name or nil; Lt.at = nil end
   function Lt.try(name) Lt.tr = name and AIR[name] and name or nil; Lt.at = nil end
+  function Lt.policeProg() if not PROG[1] then program() end return PROG end   -- tests: the Police segments
   function Lt.find(lv) Lt.lv = type(lv) == "number" and num(lv, 0, 1, 0) or nil end
   function Lt.preview(l)                              -- the look being edited, or a theme show; disarmed only
     Lt.pv = l and cleanLook(l, DEF.disarmed) or nil
     if Lt.pv and SHOW[l.show] then Lt.pv.show = l.show end
   end
 
-  -- Only changed LEDs go out; -1 marks a button handed back to the radio.
+  -- Only changed LEDs go out; -1 marks a button with no colour (a free one off, a switch one back to the radio).
   local function push(i, r, g, b)
     local v = -1
     if r then                                  -- clamp and round inline: this runs for every LED, 20 times a second
@@ -481,6 +593,7 @@ return function(out, layout)
     return 1
   end
 
+  local AXES = { "thr", "ail", "ele", "rud" }
   function Lt.step(now, s)
     s = s or {}
     -- what owns the rings this step, chosen once (not per LED): a preview, a switch look, or the state's choice
@@ -493,9 +606,13 @@ return function(out, layout)
     if Lt.pv and not s.armed then L, m = Lt.pv, "look" end
     if CH[m] then L, m = CH[m], "look" end
     if (m == "heat" or m == "rpm") and not s.armed and not Lt.tr then m = "look" end
+    if L.effect == "police" and not PROG[1] then program() return false end   -- its program alone in a call (CPU)
     Lt.stickLook = L.effect == "stick"
-    -- stick lights 20 a second, the rest 15 (CPU: the radio UI shares it)
-    if Lt.at and now >= Lt.at and now - Lt.at < (Lt.fI and 100 or (Lt.stickLook or m == "rpm") and 50 or 66) then return false end
+    -- stick lights every call (they answer the stick at once), Police too, idle or not (its 70 ms pulses need every
+    -- ~50 ms call), the rest 15 a second (CPU: the radio UI shares it)
+    -- arming, disarming and failsafe show at once, whatever the rate
+    local urgent = (s.armed and true or false) ~= (Lt.was and true or false) or (s.failsafe and true or false) ~= (Lt.fsW or false)
+    if not urgent and Lt.at and now >= Lt.at and now - Lt.at < (L.effect == "police" and 0 or Lt.fI and 100 or (Lt.stickLook or m == "rpm") and 0 or 66) then return false end
     -- Flight status: the pack (rest level, sag under load) and the link, worked out once a step
     local P, B
     if m == "status" or C.six == "pack" then
@@ -512,22 +629,24 @@ return function(out, layout)
         elseif s.lq then B = { v = s.lq / 100, c = s.lq < 50 and RED or s.lq < 70 and AMBER or WHITE } end
       end
     end
-    -- the six as a battery: the quad's pack, or the radio's (no quad, or chosen): no sag on the radio
+    -- the six as a battery: the quad's pack, or the radio's (no quad, or chosen): no sag on the radio.
+    -- Flight status with no pack reading shows the radio's too (as Battery does), not six dark buttons
     local P6 = C.six == "pack" and P
     local tx = num(s.tx, 0, 1, nil)
-    if C.six ~= "follow" and not P6 and tx then P6 = { rest = tx, load = tx, c = packC(tx) } end
+    if (C.six ~= "follow" or m == "status") and not P6 and not (m == "status" and P) and tx then P6 = { rest = tx, load = tx, c = packC(tx) } end
     -- nothing moving (a still look, bars that did not cross an LED): twice a second is enough; any change shows at once
     local sig, bit = (s.armed and 1 or 0) + (s.failsafe and 2 or 0) + (s.link and 4 or 0) + (s.sim and 8 or 0), 16
     for _, e in ipairs(C.switches) do if s.switches and s.switches[e.sw] then sig = sig + bit end; bit = bit * 2 end
     for j = 1, 6 do if s.btn and s.btn[j] then sig = sig + bit end; bit = bit * 2 end
-    -- idle: a minute with no stick, switch or state change on the ground, then everything breathes, dimmed
-    local mv, ax = Lt.swSig ~= sig, Lt.ax or {}
-    for _, a in ipairs({ "thr", "ail", "ele", "rud" }) do
+    -- idle: a minute with no stick, switch or state change on the ground, then everything breathes, dimmed. A stick
+    -- counts as moved 40 away from where it last moved (a slow move adds up, not only a fast one)
+    local mv, ax, st = Lt.swSig ~= sig, Lt.ax or {}, false
+    for _, a in ipairs(AXES) do
       local v = s[a] or 0
-      if ax[a] and math.abs(v - ax[a]) > 40 then mv = true end
-      ax[a] = v
+      if not ax[a] or math.abs(v - ax[a]) > 40 then st = ax[a] ~= nil; ax[a] = v end
     end
-    Lt.ax, Lt.swSig = ax, sig
+    Lt.ax, Lt.swSig, mv = ax, sig, mv or st
+    if st and Lt.stickLook and Lt.he then Lt.he = nil end   -- a stick moves: the greeting gives way to the Stick look
     if mv or not Lt.moved or s.armed or s.prearm or s.failsafe or Lt.pv or Lt.lv or Lt.fl or Lt.he or Lt.ld or Lt.nv then Lt.moved = now end
     local idle = C.on and C.idle and now - Lt.moved >= 60000
     if idle then                                   -- fades from full to the breath in 2 s, then 0.15..0.5, 6 s a breath
@@ -542,21 +661,24 @@ return function(out, layout)
     sig = sig .. m .. q
     local still = (L.effect == "solid" or L.effect == "off") and not L.show
     local anim = not still or Lt.fl or Lt.he or Lt.ld or Lt.nv or Lt.lv or s.prearm or (Lt.armedAt and now - Lt.armedAt < 2100)
-      or (P and P.sag) or (m == "rpm" and thr01(s) > 0.95) or idle
+      or (P and P.sag) or (m == "rpm" and thr01(s) > 0.95) or idle or s.failsafe
     if not anim and not Lt.anim and sig == Lt.sig and Lt.at and now >= Lt.at and now - Lt.at < 500 then return false end
     Lt.at, Lt.sig, Lt.anim = now, sig, anim and true or false
+    if s.armed and not Lt.was then Lt.armedAt = now end
+    Lt.was, Lt.fsW = s.armed, s.failsafe and true or false
     if not C.on or (s.sim and not C.sim) then
       local n = 0                            -- not the LED owner: give overridden buttons back once
       for _, i in ipairs(layout.buttons or {}) do
         if Lt.last[i] and Lt.last[i] ~= -1 then out.set(i); n = n + 1 end
+        Lt.last[i] = nil
       end
-      Lt.last = {}
+      if C.on then                           -- a sim with "In a sim" off: the model's LED lines stay paused, so
+        for _, R in ipairs(rings) do for k = 1, R.n do n = n + push(R.ids[k], 0, 0, 0) end end   -- dark, once
+      else Lt.last = {} end
       if n > 0 then out.apply() end
       return false
     end
     local cap = C.maxBright
-    if s.armed and not Lt.was then Lt.armedAt = now end
-    Lt.was = s.armed
     if now - (Lt.reB or -1e9) >= 5000 then             -- a button's switch type can change in the radio menu:
       Lt.reB = now                                     -- send the six again now and then, so a refusal is seen
       for _, i in ipairs(layout.buttons or {}) do Lt.last[i] = nil end
@@ -603,7 +725,7 @@ return function(out, layout)
       end
     end
     local mode, sys, fs = C.buttons, Lt.fl or Lt.he or Lt.ld or Lt.nv, nil
-    local shift = m == "rpm" and thr01(s)
+    local shift, busy6 = m == "rpm" and thr01(s), L.effect == "police" or L.show
     if s.failsafe and mode ~= "radio" then                      -- critical: the same red double blink as the rings
       local p = now % 1000
       fs = (p < 150 or (p >= 300 and p < 450)) and 255 * cap or 0
@@ -627,8 +749,8 @@ return function(out, layout)
           local c, w = pack(P, now, (j - 1) / row.n, 1 / row.n)
           r, g, b = c[1] * w * cap, c[2] * w * cap, c[3] * w * cap
         end
-        if not r then
-          r, g, b = look(L, now, s, row, j, cap)            -- the look runs across the six as well
+        if not r and (busy6 or C.six ~= "follow" or mode == "all") then   -- Police, a show, a Six setting, All six:
+          r, g, b = look(L, now, s, row, j, cap)            -- the look across the six; an ordinary look keeps them off (asked for)
           if mode == "all" and not (s.btn and s.btn[j]) then r, g, b = r * 0.15, g * 0.15, b * 0.15 end
         end
       end

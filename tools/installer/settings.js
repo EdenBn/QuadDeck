@@ -275,7 +275,6 @@
 
   // ---- the card
   async function readOpt(d, name) { try { return await (await (await d.getFileHandle(name)).getFile()).text(); } catch (e) { return null; } }
-  async function write(d, name, text) { var w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); }
   function msg(t, cls) { $("msg").textContent = t; $("msg").className = "msg" + (cls ? " " + cls : ""); }
   async function openCard() {
     var sd;
@@ -325,12 +324,10 @@
       ch.forEach(function (c) { if (c.craft) jobs.push({ dir: d, name: c.craft.file, bak: c.craft.uid + ".bak", old: st.ctext[c.craft.file], now: S.editCraft(st.ctext[c.craft.file], c.craft.nav) }); });
       if (st.cur.settings.Accent !== st.orig.settings.Accent && st.themeYml)
         jobs.push({ dir: st.thDir, name: "theme.yml", bak: "theme.yml.bak", old: st.themeYml, now: S.themeAccent(st.themeYml, st.cur.settings.Accent), theme: true });
-      for (var j of jobs) {
-        if (j.old) await write(j.dir, j.bak, j.old);              // the old file first, beside it
-        await write(j.dir, j.name, j.now);
-        if ((await readOpt(j.dir, j.name)) !== j.now) throw new Error(j.name + " did not read back the same");
-      }
-    } catch (e) { msg("Not saved: " + e.message + ". The old files are kept as .bak.", "err"); renderSave(); return; }
+      // each file as read when the card was opened, or none is written (the radio may have saved it since)
+      for (var j of jobs) if (!(await S.unchanged(j.dir, j.name, j.old))) throw Object.assign(new Error(j.name + " changed on the card since it was opened. Nothing saved: open the card again."), { stale: true });
+      for (var k of jobs) await S.replaceFile(k.dir, k.name, k.old, k.now, { dir: k.dir, name: k.bak });   // what was there kept as .bak, read back
+    } catch (e) { msg("Not saved: " + e.message + (e.stale ? "" : " The files from before are kept beside them as .bak."), "err"); renderSave(); return; }
     jobs.forEach(function (j) {
       if (j.theme) st.themeYml = j.now;
       else if (j.name === "lights.txt") st.text.lights = j.now; else if (j.name === "settings.txt") st.text.settings = j.now; else st.ctext[j.name] = j.now;

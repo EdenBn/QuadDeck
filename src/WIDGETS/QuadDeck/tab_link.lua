@@ -42,6 +42,8 @@ local function optIdx(f, name)
   if not (f and f.options and name) then return nil end
   for k, o in ipairs(f.options) do if o == tostring(name) then return k - 1 end end
 end
+-- ELRS's "Std" telemetry ratio: the module picks it for the packet rate; said in plain words wherever it shows
+local function nm(key, o) return key == "tlm" and o == "Std" and "Std (auto)" or o end
 local function curOpt(E, key) local f = E.f[key]; return f and f.options and f.options[(f.value or 0) + 1] end
 local function favOn(E, fv)                    -- the module runs this preset now
   if not fv.set then return false end
@@ -49,14 +51,56 @@ local function favOn(E, fv)                    -- the module runs this preset no
   return true
 end
 local function favLine(fv)                    -- yours says where it applies: every quad, or this quad only
-  local v = fv.set and ((fv.rate or "-") .. ", " .. (fv.power and (fv.power .. " mW") or "power kept") .. ", tlm " .. (fv.tlm or "-"))
+  local v = fv.set and ((fv.rate or "-") .. ", " .. (fv.power and (fv.power .. " mW") or "power kept") .. ", telem " .. (nm("tlm", fv.tlm) or "-"))
   if fv.quad then return "This quad only: " .. (v or "empty, tap to set") end
   if not fv.set then return "All quads: empty, tap to set" end
   return fv.mine and ("All quads: " .. v) or v
 end
 
+-- bind code: the 6-byte UID the setup page made from your phrase (bind.txt holds the UID only, never the phrase)
+local BINDF, READING = "/WIDGETS/QuadDeck/bind.txt", "Reading the module..."
+local function bindCode()
+  local f = io.open(BINDF, "r")
+  if not f then return nil end
+  local s = io.read(f, 64) or ""
+  io.close(f)
+  return string.match(s, "^v=1\r?\nuid=(" .. string.rep("%x", 12) .. ")\r?\n")
+end
+local function bindWhy(wgt, E)                -- nil = it may go now; else why not, in plain words
+  local st = wgt.st
+  if st.armed or st.failsafe or fsx.armSwitch(st.fc.ranges) then return "Armed (or ARM switch on): land and disarm first." end
+  if not E or E.state == "failed" then return "The module did not answer. Open LINK again to retry." end
+  if E.state ~= "done" then return READING end
+  if not E.bindOk then
+    if not E.ver or tonumber(string.match(E.ver, "^%d+")) >= 4 then return "Not an ExpressLRS module: nothing to bind here." end
+    return "This module runs ExpressLRS " .. E.ver .. ": only 4.x takes a code from here. Set the phrase with the ExpressLRS"
+      .. " Lua script (SYS > Tools > ExpressLRS > WiFi Connectivity, its web page), or when you flash the module."
+  end
+end
+
 local function linkOverlay(wgt, W, H)
   local L, E = wgt.link, wgt.elrs
+  if L.phase == "bind" then                             -- confirm: the code, what happens, then Apply
+    local why = function() return bindWhy(wgt, wgt.elrs) end   -- live: the module may still be read when this opens
+    cover(W, H, 0)
+    box(24, 40, W - 48, H - 88, C.surface, 10)
+    text(40, 50, W - 80, "Apply bind code?", F_T, C.text)
+    text(40, 86, W - 80, "Code  " .. string.upper((string.gsub(L.code, "(%x%x)", "%1 "))), F_B, C.text)
+    text(40, 114, W - 80, function() return why() or ("The radio module takes this binding and restarts. Your receiver"
+      .. " must use the same phrase. A quad linked now loses its link until it has it too.") end, F_S,
+      function() local w = why(); return w and w ~= READING and C.warn or C.muted end)
+    local bx, by, bw = 40, H - 96, floor((W - 96) / 2)
+    button(bx, by, bw, 44, "Cancel", function() L.phase = nil; wgt.dirty = true end, C.rule)
+    button(bx + bw + 16, by, bw, 44, "Apply", function()
+      if why() then return end                          -- asked again on the tap: the state may have changed
+      if wgt.elrs.bind(L.code, getTime() * 10) then
+        wgt.quietUntil, L.phase, wgt.bindE = getTime() + 400, "bindbusy", wgt.elrs   -- the restart is not a landing;
+                                                        -- bindE: checked to the end whatever page is open
+      else L.phase, L.ok, L.msg = "result", false, "The radio was busy: nothing sent. Try again." end
+      wgt.dirty = true
+    end, function() return why() and C.rule or C.accent end, function() return why() and C.muted or C.dark end)
+    return
+  end
   if not L.phase or not E then return end
   if L.phase == "sim" then                              -- two deliberate taps: open, then pick
     cover(W, H, 0)
@@ -114,7 +158,7 @@ local function linkOverlay(wgt, W, H)
           local f = E.f[fk[1]]
           if not (f and f.options) then return end
           local list = {}
-          for _, o in ipairs(f.options) do if o ~= "" then list[#list + 1] = { o .. fk[3], o } end end
+          for _, o in ipairs(f.options) do if o ~= "" then list[#list + 1] = { nm(fk[1], o) .. fk[3], o } end end
           list[#list + 1] = { "Keep yours", "-", "not changed" }
           wgt.pick = { title = fv.name .. ": " .. fk[2], list = list, cur = ed[fk[1]] or "-", cols = #list > 9 and 4 or 3,
             set = function(v) ed[fk[1]] = v ~= "-" and v or nil end }
@@ -122,7 +166,7 @@ local function linkOverlay(wgt, W, H)
         end, C.rule)
         K.hits[#K.hits][7] = fk[2]
         text(56, y + floor(rh / 2) - 8, 150, fk[2], F_S, C.muted)
-        text(200, y + floor(rh / 2) - 10, W - 280, ed[fk[1]] and (ed[fk[1]] .. fk[3]) or "keep yours", F_B, ed[fk[1]] and C.text or C.muted)
+        text(200, y + floor(rh / 2) - 10, W - 280, ed[fk[1]] and (nm(fk[1], ed[fk[1]]) .. fk[3]) or "keep yours", F_B, ed[fk[1]] and C.text or C.muted)
         icon(W - 68, y + floor(rh / 2) - 7, "chev_w")
       end
       local any = ed.rate or ed.power or ed.tlm
@@ -149,7 +193,7 @@ local function linkOverlay(wgt, W, H)
       text(40, 50, W - 80, "Save the module's settings now as " .. fv.name .. "?", F_T, C.text)
       local y = 100
       for _, fk in ipairs(FAVKEYS) do
-        text(40, y, 140, fk[2], F_S, C.muted); text(180, y - 2, W - 220, (curOpt(E, fk[1]) or "-") .. fk[3], F_B, C.text); y = y + 26
+        text(40, y, 140, fk[2], F_S, C.muted); text(180, y - 2, W - 220, (nm(fk[1], curOpt(E, fk[1])) or "-") .. fk[3], F_B, C.text); y = y + 26
       end
       local bw = floor((W - 96) / 2)
       button(bx, by, bw, 44, "Cancel", function() L.phase = nil; wgt.dirty = true end, C.rule)
@@ -160,12 +204,13 @@ local function linkOverlay(wgt, W, H)
     local y, q = 88, {}
     for _, fk in ipairs(FAVKEYS) do
       local want, now = fv[fk[1]], curOpt(E, fk[1])
+      local wn, nn = nm(fk[1], want), nm(fk[1], now)
       local idx = optIdx(E.f[fk[1]], want)
       text(40, y, 140, fk[2], F_S, C.muted)
       local miss = want and tostring(want) ~= now and not idx   -- saved on another band / module: not offered here
-      text(180, y - 2, W - 220, miss and ((now or "-") .. fk[3] .. "  (" .. want .. " not on this module, kept)")
-        or want and ((now or "-") .. fk[3] .. (tostring(want) ~= now and ("  to  " .. want .. fk[3]) or "  (same)"))
-        or ((now or "-") .. fk[3] .. "  (kept)"), F_B,
+      text(180, y - 2, W - 220, miss and ((nn or "-") .. fk[3] .. "  (" .. wn .. " not on this module, kept)")
+        or want and ((nn or "-") .. fk[3] .. (tostring(want) ~= now and ("  to  " .. wn .. fk[3]) or "  (same)"))
+        or ((nn or "-") .. fk[3] .. "  (kept)"), F_B,
         want and tostring(want) ~= now and not miss and C.text or C.muted)
       if idx and tostring(want) ~= now then q[#q + 1] = { fk[1], idx } end
       y = y + 26
@@ -185,7 +230,7 @@ local function linkOverlay(wgt, W, H)
     return
   end
   local f = E.f[L.key]
-  if not f and L.phase ~= "busy" and L.phase ~= "result" then L.phase = nil return end   -- (a favorite has no single key)
+  if not f and L.phase ~= "busy" and L.phase ~= "bindbusy" and L.phase ~= "result" then L.phase = nil return end   -- (a favorite has no single key)
   local what = L.key == "rate" and "Packet rate" or L.key == "tlm" and "Telem Ratio" or "TX power"
   local unit = L.key == "power" and " mW" or ""
   cover(W, H, 0)
@@ -201,18 +246,18 @@ local function linkOverlay(wgt, W, H)
       if n > 12 then break end
       local x, y = 40 + ((n - 1) % cols) * (cw + 8), 84 + floor((n - 1) / cols) * 36
       local on = o[1] == f.value
-      button(x, y, cw, 30, o[2] .. unit, function()
+      button(x, y, cw, 30, nm(L.key, o[2]) .. unit, function()
         if not on then L.pick, L.phase = o[1], "confirm"; wgt.dirty = true end
       end, on and C.accent or C.rule, on and C.dark or C.text, F_S)
     end
     button(bx, by + 8, W - 80, 36, "Cancel", function() L.phase = nil; wgt.dirty = true end, C.rule)
   elseif L.phase == "confirm" then
-    text(40, 60, W - 80, what .. ": " .. (f.options[f.value + 1] or "?") .. unit .. "  to  " .. f.options[L.pick + 1] .. unit .. "?", F_T, C.text)
+    text(40, 60, W - 80, what .. ": " .. (nm(L.key, f.options[f.value + 1]) or "?") .. unit .. "  to  " .. nm(L.key, f.options[L.pick + 1]) .. unit .. "?", F_T, C.text)
     local to = f.options[L.pick + 1]
     local quiet = L.key == "tlm" and (to == "Off" or to == "Race")
     text(40, 110, W - 80, L.key == "rate" and "The link drops for a moment while the quad follows. Disarmed only."
       or quiet and "No telemetry while armed: battery, LQ and failsafe warnings go blank in flight."
-      or L.key == "tlm" and "How often the quad sends telemetry back. Disarmed only."
+      or L.key == "tlm" and "How often the quad sends telemetry back. Std (auto): ELRS sets it for the packet rate. Disarmed only."
       or "Higher power reaches further and runs the module warmer. Disarmed only.", F_S, quiet and C.warn or C.muted)
     button(bx, by, bw, 44, "Cancel", function() L.phase = nil; wgt.dirty = true end, C.rule)
     button(bx + bw + 16, by, bw, 44, "Change", function()
@@ -221,8 +266,8 @@ local function linkOverlay(wgt, W, H)
       if E.set(L.key, L.pick, getTime() * 10) then L.phase = "busy" else L.phase, L.msg = "result", "Not a valid choice" end
       wgt.dirty = true
     end, C.accent, C.dark)
-  elseif L.phase == "busy" then
-    text(40, 100, W - 80, "Changing...", F_T, C.text, CENTER)
+  elseif L.phase == "busy" or L.phase == "bindbusy" then
+    text(40, 100, W - 80, L.phase == "bindbusy" and "Applying, the module restarts..." or "Changing...", F_T, C.text, CENTER)
   elseif L.phase == "result" then
     text(40, 80, W - 80, L.msg or "", F_T, L.ok and C.text or C.errText)
     button(bx, by, W - 80, 44, "OK", function() L.phase = nil; wgt.dirty = true end, C.accent, C.dark)
@@ -239,7 +284,9 @@ local function vtxOverlay(wgt, W, H)
   local V, t, v = wgt.vtxUi, wgt.vtxt, wgt.st.fc.vtx
   if not (V and V.phase and t and v) then return end
   cover(W, H, 0)
-  box(12, 38, W - 24, H - 84, C.surface, 10)
+  local big = H >= 300                                    -- TX15: 36 px buttons, the sheet uses the full height
+  local top, bh = big and 4 or 38, big and 36 or 30
+  box(12, top, W - 24, big and H - 8 or H - 84, C.surface, 10)
   local x0, cw = 24, W - 48
   if V.phase == "busy" then text(x0, 100, cw, function() return (V.msg or "") .. "..." end, F_T, C.text, CENTER) return end
   if V.phase == "result" then
@@ -255,12 +302,13 @@ local function vtxOverlay(wgt, W, H)
   end
   -- presets: up to 3 per craft ("R,1,2,0" = band letter, channel, power level, Pit Mode), newest first. A tap
   -- only fills the choice below: Send still asks. The band is found by its letter (another table, same letter)
-  local uid, y0 = wgt.st.craft and wgt.st.craft.uid, 62
-  if H >= 300 and uid then
-    y0 = 80
+  local uid, y0 = wgt.st.craft and wgt.st.craft.uid, big and 40 or 62
+  local py = top + 8                                      -- the presets row
+  if big and uid then
+    y0 = py + bh + 6
     V.favs = V.favs or store.load(uid .. "-vtx") or {}
     local favs, fx = V.favs, x0 + 74
-    text(x0, 51, 70, "Presets", F_S, C.muted)
+    text(x0, py + floor(bh / 2) - 8, 70, "Presets", F_S, C.muted)
     for k = 1, 3 do
       local L, c, p, pt = string.match(favs["f" .. k] or "", "^(%a),(%d+),(%d+),(%d)$")
       if L then
@@ -268,13 +316,13 @@ local function vtxOverlay(wgt, W, H)
         for i, B in ipairs(t.bands) do if B.letter == L then bi = i end end
         local pl = t.powers[tonumber(p)] and t.powers[tonumber(p)].label     -- "R1 25mW", as the rows below
         pl = pl and (tonumber(pl) and pl .. "mW" or pl) or ("P" .. p)
-        button(fx, 44, 84, 30, L .. c .. " " .. (pt == "1" and "Pit" or pl), function()
+        button(fx, py, 84, bh, L .. c .. " " .. (pt == "1" and "Pit" or pl), function()
           if bi then V.band, V.chan, V.power, V.pit = bi, tonumber(c), tonumber(p), pt == "1"; wgt.dirty = true end
         end, C.rule, bi and C.text or C.muted, F_S)
         fx = fx + 90
       end
     end
-    button(fx, 44, 70, 30, "+ Save", function()
+    button(fx, py, 70, bh, "+ Save", function()
       local B = t.bands[V.band]
       if not B then return end
       local n, out = B.letter .. "," .. V.chan .. "," .. V.power .. "," .. (V.pit and 1 or 0), {}
@@ -284,34 +332,34 @@ local function vtxOverlay(wgt, W, H)
       store.save(uid .. "-vtx", favs); wgt.dirty = true
     end, C.rule, C.text, F_S)
   else
-    text(x0, 44, cw, "Now " .. lbl(v.band, v.channel, v.power, v.pit), F_S, C.muted)
+    text(x0, top + 6, cw, "Now " .. lbl(v.band, v.channel, v.power, v.pit), F_S, C.muted)
   end
   local function rowOf(y, n, label, key, name)
-    text(x0, y + 7, 70, label, F_S, C.muted)
+    text(x0, y + floor(bh / 2) - 8, 70, label, F_S, C.muted)
     local bw = min(48, floor((cw - 74 - (n - 1) * 6) / n))
     for k = 1, n do
       local on = V[key] == k
-      button(x0 + 74 + (k - 1) * (bw + 6), y, bw, 30, name(k), function() V[key] = k; wgt.dirty = true end,
+      button(x0 + 74 + (k - 1) * (bw + 6), y, bw, bh, name(k), function() V[key] = k; wgt.dirty = true end,
         on and C.accent or C.rule, on and C.dark or C.text, F_S)
     end
   end
-  local g = y0 > 62 and 32 or H >= 300 and 36 or 33
+  local g = big and bh + 4 or 33
   rowOf(y0, #t.bands, "Band", "band", function(k) return t.bands[k].letter end)
   rowOf(y0 + g, t.bands[V.band] and t.bands[V.band].count or 8, "Channel", "chan", function(k) return tostring(k) end)
   rowOf(y0 + 2 * g, #t.powers, "Power", "power", function(k) return tostring(k) end)
-  text(x0, y0 + 3 * g + 7, 70, "Pit Mode", F_S, C.muted)
+  text(x0, y0 + 3 * g + floor(bh / 2) - 8, 70, "Pit Mode", F_S, C.muted)
   for k, o in ipairs({ { "Off", false }, { "On", true } }) do
     local on = (V.pit or false) == o[2]
-    button(x0 + 74 + (k - 1) * 66, y0 + 3 * g, 60, 30, o[1], function() V.pit = o[2]; wgt.dirty = true end,
+    button(x0 + 74 + (k - 1) * 66, y0 + 3 * g, 60, bh, o[1], function() V.pit = o[2]; wgt.dirty = true end,
       on and C.accent or C.rule, on and C.dark or C.text, F_S)
   end
-  text(x0 + 214, y0 + 3 * g + 7, cw - 214, "Pit Mode: lowest power, for the bench", F_S, C.muted)
+  text(x0 + 214, y0 + 3 * g + floor(bh / 2) - 8, cw - 214, "Pit Mode: lowest power, for the bench", F_S, C.muted)
   local f = freq(V.band, V.chan)
   local same = V.band == v.band and V.chan == v.channel and V.power == v.power and (V.pit or false) == (v.pit or false)
   text(x0, y0 + 2 + 4 * g, cw, f and (f > 0 and ("Send " .. lbl(V.band, V.chan, V.power, V.pit) .. "?  Nobody else on it?")
     or "This channel is empty in the VTX table") or "", F_S, C.text)
   local bw2 = floor((cw - 12) / 2)
-  local byy = H >= 300 and H - 92 or H - 86
+  local byy = big and H - 52 or H - 86
   button(x0, byy, bw2, 36, "Cancel", function() wgt.vtxUi = nil; wgt.dirty = true end, C.rule)
   local can = f and f > 0 and not same
   button(x0 + bw2 + 12, byy, bw2, 36, "Send", function()
@@ -343,9 +391,9 @@ local function pageFind(wgt, W, H)
   backRow(wgt, "LINK", "Link", "Find my quad")
   -- stages: the current one filled
   local names = { { "finding", "Finding link" }, { "closing", "Closing in" }, { "pinpointing", "Pinpointing" } }
-  local sw = floor((W - 200 - 8) / 3)
+  local sw = floor((W - 216 - 4 - 8) / 3)                 -- clear of the page title
   for k, n in ipairs(names) do
-    local x = 196 + (k - 1) * (sw + 4)
+    local x = 216 + (k - 1) * (sw + 4)
     box(x, 8, sw, 28, function() return S().stage == n[1] and C.rule or C.surface end, 6)
     text(x, 14, sw, n[2], F_S, function() return S().stage == n[1] and C.text or C.muted end, CENTER)
   end
@@ -388,7 +436,7 @@ local function pageFind(wgt, W, H)
   end, F_S, C.text)
   -- controls: Auto / Always max, sound, manual steps
   local by, bw = H - 46 - 40, floor((W - 8 - 12) / 4)
-  button(4, by, bw, 36, function() return Fd.mode == "max" and "Always max" or "Auto" end, function()
+  button(4, by, bw, 36, function() return Fd.mode == "max" and "Power: max" or "Power: auto" end, function()
     Fd.setMode(Fd.mode == "max" and "auto" or "max"); wgt.dirty = true end, C.rule, C.text, F_S)
   button(8 + bw, by, bw, 36, function() return Fd.muted and "Sound off" or "Sound on" end, function()
     Fd.mute(not Fd.muted); wgt.dirty = true end, C.rule, C.text, F_S)
@@ -401,7 +449,8 @@ local function pageFind(wgt, W, H)
       if Fd.backup({ power = E.f.power.value, dyn = E.f.dyn and E.f.dyn.value, rate = E.f.rate and E.f.rate.value, model = fsx.rxKey() }) then
         if not wgt.demo then fsx.write(FINDF, Fd.serialize()) end
       end
-      E.set("power", map[to], getTime() * 10)
+      if E.f.dyn and E.f.dyn.value ~= 0 then E.set("dyn", 0, getTime() * 10); wgt.findWant = map[to]   -- Dynamic power
+      else E.set("power", map[to], getTime() * 10) end                  -- off first, or the module overrides it
     end
   end
   button(12 + 2 * bw, by, bw, 36, "Power -", function() stepTo(-1) end, C.rule, C.text, F_S)
@@ -438,11 +487,17 @@ local function pageLink(wgt, W, H)
   -- Find my quad, or (switched off inside Find / restore pending) putting ELRS back
   local fy = H - 46 - 40
   local fr = wgt.find.restore()
+  local code = not st.armed and bindCode()             -- a bind code from the setup page: its button beside Find
+  local fw = code and floor((lw - 4) / 2) or lw
+  if code then
+    button(8 + fw, fy, lw - fw - 4, 36, "Apply bind code", function()
+      wgt.link.phase, wgt.link.code = "bind", code; wgt.dirty = true end, C.accent, C.dark, F_S)
+  end
   if fr and not wgt.findQ and fsx.mine(fr.model) then
-    button(4, fy, lw, 36, "Put ELRS back (search settings)", function()
+    button(4, fy, fw, 36, code and "Put ELRS back" or "Put ELRS back (search settings)", function()
       if not (st.armed and st.link == "up") and not fsx.armSwitch(st.fc.ranges) then findRestore(wgt); wgt.dirty = true end end, C.accent, C.dark, F_S)
   else
-    button(4, fy, lw, 36, wgt.findQ and "Putting ELRS back..." or (wgt.findMsg or "Find my quad"), function()
+    button(4, fy, fw, 36, wgt.findQ and "Putting ELRS back..." or (wgt.findMsg or "Find my quad"), function()
       if not wgt.findQ then wgt.findMsg = nil; wgt.goSub("LINK", "FIND") end end, C.rule, C.text, F_S)
   end
   -- right: the module's own settings
@@ -456,23 +511,20 @@ local function pageLink(wgt, W, H)
   local th = H >= 300 and 58 or 52
   local uid = st.craft and st.craft.uid
   if ok then
-    local y1 = y0 + 22
-    button(rx + 8, y1, rw - 16, th, "", function()
+    local y1, th1 = y0 + 22, th + 18
+    button(rx + 8, y1, rw - 16, th1, "", function()
       local out = {}
-      for _, m in ipairs(MR) do if E.f[m[1]] then out[#out + 1] = { m[2], m[1], (curOpt(E, m[1]) or "-") .. m[3] } end end
+      for _, m in ipairs(MR) do if E.f[m[1]] then out[#out + 1] = { m[2], m[1], (nm(m[1], curOpt(E, m[1])) or "-") .. m[3] } end end
       wgt.pick = { title = "ELRS settings", list = out, cur = -1,
         set = function(key) if not st.armed then wgt.link.key, wgt.link.phase = key, "pick" end end }
       wgt.dirty = true
     end, C.rule)
     K.hits[#K.hits][7] = "ELRS settings"
     text(rx + 16, y1 + 5, rw - 50, "Settings now", F_S, C.muted)
-    text(rx + 16, y1 + th - 28, rw - 50, function()
-      local v = {}
-      for _, m in ipairs(MR) do v[#v + 1] = (curOpt(E, m[1]) or "-") .. m[3] end
-      return table.concat(v, " / ")
-    end, F_B, C.text)
-    icon(rx + rw - 28, y1 + floor(th / 2) - 7, "chev_w")
-    local y2, fl = y1 + th + 4, favs(uid)              -- read once per build, not per live update (SD)
+    text(rx + 16, y1 + 22, rw - 50, function() return (curOpt(E, "rate") or "-") .. " / " .. (curOpt(E, "power") or "-") .. " mW" end, F_B, C.text)
+    text(rx + 16, y1 + th1 - 22, rw - 50, function() return "Telem ratio: " .. (nm("tlm", curOpt(E, "tlm")) or "-") end, F_S, C.muted)
+    icon(rx + rw - 28, y1 + floor(th1 / 2) - 7, "chev_w")
+    local y2, fl = y1 + th1 + 4, favs(uid)              -- read once per build, not per live update (SD)
     button(rx + 8, y2, rw - 16, th, "", function()
       local list, out = favs(uid), {}
       for k, fv in ipairs(list) do

@@ -88,6 +88,11 @@ do
   local bgw = 0
   for _ = 1, 20 do H.now = H.now + 5; bgw = math.max(bgw, H.count(W.background, wgt)) end
   ok(bgw <= LIMIT, "background with Lights on: " .. bgw)
+  wgt.ltCfg.ground, wgt.ltCfg.air = "police", "police"; wgt.ltCfg = Lt.config(wgt.ltCfg)   -- Police steps every call
+  local pw = 0
+  for _ = 1, 40 do H.now = H.now + 5; pw = math.max(pw, H.count(W.refresh, wgt, 0, nil)) end
+  ok(pw <= LIMIT, "FLY with Police on the rings: worst refresh " .. pw)
+  wgt.ltCfg.ground, wgt.ltCfg.air = "look", "heat"
   wgt.ltCfg.on = false; wgt.ltCfg = Lt.config(wgt.ltCfg)
 end
 -- a season: 20 craft files on the card, 100 flying days in the log. Every frame until the page is whole.

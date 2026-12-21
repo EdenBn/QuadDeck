@@ -196,5 +196,27 @@ do
   ok(not s3.armed, "no FM: the disarm is seen (poll kept going)")
 end
 
+-- 11. an all-digit fingerprint (PIDs 10 64 64 ..) reads back from the craft file as a number: not a change
+do
+  local m7, s7 = fakeMsp(), fakeStore()
+  local R7 = {}
+  for k, v in pairs(R) do R7[k] = v end
+  R7[140] = { 0x10, 0x64, 0x64, 0x64, 0x64, 0x64, 0x64, 0x64, 0x64 }
+  local function conn(st_)
+    st_.update(100, { link = true, fm = "ACRO*", page = "LINK" })
+    for _ = 1, 18 do m7.answer(R7) end
+    st_.update(200, { link = false, page = "LINK" })
+  end
+  local a = dofile(DIR .. "state.lua")(m7, P, s7)
+  conn(a)
+  local c = a.craft
+  s7.save(c.uid, c); a.newCraft = false
+  ok(c.fP1 == "1064646464646464", "PID fingerprint: " .. tostring(c.fP1))
+  c.fP1 = 1064646464646464                        -- as the craft file reads it back
+  local b = dofile(DIR .. "state.lua")(m7, P, s7)
+  conn(b)
+  ok(not b.craft.chg, "same PIDs: nothing reported: " .. tostring(b.craft.chg))
+end
+
 print(fails == 0 and "all state tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

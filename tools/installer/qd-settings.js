@@ -93,13 +93,13 @@
   }
   function editCraft(text, nav) { return editKV(text, { nav: nav ? 1 : null }); }
 
-  // the accent (settings Accent 0-4, main.lua): none is a status colour. THEMES/QuadDeck/theme.yml takes the same
-  // colour in FOCUS and ACTIVE, so the EdgeTX menus match; only those two lines change
-  var ACCENTS = [["Yellow", "F3BF2D"], ["Ice", "5EC8E5"], ["Pink", "FF6EAA"], ["Violet", "AA91FA"], ["Silver", "EBEBEB"]];
+  // the accent (settings Accent 0-4, main.lua): none is a status colour. THEMES/QuadDeck/theme.yml takes it in FOCUS
+  // and a deep shade of it in ACTIVE (EdgeTX puts light text on ACTIVE: tools/theme_check.py); only those two lines change
+  var ACCENTS = [["Yellow", "F3BF2D", "705815"], ["Ice", "5EC8E5", "2E6270"], ["Pink", "FF6EAA", "913F61"], ["Violet", "AA91FA", "61538E"], ["Silver", "EBEBEB", "5C5C5C"]];
   function themeAccent(themeYml, i) {
-    var hex = ACCENTS[i] && ACCENTS[i][1], n = 0;
-    if (!hex || !themeYml) return null;
-    var t = themeYml.replace(/^(\s*)(FOCUS|ACTIVE):\s*0x[0-9A-Fa-f]{6}(\r?)$/mg, function (_, sp, k, cr) { n++; return sp + k + ": 0x" + hex + cr; });
+    var a = ACCENTS[i], n = 0;
+    if (!a || !themeYml) return null;
+    var t = themeYml.replace(/^(\s*)(FOCUS|ACTIVE):\s*0x[0-9A-Fa-f]{6}(\r?)$/mg, function (_, sp, k, cr) { n++; return sp + k + ": 0x" + a[k === "FOCUS" ? 1 : 2] + cr; });
     return n === 2 ? t : null;                       // not the theme we know: leave it
   }
   function accentOfTheme(themeYml) {
@@ -133,7 +133,54 @@
     return out;
   }
 
-  var api = { writeLooks: writeLooks, ACCENTS: ACCENTS, themeAccent: themeAccent, accentOfTheme: accentOfTheme, parseKV: parseKV, editKV: editKV, writable: writable, settingsOf: settingsOf, editSettings: editSettings,
+  // Card writes shared by the setup, settings and installer pages (File System Access handles).
+  // A time to the second, for folder and file names: 2026-12-21-153045
+  function stamp(d) {
+    d = d || new Date();
+    var z = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "-" + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds());
+  }
+  async function has(d, n) {
+    try { await d.getDirectoryHandle(n); return true; } catch (e) { }
+    try { await d.getFileHandle(n); return true; } catch (e) { return false; }
+  }
+  // a name in d that nothing has yet: base, else base-2, base-3... (an earlier backup is never written over)
+  async function freshName(d, base) {
+    for (var i = 1; i < 100; i++) { var n = i > 1 ? base + "-" + i : base; if (!(await has(d, n))) return n; }
+    throw new Error(base + " is taken. Nothing changed.");
+  }
+  async function freshDir(d, base) { var n = await freshName(d, base); return { name: n, dir: await d.getDirectoryHandle(n, { create: true }) }; }
+  async function readOr(d, n) { try { return await (await (await d.getFileHandle(n)).getFile()).text(); } catch (e) { return null; } }
+  async function put(d, n, t) { var w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(t); await w.close(); }
+  // is the file on the card still what the page read (was: the text, null = not there)?
+  async function unchanged(d, n, was) { var now = await readOr(d, n); return now === (was === undefined ? null : was); }
+  // a file the page read earlier, rewritten: stop if it changed on the card since (e.stale), keep what was there in
+  // bak {dir, name} (read back), write, read back. Throws, saying what is where, if anything doesn't match.
+  async function replaceFile(d, n, was, now, bak) {
+    var cur = await readOr(d, n);
+    if (cur !== (was === undefined ? null : was)) {
+      var e = new Error(n + " changed on the card since this page read it. Nothing written to it: open the card again.");
+      e.stale = true; e.now = cur; throw e;
+    }
+    if (bak && cur !== null) {
+      await put(bak.dir, bak.name, cur);
+      if ((await readOr(bak.dir, bak.name)) !== cur) throw new Error("The copy of " + n + " didn't read back the same. Nothing written to it.");
+    }
+    await put(d, n, now);
+    if ((await readOr(d, n)) !== now) throw new Error(n + " doesn't read back as written." + (bak && cur !== null ? " The file from before is " + bak.name + "." : ""));
+  }
+  // each file copied from list [{path, h}] is in root, the same size; returns the paths that aren't
+  async function differ(root, list) {
+    var bad = [];
+    for (var i = 0; i < list.length; i++) {
+      var ps = list[i].path.split("/"), fn = ps.pop(), d = root, size = -1;
+      try { for (var j = 0; j < ps.length; j++) d = await d.getDirectoryHandle(ps[j]); size = (await (await d.getFileHandle(fn)).getFile()).size; } catch (e) { }
+      if (size !== (await list[i].h.getFile()).size) bad.push(list[i].path);
+    }
+    return bad;
+  }
+
+  var api = { stamp: stamp, freshName: freshName, freshDir: freshDir, unchanged: unchanged, replaceFile: replaceFile, differ: differ, writeLooks: writeLooks,ACCENTS: ACCENTS, themeAccent: themeAccent, accentOfTheme: accentOfTheme, parseKV: parseKV, editKV: editKV, writable: writable, settingsOf: settingsOf, editSettings: editSettings,
     lightsOf: lightsOf, editLights: editLights, isCraftFile: isCraftFile, craftOf: craftOf, editCraft: editCraft,
     SET_DEFAULT: SET_DEFAULT, LT: LT };
   if (typeof module === "object" && module.exports) module.exports = api; else root.QDS = api;

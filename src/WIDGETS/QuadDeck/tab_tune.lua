@@ -8,21 +8,25 @@ local min, store, text, tile = U.min, U.store, U.text, U.tile
 -- reads 111 (+140) when TUNE opens on a connected, disarmed craft; every write goes through T.writer
 local function tuneRead(wgt)
   local tu, st = wgt.tune, wgt.st
+  if st.link ~= "up" then tu.asked = false end            -- link back: read again (the FC may have changed meanwhile)
   if tu.asked or st.link ~= "up" or st.armed or st.reading then return end
   tu.asked = true
   local api = st.fc.api and st.fc.api.v
+  local function same(a, b) return a and b and T.diff(a.bytes, b) == 0 end   -- the FC unchanged: the edits stay
   wgt.msp.request(150, nil, function(b)
     local s2 = b and P.statusEx(b, api)
     if s2 then st.fc.status = s2; tu.prof = { pid = s2.pidProfile, rate = s2.rateProfile }; wgt.dirty = true end
   end)
   wgt.msp.request(111, nil, function(b)
+    local keep = same(tu.rates, b) and tu.redit
     tu.rates = T.rates(b, api)
-    tu.redit = tu.rates and T.copy(b)
+    tu.redit = tu.rates and (keep or T.copy(b))
     wgt.dirty = true
     if api and api >= 1.44 then
       wgt.msp.request(140, nil, function(b2)
-        tu.simple, tu.pvBase = T.simple(b2, api), nil
-        tu.sedit = tu.simple and T.copy(b2)
+        local keep = same(tu.simple, b2) and tu.sedit
+        tu.simple, tu.pvBase = T.simple(b2, api), keep and tu.pvBase
+        tu.sedit = tu.simple and (keep or T.copy(b2))
         wgt.dirty = true
       end)
     end
@@ -53,13 +57,26 @@ local function tuneChanges(wgt)
   return n
 end
 
+-- the trial running on this quad (one tried on another quad is not this one's)
+local function trialOf(wgt)
+  local tr, c = wgt.tune.trial, wgt.st.craft
+  if tr and (not tr.uid or tr.uid == (c and c.uid)) then return tr end
+end
+
 local function tuneWrite(wgt, job)
   local st, tu = wgt.st, wgt.tune
   local uid = st.craft and st.craft.uid or "unknown"
-  local tr = tu.trial
-  if job.try and tr and tr.read == job.read then job.old = tr.old end   -- trying again: "old" stays the saved values
+  local tr = trialOf(wgt)
+  local again = tr and tr.read == job.read and (job.try or job.keep or job.revert)
+  if tr and not again then                                 -- any 250 would keep the tried values: Keep or Revert first
+    tu.ok, tu.kind, tu.noRestore = false, "none", true
+    return tuneSet(wgt, "result", "Keep or revert the values you are trying first")
+  end
+  local was = again and tr.new or job.old                  -- what the FC holds now: checked again just before the write
+  local function holds(b, x) if job.read == 140 then return (T.check140(x)(b)) end return T.diff(b, x) == 0 end
+  if job.try and again then job.old = tr.old end           -- trying again: "old" stays the saved values
   local function backup()                                  -- backup first (TUNE > History), only once the write really goes
-    if job.revert or job.keep or (job.try and tr and tr.read == job.read) then return end
+    if again then return end
     local d = getDateTime and getDateTime()                -- (a restore backs up what it replaces: restore again = undo)
     return store.save(uid .. "-bak-" .. job.read, { hex = T.hex(job.old), api = st.fc.api and st.fc.api.v, len = #job.old,
       prof = tu.prof and (job.read == 140 and tu.prof.pid or tu.prof.rate),
@@ -72,18 +89,19 @@ local function tuneWrite(wgt, job)
   tu.retry = nil
   wgt.writer.run(job.read, job.write, job.new, function(ok, msg, back, kind)
     if ok and not job.try then st.snap(job.read, back) end   -- (a trial is not the quad's saved state)
-    if kind ~= "none" or string.find(msg, "Profile", 1, true) then    -- show what the FC holds now
+    if kind ~= "none" or string.find(msg, "Profile", 1, true) or string.find(msg, "Changed on the FC", 1, true) then   -- show what the FC holds now
       tu.asked = false; tu.rates, tu.simple = nil, nil
       tuneRead(wgt)
     end
     if string.find(msg, "No reply from the FC", 1, true) then tu.retry = job end
     if ok and job.revert then tu.trial, kind, msg = nil, "reverted", "The saved values run again"
     elseif (ok or kind == "unknown") and job.try then   -- unknown: it may run, so Keep / Revert stay offered
-      tu.trial = { read = job.read, write = job.write, new = job.new, old = job.old, name = job.name }
+      tu.trial = { read = job.read, write = job.write, new = job.new, old = job.old, name = job.name, uid = st.craft and st.craft.uid }
     elseif ok and job.keep then tu.trial = nil end
     tu.ok, tu.kind = ok, kind
     tuneSet(wgt, "result", msg)
-  end, function(stepName) tu.msg = stepName; if stepName == "Writing" and backup() == false then return false end end, pr, job.write == 141 and T.check140(job.new) or nil, job.try)   -- Revert saves too: Betaflight may have saved the trial on a disarm
+  end, function(stepName) tu.msg = stepName; if stepName == "Writing" and backup() == false then return false end end, pr, job.write == 141 and T.check140(job.new) or nil, job.try,
+    function(b) return holds(b, was) or (again and holds(b, tr.old)) end)   -- Revert saves too: Betaflight may have saved the trial on a disarm
 end
 
 -- switch PID or rate profile: disarmed check → MSP_SELECT_SETTING → EEPROM → read back (rule 1)
@@ -92,29 +110,40 @@ local function profileSwitch(wgt, kind, n)
   local api = st.fc.api and st.fc.api.v
   local was = st.fc.status and (kind == "pid" and st.fc.status.pidProfile or st.fc.status.rateProfile)
   local label = (kind == "pid" and "PID" or "Rate") .. " profile "
-  local function done(ok, msg) tu.ok, tu.kind, tu.noRestore = ok, ok and "saved" or "none", true; tuneSet(wgt, "result", msg) end
-  if tu.trial then return done(false, "Keep or revert the values you are trying first") end
+  local function done(ok, msg, k) tu.ok, tu.kind, tu.noRestore = ok, k or (ok and "saved" or "none"), true; tuneSet(wgt, "result", msg) end
+  if trialOf(wgt) then return done(false, "Keep or revert the values you are trying first") end
   tu.prevProfile = { kind, was }
   tuneSet(wgt, "busy", "Checking disarmed")
   m.request(150, nil, function(b)
     local s0 = b and P.statusEx(b, api)
     if not s0 then return done(false, "No reply from the FC. Check the battery is plugged in") end
     if s0.armed then return done(false, "Armed - nothing changed") end
-    tu.msg = "Switching"
-    m.request(210, { kind == "pid" and (n - 1) or (n - 1 + 128) }, function(_, err)
-      if err then return done(false, "The FC refused the switch") end
+    local function save()
       tu.msg = "Saving"
       m.request(250, nil, function(_, err2)
-        if err2 then return done(false, "Not saved to EEPROM") end
+        if err2 then tu.asked = false; return done(false, "Switched, not saved: unplugging the battery undoes it", "active") end
         m.request(150, nil, function(b2)
           local s2 = b2 and P.statusEx(b2, api)
           if s2 then st.fc.status = s2 end
           local now = s2 and (kind == "pid" and s2.pidProfile or s2.rateProfile)
           tu.asked = false; tu.rates, tu.simple = nil, nil              -- read the new profile's values
           if now == n then done(true, label .. n .. " (was " .. (was or "?") .. ")")
-          else done(false, "Read back shows profile " .. tostring(now)) end
+          else done(false, "Read back shows profile " .. tostring(now), "unknown") end
         end)
       end, true)
+    end
+    tu.msg = "Switching"
+    m.request(210, { kind == "pid" and (n - 1) or (n - 1 + 128) }, function(_, err)
+      if not err then return save() end
+      if err == "error" then return done(false, "The FC refused the switch") end
+      if err == "refused" then return done(false, (m.why or "Not safe") .. " - nothing changed") end
+      m.request(150, nil, function(b2)                -- no reply (timeout, link lost): the switch may have landed
+        local s2 = b2 and P.statusEx(b2, api)
+        local now = s2 and (kind == "pid" and s2.pidProfile or s2.rateProfile)
+        if now == n then return save() end
+        if s2 then return done(false, "No reply to the switch - nothing changed") end
+        done(false, "No reply to the switch or the check - read again", "unknown")
+      end)
     end, true)
   end)
 end
@@ -122,7 +151,7 @@ end
 -- trying values (not saved): an amber strip on TUNE with Keep (save) and Revert (the saved values again)
 local function trialStrip(wgt, W, y)
   local tu, st = wgt.tune, wgt.st
-  local tr = tu.trial
+  local tr = trialOf(wgt)
   if not tr then
     if tu.trialMsg then
       box(4, y, W - 8, 38, C.surface, 6)
@@ -162,12 +191,12 @@ local function tuneHome(wgt, W, H)
         local tn = tostring(r.type or "?"); return string.upper(string.sub(tn, 1, 1)) .. string.lower(string.sub(tn, 2)) .. ", roll max" end, "RATES", nil,
       function() local r = tu.rates; local m = r and T.curve(r.type, r.bytes, 1, 1); return m and { tostring(floor(m + 0.5)), "°/s" } end },
     { "PIDs", function() local p = tu.simple; if not p then return st.link == "up" and "reading..." or "connect a craft" end
-        return p.on and "PID Tuning, sliders" or "PID Tuning off (read-only)" end, "PIDS", nil,
-      function() local p = tu.simple; return p and { p.on and (T.PIDMODE[p.bytes[1]] or "On") or "Off" } end },
+        return p.on and "Betaflight's sliders" or "PID Tuning off (read-only)" end, "PIDS", nil,
+      function() local p = tu.simple; return p and (p.on and { "On", p.bytes[1] == 2 and "roll, pitch, yaw" or "roll, pitch" } or { "Off" }) end },
     { "Filters", function() local p = tu.simple; if not p then return st.link == "up" and "reading..." or "connect a craft" end
         return "Gyro" .. (p.bytes[36] == 1 and "" or " (off)") .. ", D " .. T.filtShow(T.FILT[4], p.bytes[19]) .. (p.bytes[18] == 1 and "" or " (off)") end, "FILTERS", nil,
       function() local p = tu.simple; return p and { T.filtShow(T.FILT[2], p.bytes[37]), "gyro" } end },
-    { "Profiles", function() return s2 and "PID and rate profile" or "-" end, "PROFILES", nil,
+    { "Profiles", function() return s2 and "PID profile / rate profile" or "-" end, "PROFILES", nil,
       function() return s2 and { s2.pidProfile .. " / " .. s2.rateProfile } end },
     { "History", nBak > 0 and "backups to restore" or "no changes yet", "HISTORY", nil, function() return nBak > 0 and { tostring(nBak) } end },
   }
@@ -257,7 +286,7 @@ local function pageTune(wgt, W, H)
   local job = tuneJob(wgt)
   local function changes() return job and T.diff(job.old, job.new) or 0 end
   -- one trial at a time: while values are being tried, the top row is Keep / Revert and editing waits
-  local trying = trialStrip(wgt, W, y0) and tu.trial
+  local trying = trialStrip(wgt, W, y0) and trialOf(wgt)
   if not trying then
     if tu.trialMsg then tu.trialMsg = nil end
     backRow(wgt, "TUNE", "Tune", tu.view == "PIDS" and "PIDs" or tu.view == "FILTERS" and "Filters" or "Rates")
@@ -265,15 +294,15 @@ local function pageTune(wgt, W, H)
   local writable = not trying and job and ((tu.view == "PIDS" and tu.simple.writable and tu.simple.on) or (tu.view == "FILTERS" and tu.simple.writable)
     or (tu.view == "RATES" and tu.rates.writable))
   if writable then
-    button(W - 214, y0 - 2, 90, 36, "Revert", function()
+    button(W - 214, y0 - 2, 90, 36, "Revert", function()   -- grey text until something changed: nothing to revert
       if changes() > 0 then
         if tu.view ~= "RATES" then tu.sedit = T.copy(tu.simple.bytes) else tu.redit = T.copy(tu.rates.bytes) end
         wgt.dirty = true
       end
-    end)
+    end, C.surface, function() return changes() > 0 and C.text or C.muted end)
     button(W - 120, y0 - 2, 116, 36, function() local n = changes(); return n > 0 and ("Save " .. n) or "Save" end, function()
       if changes() > 0 and not locked() then tuneSet(wgt, "confirm") end
-    end, C.accent, C.dark)
+    end, function() return changes() > 0 and C.accent or C.surface end, function() return changes() > 0 and C.dark or C.muted end)
   end
   -- profile: which one the FC flies now; tap to switch (disarmed, nothing unsaved)
   local pkind = tu.view == "RATES" and "rate" or "pid"
@@ -465,9 +494,9 @@ local function pageTune(wgt, W, H)
     local b = tu.sedit
     -- Betaflight's 8 sliders in its order, 4 a page so each row is finger-sized
     local pg = tu.ppage or 1
-    text(8, top + 6, 220, "PID Tuning: " .. (T.PIDMODE[b[1]] or "?"), F_S, C.muted)
+    text(8, top + 6, 220, "PID Tuning: " .. (T.PIDMODE[b[1]] or "?") .. (b[1] == 1 and " (roll, pitch)" or b[1] == 2 and " (all axes)" or ""), F_S, C.muted)
     -- Sliders 1-4 / 5-8, or Numbers: the P I D D Max FF table the FC works out from the sliders (as Configurator)
-    for k, v in ipairs({ { "1-4", 1 }, { "5-8", 2 }, { "Numbers", 3 } }) do
+    for k, v in ipairs({ { "Sliders 1-4", 1 }, { "Sliders 5-8", 2 }, { "Numbers", 3 } }) do
       local on = pg == v[2]
       button(W - 254 + (k - 1) * 84, top - 2, 82, 36, v[1], function() tu.ppage = v[2]; wgt.dirty = true end,
         on and C.accent or C.surface, on and C.dark or C.text, F_S)
@@ -640,7 +669,7 @@ local function tuneOverlay(wgt, W, H)
       if tu.rates then tu.redit = T.copy(tu.rates.bytes) end
       if tu.simple then tu.sedit = T.copy(tu.simple.bytes) end
       local to = tu.leaveTo; tuneSet(wgt, nil); wgt.goPage(to)
-    end, C.rule)
+    end, C.rule, C.errText)                                   -- throws the edits away: red, like Remove
     button(72 + 2 * w3, by, w3, 44, "Save", function() tuneSet(wgt, "confirm") end, C.accent, C.dark)
   end
 end

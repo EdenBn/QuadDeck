@@ -95,7 +95,7 @@ local function pageTrends(wgt, W, H)
   trend(4, y0 + h + 4, W - 8, h, hist(c, "hHover"), "Hover throttle %", function(v) return floor(v + 0.5) .. "%" end, C.info)
   trend(4, y0 + 2 * (h + 4), W - 8, h, hist(c, "hCap"), "Pack capacity measured", function(v) return floor(v) .. " mAh" end, C.ok)
   text(8, H - 46 - 34, W - 120, "Last 20 packs of " .. (c.name or "this craft") .. ". Hover rising = props or motors wearing.", F_S, C.muted)
-  button(W - 100, H - 46 - 38, 96, 32, "Back", function() wgt.craftView = nil; wgt.dirty = true end, C.rule)
+  button(W - 100, H - 46 - 40, 96, 36, "Back", function() wgt.craftView = nil; wgt.dirty = true end, C.rule)
 end
 
 -- sensor calibration: charger mAh and a multimeter fix Betaflight's current and voltage scales
@@ -152,10 +152,10 @@ local function calOverlay(wgt, W, H)
   local function row(y, title, have, val, fmt, stepv, ok, apply)
     text(x0, y, cw, title, F_S, C.muted)
     text(x0, y + 16, 200, have, F_S, C.text)
-    button(x0 + 196, y + 12, 40, 30, "-", function() K2[val] = (K2[val] or 0) - stepv; wgt.dirty = true end, C.rule)
-    text(x0 + 238, y + 17, 82, function() return K2[val] and fmt(K2[val]) or "-" end, F_B, C.text, CENTER)
-    button(x0 + 322, y + 12, 40, 30, "+", function() K2[val] = (K2[val] or 0) + stepv; wgt.dirty = true end, C.rule)
-    button(x0 + 368, y + 12, cw - 368, 30, "Write", function() if ok() then apply() end end,
+    button(x0 + 196, y + 10, 40, 36, "-", function() K2[val] = (K2[val] or 0) - stepv; wgt.dirty = true end, C.rule)
+    text(x0 + 238, y + 18, 82, function() return K2[val] and fmt(K2[val]) or "-" end, F_B, C.text, CENTER)
+    button(x0 + 322, y + 10, 40, 36, "+", function() K2[val] = (K2[val] or 0) + stepv; wgt.dirty = true end, C.rule)
+    button(x0 + 368, y + 10, cw - 368, 36, "Write", function() if ok() then apply() end end,
       ok() and C.accent or C.rule, ok() and C.dark or C.muted, F_S)
   end
   local real = st.fc.battery and st.fc.battery.iSource == 1     -- the scale is the ADC sensor's: an ESC source ignores it
@@ -213,9 +213,45 @@ local function calOverlay(wgt, W, H)
 end
 
 local pageSummary = U.pageSummary                -- the FLY pack summary, used by CRAFT > Logs
+-- suggestion cards from tips[from] down to bottom; the ones that don't fit: "+N more", a tap shows them on a page
+local function tipCards(wgt, c, tips, from, x, y, rw, bottom)
+  local cpl, last = floor((rw - 16) / 7), from - 1
+  for k = from, #tips do
+    local t = tips[k]
+    local h = 17 * math.ceil(#t[1] / cpl) + 46
+    if y + h > bottom - (k < #tips and 40 or 0) then break end
+    box(x, y, rw, h - 4, C.surface, 8)
+    text(x + 8, y + 4, rw - 16, t[1], F_S, C.text)
+    -- a note to acknowledge is grey "Got it"; a real action (Set timer...) keeps the accent
+    local ack = t[2] == "OK"
+    if t[2] then button(x + 8, y + h - 42, 100, 36, ack and "Got it" or t[2], function() t[3](); wgt.dirty = true end,
+      ack and C.rule or C.accent, ack and C.text or C.dark) end
+    if t[4] then
+      button(x + rw - 98, y + h - 42, 90, 36, "Not now", function() c[t[4]] = t[5]; store.save(c.uid, c); wgt.dirty = true end, C.rule)
+    end
+    y = y + h; last = k
+  end
+  if last < #tips then
+    button(x, y, rw, 36, "+" .. (#tips - last) .. " more suggestions", function()
+      wgt.craftView, wgt.tipFrom = "tips", last + 1; wgt.dirty = true
+    end, C.rule, C.text, F_S)
+    y = y + 40
+  end
+  return y
+end
+
 local function craftQuad(wgt, W, H)
   local st = wgt.st
   local c = st.craft
+  if c and wgt.craftView == "tips" then             -- the suggestions that didn't fit beside the quad
+    button(4, 4, 84, 36, "< Quad", function() wgt.craftView, wgt.tipFrom = nil, nil; wgt.dirty = true end, C.surface, C.text, F_S)
+    text(100, 12, 300, "Suggestions", F_B + BOLD, C.text)
+    local tips = craftTips(wgt)
+    local from = min(wgt.tipFrom or 1, max(1, #tips))
+    if #tips == 0 then text(8, 52, W - 16, "No suggestions for this craft.", F_B, C.muted) return end
+    tipCards(wgt, c, tips, from, 4, 44, W - 8, H - 50)
+    return
+  end
   local y0 = wgt.craftView and 6 or 42
   if not wgt.craftView then backRow(wgt, "CRAFT", "Craft", c and c.name or "Quad") end
   if c and wgt.craftView == "trends" then return pageTrends(wgt, W, H) end
@@ -238,7 +274,7 @@ local function craftQuad(wgt, W, H)
       text(x - 30, y + 25, 60, turn and "CW" or "CCW", F_S, C.muted, CENTER)
     end
     text(12, H - 46 - 64, W - 160, "Motor numbers are Betaflight's default order; a remapped board differs.", F_S, C.muted)
-    button(W - 100, H - 46 - 38, 96, 32, "Back", function() wgt.craftView = nil; wgt.dirty = true end, C.rule)
+    button(W - 100, H - 46 - 40, 96, 36, "Back", function() wgt.craftView = nil; wgt.dirty = true end, C.rule)
     return
   end
   if not c then
@@ -290,34 +326,16 @@ local function craftQuad(wgt, W, H)
     end
   end
   local bwid = floor((lw - 20) / 2)
-  button(12, H - 46 - 42, bwid, 32, "Trends", function() wgt.craftView = "trends"; wgt.dirty = true end, C.rule, C.text, F_S)
-  button(20 + bwid, H - 46 - 42, bwid, 32, "Sensors", function()
+  button(12, H - 46 - 42, bwid, 36, "Trends", function() wgt.craftView = "trends"; wgt.dirty = true end, C.rule, C.text, F_S)
+  button(20 + bwid, H - 46 - 42, bwid, 36, "Calibrate", function()   -- current and voltage sensors
     if st.link ~= "up" or st.armed then return end
     wgt.cal = { phase = "pick", ch = tonumber(c.lastMah), meter = wgt.inp.v and floor(wgt.inp.v * 100 + 0.5) / 100 }
     wgt.calRead(); wgt.dirty = true
   end, C.rule, function() return st.link == "up" and not st.armed and C.text or C.muted end, F_S)
   -- right: suggestions, then other known crafts
   local x, rw = lw + 8, W - lw - 12
-  local y = y0
   local tips = craftTips(wgt)
-  local shown = 0
-  for k, t in ipairs(tips) do
-    local h = 17 * math.ceil(#t[1] / 30) + 44
-    if y + h > H - 50 - (k < #tips and 20 or 0) then break end
-    box(x, y, rw, h - 4, C.surface, 8)
-    text(x + 8, y + 4, rw - 16, t[1], F_S, C.text)
-    -- a note to acknowledge is grey "Got it"; a real action (Set timer...) keeps the accent
-    local ack = t[2] == "OK"
-    if t[2] then button(x + 8, y + h - 40, 100, 34, ack and "Got it" or t[2], function() t[3](); wgt.dirty = true end,
-      ack and C.rule or C.accent, ack and C.text or C.dark) end
-    if t[4] then
-      button(x + rw - 98, y + h - 40, 90, 34, "Not now", function() c[t[4]] = t[5]; store.save(c.uid, c); wgt.dirty = true end, C.rule)
-    end
-    y = y + h; shown = k
-  end
-  if shown < #tips then
-    text(x + 4, y, rw - 8, "+" .. (#tips - shown) .. " more after these", F_S, C.muted); y = y + 22
-  end
+  local y = tipCards(wgt, c, tips, 1, x, y0, rw, H - 50)
   if #tips == 0 then text(x + 4, y + 4, rw - 8, "No suggestions for this craft.", F_S, C.muted); y = y + 26 end
   local others = knownCrafts()
   if #others > 0 and y + 40 < H - 50 then
@@ -338,18 +356,18 @@ local function craftHome(wgt, W, H)
   local list = {
     { c and c.name or "Quad", c and (st.link == "up" and "connected" or "not connected") or "power a quad to add it", "QUAD", nil,
       tips > 0 and function() return { tostring(tips), tips > 1 and "suggestions" or "suggestion" } end },
-    { "Packs", c and (wgt.packNo and "this pack" or "not numbered yet") or "-", "PACKS", not c,
+    { "Packs", c and (wgt.packNo and "battery wear, this pack" or "battery wear") or "-", "PACKS", not c,
       wgt.packNo and function() return { "#" .. wgt.packNo } end },
     { "Logs", c and "packs flown" or "-", "LOGS", not c, c and function() return { tostring(#hist(c, "hTime")) } end },
     { "Settings", "QuadDeck " .. VERSION, "SETTINGS" },
   }
   if setRGBLedColor and applyRGBLedColors then        -- radios with RGB LEDs only
     local on = wgt.ltCfg and wgt.ltCfg.on
-    table.insert(list, #list, { "TXled", "lights controller", "LIGHTS", nil, function() return { on and "On" or "Off" } end })
+    table.insert(list, #list, { "TXled", "gimbal ring lights", "LIGHTS", nil, function() return { on and "On" or "Off" } end })
   end
   if c and #X.users(st.fc.boxIds) > 0 then          -- only when the FC can switch a pad (a USER mode exists)
     local r = X.mapped(st.fc.ranges, X.users(st.fc.boxIds)[1].id)
-    table.insert(list, 2, { "PIT Mode", (r and ("on " .. auxName(r.aux)) or "not on a switch yet") ..
+    table.insert(list, 2, { "PIT Mode", (r and ("video off on " .. auxName(r.aux)) or "video power: not on a switch") ..
       (c.pitOk == 1 and "" or c.pitOk == 0 and " - pad not switched" or " - not tested"), "PIT" })
   end
   local cols = #list > 4 and 3 or 2
@@ -378,7 +396,7 @@ local function craftPacks(wgt, W, H)
   local list = wgt.logs.packs(c.uid) or {}
   local function pct(v, up) return v and string.format("%+d%%", floor(v * 100 + (v > 0 and 0.5 or -0.5))) or "-" end
   text(10, 44, 60, "Pack", F_S, C.muted); text(80, 44, 70, "Flights", F_S, C.muted); text(160, 44, 90, "Last", F_S, C.muted)
-  text(260, 44, 100, "Sag", F_S, C.muted); text(360, 44, 110, "Capacity", F_S, C.muted)
+  text(260, 44, 100, "Voltage sag", F_S, C.muted); text(360, 44, 110, "Capacity", F_S, C.muted)
   local y, rows = 62, floor((H - 46 - 62 - 40) / 36)
   for k, p in ipairs(list) do
     if k > rows then break end
@@ -394,7 +412,7 @@ local function craftPacks(wgt, W, H)
     y = y + 36
   end
   text(8, H - 46 - 38, W - 16, #list == 0 and "No packs logged yet." or
-    "Sag and Capacity show after 6 flights a pack. Number a pack on the summary after landing.", F_S, C.muted)
+    "Sag, Capacity: % change in the last flights (from 6 flights). Number a pack on the summary after landing.", F_S, C.muted)
 end
 
 local function craftLogs(wgt, W, H)
@@ -476,11 +494,12 @@ local function pitWrite(wgt, u, aux)
     local slot = X.freeSlot(raw, wgt.st.raw and wgt.st.raw[238])
     if not slot then return fail("All 20 mode slots are in use: free one in Betaflight") end
     local d = getDateTime and getDateTime()
-    if not store.save(uid .. "-bak-34", { hex = T.hex(raw), slot = slot,
+    local pl = X.payload(slot, u.id, aux, 1700, 2100)
+    if not store.save(uid .. "-bak-34", { hex = T.hex(raw), slot = slot, put = T.hex({ pl[2], pl[3], pl[4], pl[5] }),
       at = d and string.format("%02d.%02d %02d:%02d", d.day, d.mon, d.hour, d.min) or "" }) then   -- backup first, or nothing
       return fail("Backup could not be saved (SD card full?) - nothing written")
     end
-    wgt.writer.run(34, 35, X.payload(slot, u.id, aux, 1700, 2100), function(ok, msg, back, kind)
+    wgt.writer.run(34, 35, pl, function(ok, msg, back, kind)
       Pm.phase, Pm.ok, Pm.msg = "result", ok, ok and ("Saved and checked: " .. u.name .. " on " .. auxName(aux)) or msg
       if back then st.fc.ranges = P.modeRanges(back) or st.fc.ranges; if ok then st.snap(34, back) end end   -- (no "changed in Betaflight" next connect)
       wgt.dirty = true
@@ -511,9 +530,26 @@ local function craftPit(wgt, W, H)
   elseif c.pitOk == 0 then info = "Tested: this pad does not switch the video. Nothing is shown on FLY."
   else info = "Test it once: goggles on, quad powered, then flip " .. auxName(r.aux) .. "." end
   text(12, ty + 32, W - 24, info, F_S, C.muted)
+  -- the three steps as a picture (drawn once per build): done ones ticked, the next one in accent
+  local cy = H - 46 - 48 - 74
+  if cy >= ty + (r and 70 or 96) then
+    local now = not r and 1 or c.pitOk ~= 1 and 2 or 4
+    local cw3 = floor((W - 24) / 3)
+    box(12 + floor(cw3 / 2), cy + 13, cw3 * 2, 2, C.rule)
+    for k, s2 in ipairs({ { "Pick a switch", "free AUX, 1700-2100" }, { "Video off", "flip it: goggles go dark" },
+      { "Video back", "flip back: picture returns" } }) do
+      local x = 12 + (k - 1) * cw3
+      local done, nxt = k < now, k == now
+      box(x + floor(cw3 / 2) - 14, cy, 28, 28, nxt and C.accent or C.rule, 14)
+      if done then icon(x + floor(cw3 / 2) - 7, cy + 7, "check_w")
+      else text(x, cy + 5, cw3, tostring(k), F_B + BOLD, nxt and C.dark or C.text, CENTER) end
+      text(x, cy + 32, cw3, s2[1], F_B + BOLD, C.text, CENTER)
+      text(x, cy + 50, cw3, s2[2], F_S, C.muted, CENTER)
+    end
+  end
   if not r then
     local arm = rangeOf(st, "ARM")
-    text(12, ty + 92, W - 24, function()
+    text(12, ty + 70, W - 24, function()
       local best
       for ch = 5, 16 do if moved(ch) and not (arm and ch - 5 == arm.aux) then best = ch end end
       Pm.cand = best and best - 5 or nil
@@ -557,17 +593,25 @@ local function pitOverlay(wgt, W, H)
       local raw = b and T.unhex(b.hex)
       local p = raw and b.slot and X.undo(raw, tonumber(b.slot))
       if not p then Pm.phase, Pm.ok, Pm.msg = "result", false, "No backup to put back"; wgt.dirty = true return end
+      if wgt.tune.trial then Pm.phase, Pm.ok, Pm.msg = "result", false, "Keep or revert the values you are trying in TUNE first"; wgt.dirty = true return end
       Pm.phase, Pm.msg = "busy", "Checking disarmed"
       local o = p[1] * 4
+      -- the slot must still hold what QuadDeck put there (an older backup: the PIT mode), else Betaflight changed it since
+      local put = b.put and T.unhex(b.put)
+      local function held(now)
+        for k = 1, 4 do if not now[o + k] or (put and now[o + k] ~= put[k]) then return false end end
+        return put ~= nil or (u and now[o + 1] == u.id)
+      end
       wgt.writer.run(34, 35, p, function(ok, msg, back)
-        Pm.phase, Pm.ok, Pm.msg = "result", ok, ok and "Put back and checked" or msg
+        Pm.phase, Pm.ok, Pm.msg = "result", ok, ok and "Put back and checked"
+          or string.find(msg, "Changed on the FC", 1, true) and "Changed in Betaflight since - undo it there" or msg
         if back then st.fc.ranges = P.modeRanges(back) or st.fc.ranges; if ok then st.snap(34, back) end end
         if ok then c.pitOk = nil; store.save(c.uid, c) end
         wgt.dirty = true
       end, function(n) Pm.msg = n; wgt.dirty = true end, nil, function(bk)
         for k = 1, 4 do if not bk or bk[o + k] ~= raw[o + k] then return false, o + k end end
         return true
-      end)
+      end, nil, held)
       wgt.dirty = true
     end, C.accent, C.dark)
   elseif Pm.phase == "test" then
@@ -610,7 +654,7 @@ local SET_LIST = {
     { "SagComp", "Rest voltage on FLY", "estimated, while armed" },
     { "ArmedPic", "Armed picture", "your own picture" },
     { "TabLock", "Lock tabs while armed", "PAGE still changes pages" },
-    { "Nav", "Nav screen for this quad", "open: first tab again" } } },
+    { "Nav", "Nav screen for this quad", "tap the first tab again to open it" } } },
   alerts = { "Alerts", { { "Summary", "Pack summary", "opens after landing" },
     { "TimerTip", "Timer suggestion", "from your flight times" },
     { "HeatChip", "Heat warning", "FC or VTX running hot" } } },
@@ -771,13 +815,16 @@ local function lightsEdit(wgt, W, H)
     end
     wgt.ltEdit = nil; Lt.preview(nil); wgt.dirty = true
   end
-  button(4, 6, 80, 32, "< TXled", function() close(false) end, C.surface, C.text, F_S)
+  button(4, 4, 80, 36, "< TXled", function() close(false) end, C.surface, C.text, F_S)
   text(90, 12, 220, e.title, F_B + BOLD, C.text)
-  button(W - 100, 6, 96, 32, "Done", function() close(true) end, C.accent, C.dark)
+  button(W - 100, 4, 96, 36, "Done", function() close(true) end, C.accent, C.dark)
   if type(e.key) == "number" then
-    button(W - 204, 6, 96, 32, "Remove", function()
-      table.remove(wgt.ltCfg.switches, e.key); lightsSave(wgt, wgt.ltCfg); close(false)
-    end, C.surface, C.text, F_S)
+    local sure = e.sure                                       -- removing can't be undone: it takes a second tap
+    button(W - 204, 4, 96, 36, sure and "Tap again" or "Remove", function()
+      if e.sure then
+        table.remove(wgt.ltCfg.switches, e.key); lightsSave(wgt, wgt.ltCfg); close(false)
+      else e.sure = true; wgt.dirty = true end
+    end, sure and C.err or C.surface, sure and C.text or C.errText, F_S)
   end
   local eff = {}                                  -- police and rainbow are choices of their own for Disarmed / Armed
   for _, f in ipairs(LT_EFFECTS) do if type(e.key) ~= "string" or e.key == "new" or (f[1] ~= "police" and f[1] ~= "rainbow") then eff[#eff + 1] = f end end
@@ -825,7 +872,8 @@ craftLights = function(wgt, W, H)
   local cfg, st = wgt.ltCfg, wgt.st
   if wgt.ltAsk then                                      -- turning on takes the LEDs from the model: one confirm
     text(20, 20, W - 40, "Turn TXled on?", F_T, C.text)
-    text(20, 64, W - 40, "QuadDeck takes over the gimbal rings, and the 6POS buttons not set as switches (switches keep their colours). "
+    text(20, 64, W - 40, "QuadDeck takes over the gimbal rings, and the 6POS buttons not set as switches (switches keep their colours; "
+      .. "the free ones stay off with plain looks). "
       .. "This model's RGB LED special function is paused; turning TXled off puts it back, even after a restart.", F_B, C.muted)
     button(20, H - 46 - 56, 140, 44, "Cancel", function() wgt.ltAsk = nil; wgt.dirty = true end, C.rule)
     button(W - 180, H - 46 - 56, 160, 44, "Turn on", function()
@@ -872,13 +920,13 @@ craftLights = function(wgt, W, H)
     local x = 130
     for k, e in ipairs(cfg.switches) do
       if x + 96 > W - 110 then break end
-      button(x, y + 6, 92, 32, swLabel(e.sw), function() open(k, swLabel(e.sw) .. " look", e.look) end, C.rule, C.text, F_S)
+      button(x, y + 4, 92, 36, swLabel(e.sw), function() open(k, swLabel(e.sw) .. " look", e.look) end, C.rule, C.text, F_S)
       x = x + 98
     end
     if wgt.ltPick then
       text(x, y + 12, W - x - 10, "Flip the switch...", F_B, C.accent)
     elseif #cfg.switches < 8 then
-      button(W - 106, y + 6, 96, 32, "+ Switch", function()
+      button(W - 106, y + 4, 96, 36, "+ Switch", function()
         if st.armed then return end
         wgt.ltPick = { at = getTime() }; wgt.dirty = true
       end, C.rule, C.text, F_S)
@@ -895,15 +943,15 @@ craftLights = function(wgt, W, H)
       { "All six", "all", "the one on bright" } }
     local SIM = { { "Off", false, "model's own LEDs" }, { "On", true, "same looks in a sim" } }
     local FB = { { "On", true, "start, connect, pages, writes" }, { "Off", false, "failsafe still shows" } }
-    local LEFT = { { "Pack", "pack", "as on the six" }, { "Throttle heat", "heat", "in flight" } }
+    local LEFT = { { "Pack", "pack", "as on the six", nil, ltImg("left_pack") }, { "Throttle heat", "heat", "in flight", nil, ltImg("left_heat") } }
     local SAG = { { "Pack's colour", "pack", "red when critical" }, { "Always red", "red", "every punch" } }
-    local SIX = { { "Follow the rings", "follow", "or Flight status" }, { "Battery", "pack", "the quad's; the radio's with none" },
-      { "Radio battery", "radio", "always the radio's" } }
+    local SIX = { { "Follow the rings", "follow", "Police, shows, status", nil, ltImg("six_follow") }, { "Battery", "pack", "quad's, else radio's", nil, ltImg("six_pack") },
+      { "Radio battery", "radio", "always the radio's", nil, ltImg("six_radio") } }
     local IDLE = { { "Breathe", true, "after a minute untouched" }, { "Stay as set", false, "never dims" } }
     local SSN = { { "Off", "off", "never by date" }, { "All three", "all", "on their dates" }, { "Hanukkah", "hanukkah", "8 days, moves each year" },
       { "Christmas", "xmas", "20-26 December" }, { "Halloween", "halloween", "25-31 October" } }
-    local items = { { "Brightness", BRI, "maxBright" }, { "6POS buttons", BTN, "buttons" }, { "Feedback", FB, "fb" },
-      { "Six show", SIX, "six" }, { "On the ground, idle", IDLE, "idle" }, { "Seasons", SSN, "seasons" },
+    local items = { { "Brightness", BRI, "maxBright" }, { "6POS buttons used", BTN, "buttons" }, { "Event flashes", FB, "fb" },
+      { "6POS buttons show", SIX, "six" }, { "On the ground, idle", IDLE, "idle" }, { "Seasons", SSN, "seasons" },
       { "In a sim", SIM, "sim" }, { "Status: left ring", LEFT, "stLeft" }, { "Status: sag", SAG, "sag" } }
     local iw = floor((W - 8 - 2 * 6) / 3)
     for k, it in ipairs(items) do
@@ -912,8 +960,11 @@ craftLights = function(wgt, W, H)
       if it[3] == "maxBright" then v = floor(v * 4 + 0.5) / 4 end
       button(x, y, iw, 58, "", function()
         wgt.pick = { title = it[1], list = it[2], cur = cfg[it[3]], set = function(nv) cfg[it[3]] = nv; save() end,
+          cols = it[2][1][5] and 2 or nil,                -- with pictures: two wide tiles a row
           -- EdgeTX colours a button set as a switch only if its "Allow Lua override" is on (On and Off colour)
-          note = (it[3] == "buttons" or it[3] == "six") and "A button set as a switch keeps EdgeTX's colours unless MDL > Function switches > Allow Lua override is on for it."
+          note = it[3] == "six" and "Follow: Police, shows and Flight status light the six (no pack: the radio's battery); with plain looks they stay off. "
+            .. "A button set as a switch keeps EdgeTX's colours unless MDL > Function switches > Allow Lua override is on for it."
+            or it[3] == "buttons" and "A button set as a switch keeps EdgeTX's colours unless MDL > Function switches > Allow Lua override is on for it."
             or it[3] == "seasons" and "On its days the show plays on the ground in place of your choice. A bar says so, with Keep or Turn off." or nil }
         wgt.dirty = true
       end, C.surface)
@@ -942,59 +993,67 @@ craftLights = function(wgt, W, H)
     wgt.dirty = true
   end, C.bg)
   K.hits[#K.hits][7] = "TXled on/off"
-  local c = st.craft                                     -- this quad's own looks, or the radio's
-  if c and c.uid then
-    local own = c.ltOwn == "1"
-    button(W - 214, 4, 104, 36, own and (c.name or "This quad") or "All quads", function()
-      if st.armed then return end
-      c.ltOwn = not own and "1" or nil; store.save(c.uid, c)
-      if not own then lightsSave(wgt, cfg) end          -- starts from the looks in use now
-      wgt.dirty = true
-    end, own and C.accent or C.rule, own and C.dark or C.text, F_S)
-    K.hits[#K.hits][7] = "Looks for this quad only"
-  end
   text(W - 96, 13, 40, cfg.on and "On" or "Off", F_S, cfg.on and C.text or C.muted)
   switchPill(W - 54, 13, cfg.on)
+  -- whose looks these are: every quad's (the radio's), or this quad's own (crafts/<uid>-lt.txt); the chosen one in accent
+  local c = st.craft
+  text(8, 54, 84, "Looks for", F_S, C.muted)
+  local sw2 = floor((W - 96 - 4 - 4) / 2)
+  if c and c.uid then
+    local own = c.ltOwn == "1"
+    for k, o in ipairs({ { "All quads", false }, { (c.name or "This quad") .. " only", true } }) do
+      local on = own == o[2]
+      button(96 + (k - 1) * (sw2 + 4), 44, sw2, 36, o[1], function()
+        if st.armed or on then return end
+        c.ltOwn = o[2] and "1" or nil; store.save(c.uid, c)
+        if o[2] then lightsSave(wgt, cfg) end          -- starts from the looks in use now
+        wgt.dirty = true
+      end, on and C.accent or C.surface, on and C.dark or C.text, F_S)
+    end
+  else
+    text(96, 52, W - 104, "All quads (a connected quad can have its own)", F_B, C.text)
+  end
   -- what the rings show: one choice per state, a picture of it, the list opens with a tap or Enter
-  text(8, 44, W - 16, "What the rings show", F_S, C.muted)
   local function choice(y, label, list, key)
     local o = chOf(list, cfg[key])
-    button(4, y, W - 8, 46, "", function()
+    button(4, y, W - 8, 44, "", function()
       if st.armed then return end
       local isShow = false
       for _, s2 in ipairs(SHOWS) do isShow = isShow or s2[2] == cfg[key] end
       pick(label .. ", the rings show", list, isShow and "shows" or cfg[key], function(v)
         if v == "shows" then
           pick("Shows", (function() local l = {}; for _, s2 in ipairs(SHOWS) do l[#l + 1] = { s2[1], s2[2], s2[3], s2[2] } end; return l end)(),
-            cfg[key], function(v2) cfg[key] = v2; save() end)
+            cfg[key], function(v2) cfg[key] = v2; save(); if key == "air" then wgt.ltTry = getTime(); Lt.try(v2) end end)
           return
         end
         cfg[key] = v; save()
-        if key == "air" and (v == "heat" or v == "rpm" or v == "status") then wgt.ltTry = getTime(); Lt.try(v) end   -- see it now
-      end, key == "air" and "Heat, F1 RPM and Flight status play here for 8 s after you pick them: move the throttle." or nil)
+        if v == "look" then                                -- your own look: its editor opens at once (also in Looks)
+          local lk = key == "air" and "armed" or "disarmed"
+          open(lk, (key == "air" and "Armed" or "Disarmed") .. " look", cfg[lk])
+        elseif key == "air" then wgt.ltTry = getTime(); Lt.try(v) end   -- see it now, on the ground
+      end, key == "air" and "What you pick plays here for 8 s, as in flight. Heat and F1 RPM: move the throttle." or nil)
     end, C.surface)
     K.hits[#K.hits][7] = label
-    text(14, y + 13, 140, label, F_B + BOLD, C.text)
-    mk("image", { x = W - 268, y = y + 11, w = 72, h = 24, file = ltImg(o[4]) })
-    text(W - 188, y + 13, 150, o[1], F_B, C.text, RIGHT)
-    icon(W - 28, y + 16, "chevd_w")
+    text(14, y + 12, 140, label, F_B + BOLD, C.text)
+    mk("image", { x = W - 268, y = y + 10, w = 72, h = 24, file = ltImg(o[4]) })
+    text(W - 188, y + 12, 150, o[1], F_B, C.text, RIGHT)
+    icon(W - 28, y + 15, "chevd_w")
   end
-  choice(62, "On the ground", GROUND, "ground")
-  choice(112, "In flight", AIR, "air")
-  text(8, 166, W - 16, "Set up", F_S, C.muted)
+  choice(86, "On the ground", GROUND, "ground")
+  choice(134, "In flight", AIR, "air")
   local hw = floor((W - 14) / 2)
   local function page(x, label, line, view)
-    button(x, 184, hw, 48, "", function() if not st.armed then wgt.ltView = view; wgt.dirty = true end end, C.surface)
+    button(x, 184, hw, 46, "", function() if not st.armed then wgt.ltView = view; wgt.dirty = true end end, C.surface)
     K.hits[#K.hits][7] = label
-    text(x + 10, 187, hw - 36, label, F_B + BOLD, C.text)
-    text(x + 10, 209, hw - 36, line, F_S, C.muted)
-    icon(x + hw - 22, 201, "chev_w")
+    text(x + 10, 186, hw - 36, label, F_B + BOLD, C.text)
+    text(x + 10, 208, hw - 36, line, F_S, C.muted)
+    icon(x + hw - 22, 200, "chev_w")
   end
   local n = #cfg.switches
   page(4, "Looks", "Disarmed, Armed" .. (n > 0 and (", " .. n .. " switch" .. (n > 1 and "es" or "")) or ""), "looks")
   page(10 + hw, "Settings", "Bright " .. floor(cfg.maxBright * 100 + 0.5) .. "%, 6POS " .. (cfg.buttons == "auto" and "auto" or cfg.buttons == "all" and "all six" or "radio"), "settings")
   -- a show plays while this page is open (about 6 s), nothing is saved; an outlined action
-  button(4, 240, W - 8, 34, "", function()
+  button(4, 234, W - 8, 36, "", function()
     if st.armed then return end
     local l = {}
     for _, t in ipairs(Lt.themes) do l[#l + 1] = { t.label, t, "plays while this page is open", nil, ltImg(t.name) } end
@@ -1002,7 +1061,7 @@ craftLights = function(wgt, W, H)
     wgt.dirty = true
   end, C.rule)
   K.hits[#K.hits][7] = "Play a show"
-  text(4, 247, W - 8, "Play a show", F_B, C.text, CENTER)
+  text(4, 242, W - 8, "Play a show", F_B, C.text, CENTER)
 end
 
 local function pageCraft(wgt, W, H)

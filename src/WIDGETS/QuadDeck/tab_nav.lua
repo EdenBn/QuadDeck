@@ -14,7 +14,7 @@ local function get(wgt)
   if t - at < 20 and t >= at then return now end
   at = t
   local i = wgt.inp or {}
-  local n = { link = i.link, lq = i.lq, fm = i.fm, v = i.v, mah = i.mah, sats = i.sats, fix = i.gps ~= nil }
+  local n = { link = i.link, lq = i.lq, fm = wgt.st and wgt.st.armed and U.turtleOn(wgt.st) and "TURTLE" or i.fm, v = i.v, mah = i.mah, sats = i.sats, fix = i.gps ~= nil }
   -- Betaflight sends its own pitch, nose down = plus (its MAVLink output flips it): here nose up = plus. Roll right = plus.
   local p, r = tlm("Ptch"), tlm("Roll")
   n.pitch, n.roll = p and -deg(p), r and deg(r)

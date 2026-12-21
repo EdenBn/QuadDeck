@@ -30,7 +30,7 @@ ok(c.hTime == "1500" and tonumber(c.dayN) == 1, "pack counted once: " .. tostrin
 local tl = 0
 for k, v in pairs(H.files) do if k:match("ABCD%-.*%.tl$") then for _ in v:gmatch("\n") do tl = tl + 1 end end end
 ok(tl > 100 and tl <= 301, "whole flight kept in <= 300 points: " .. tl)
--- the same pack flown again after its summary: still one pack, only the new 300 s added, its own log line
+-- the same pack flown again after its summary: still one pack, only the new 300 s added to the day, its log line updated
 wgt.closeSummary(); run(2)
 V.FM = "ACRO"; V.Curr = 20
 for s = 1, 300 do V.Capa = 1500 + s; run(1) end
@@ -39,7 +39,7 @@ run(40)
 local idx = H.files["/WIDGETS/QuadDeck/logs/ABCD.idx"] or ""
 local rows = {}; for l in idx:gmatch("[^\n]+") do if l:match("^%d%d%d%d%-") then rows[#rows + 1] = l end end
 ok(c.hTime == "1800" and tonumber(c.dayN) == 1 and tonumber(c.dayT) == 1800, "re-flown pack: " .. tostring(c.hTime) .. " / " .. tostring(c.dayN) .. " / " .. tostring(c.dayT))
-ok(#rows == 2 and rows[2]:match("^[^,]*,[^,]*,300,"), "second log line holds the new 300 s: " .. tostring(rows[2]))
+ok(#rows == 1 and rows[1]:match("^[^,]*,[^,]*,1800,"), "one log line, its total now 1800 s: " .. tostring(rows[#rows]))
 
 -- a new pack: the LOW warning comes again (it once stayed silent after a pack that reached LAND)
 do

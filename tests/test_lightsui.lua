@@ -12,7 +12,15 @@ setRGBLedColor = function(i, r, g, b) leds[i] = { r, g, b }; return true end
 local realGet = getValue
 getValue = function(n) if sw[n] then return sw[n] end; return realGet(n) end
 local W, wgt = H.load({})
-local function run(n) for _ = 1, n do H.now = H.now + 10; W.refresh(wgt, 0) end end
+-- a frame each; a rebuild right after another waits a frame for the LEDs (lights on): that frame is not counted
+-- (on the radio a tap comes with its event and builds at once; here a press calls the button straight)
+local function run(n)
+  for _ = 1, n do
+    local b = wgt.builtAt
+    H.now = H.now + 10; W.refresh(wgt, 0)
+    if wgt.dirty and wgt.builtAt == b then H.now = H.now + 10; W.refresh(wgt, 0) end
+  end
+end
 local function press(label)
   local hs = wgt.hitsForTest()
   for k = #hs, 1, -1 do if hs[k][7] == label then hs[k][5](); return true end end
@@ -54,15 +62,40 @@ ok(press("Done"), "Done")
 run(2)
 ok(#wgt.ltCfg.switches == 1 and wgt.ltCfg.switches[1].look.effect == "police", "switch look saved")
 ok(string.find(H.files["/WIDGETS/QuadDeck/lights.txt"] or "", "s1.sw=SA2", 1, true), "written to lights.txt")
-ok(press("< TXled") and run(1) == nil and press("Settings"), "back, then Settings"); run(1)
+-- Remove: red, and it takes a second tap (it can't be undone)
+do
+  local keep = wgt.ltCfg.switches[1]
+  wgt.ltEdit = nil; wgt.ltView = "looks"; wgt.dirty = true; run(1)
+  local hs, lab = wgt.hitsForTest()
+  for _, h in ipairs(hs) do if type(h[7]) == "string" and h[7]:sub(1, 3) == "SA " then lab = h[7] end end
+  ok(lab and press(lab), "switch look opens: " .. tostring(lab)); run(1)
+  ok(press("Remove"), "Remove shown"); run(1)
+  ok(#wgt.ltCfg.switches == 1 and wgt.ltEdit, "one tap: nothing removed yet")
+  ok(press("Tap again"), "second tap asked"); run(1)
+  ok(#wgt.ltCfg.switches == 0 and not wgt.ltEdit, "second tap: removed")
+  wgt.ltCfg.switches[1] = keep; wgt.lightsSaveForTest(wgt.ltCfg); wgt.dirty = true; run(1)
+end
+-- an In flight choice plays on the ground at once (8 s); picking your own look opens its editor
+do
+  press("< TXled"); run(1)
+  ok(press("In flight"), "In flight picker"); run(1)
+  ok(press("Rainbow"), "pick Rainbow"); run(1)
+  ok(wgt.ltTry and wgt.lt.tr, "Rainbow plays on the ground now")
+  run(900)
+  ok(not wgt.ltTry, "and stops after 8 s")
+  press("In flight"); run(1); ok(press("Armed look"), "pick Armed look"); run(1)
+  ok(wgt.ltEdit and wgt.ltEdit.key == "armed", "Armed look: its editor opens at once")
+  press("< TXled"); run(1)
+end
+ok(press("Settings"), "TXled, then Settings"); run(1)
 -- Feedback lights: a picker, off and back on (false must stay false, not fall back to the default)
-ok(press("Feedback"), "Feedback picker opens"); run(1)
+ok(press("Event flashes"), "Event flashes picker opens"); run(1)
 ok(wgt.pick and press("Off"), "pick: off"); run(1)
 ok(wgt.ltCfg.fb == false and string.find(H.files["/WIDGETS/QuadDeck/lights.txt"] or "", "fb=0", 1, true), "feedback off saved")
-press("Feedback"); run(1); press("On"); run(1)
+press("Event flashes"); run(1); press("On"); run(1)
 ok(wgt.ltCfg.fb == true, "feedback on again")
 -- 6POS buttons: a picker, then All six: the pressed one lit and the others dim
-ok(press("6POS buttons"), "6POS picker opens"); run(1)
+ok(press("6POS buttons used"), "6POS picker opens"); run(1)
 ok(wgt.pick and press("All six"), "pick: all six"); run(1)
 ok(wgt.ltCfg.buttons == "all" and not wgt.pick, "buttons = all, picker closed")
 -- on the radio a button set as a switch refuses setRGBLedColor: its colour goes as the switch's override.
@@ -127,7 +160,7 @@ do
   local c = { uid = "3A0102030405060708090A0B", name = "AIR75" }
   wgt.st.craft = c
   wgt.goPage("CRAFT"); wgt.goSub("CRAFT", "LIGHTS"); run(2)
-  ok(press("Looks for this quad only"), "This quad button")
+  ok(press("AIR75 only"), "Looks for: AIR75 only")
   local f = "/WIDGETS/QuadDeck/crafts/" .. c.uid .. "-lt.txt"
   ok(c.ltOwn == "1" and H.files[f], "own looks file written")
   local before = H.files["/WIDGETS/QuadDeck/lights.txt"]

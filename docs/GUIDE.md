@@ -45,7 +45,7 @@ Copy the folder `QuadDeck` into `/WIDGETS/` on the SD card, so you get `/WIDGETS
 1. Open the model's screen setup: press **TELE** (or **PAGE** on some radios) from the main view, or **MDL → Screens**.
 1. Choose a screen (or **Add main view**), set **Layout** to the single full zone, and turn off top bar, sliders and trims for that screen.
 1. **Setup widgets** → tap the zone → choose **QuadDeck**.
-1. Back on the main view, touch and hold the widget. On the QuadDeck model (App mode, EdgeTX 2.12+) it opens full screen at once; on other layouts choose **Full screen**. Touch works only in full screen. EdgeTX does not keep full screen across power cycles, so hold once after switching on. A short **MDL**, **SYS** or **TELE**, or a long **RTN**, goes back to EdgeTX (then press again for its menu; long presses inside full screen do nothing, since a widget cannot hand a key on to EdgeTX); **PAGE** keys flip the pages; the **wheel** moves between the page's buttons (a blue frame shows which), never the tabs (so a bump in flight can't change the page: PAGE does), and **ENTER** presses; values change with their − / + buttons; **RTN** goes back: it closes a dialog or picker, takes a sub-page up to its tiles, and a tab back to the one before (it never writes); **TELE** steps through a tab's pages.
+1. Back on the main view, touch and hold the QuadDeck logo. On the QuadDeck model (App mode, EdgeTX 2.12+) it opens full screen at once; on other layouts choose **Full screen**. Touch works only in full screen. EdgeTX does not keep full screen across power cycles, so hold once after switching on. A short **MDL**, **SYS** or **TELE**, or a long **RTN**, goes back to EdgeTX (then press again for its menu; long presses inside full screen do nothing, since a widget cannot hand a key on to EdgeTX); **PAGE** keys flip the pages; the **wheel** moves between the page's buttons (a blue frame shows which), never the tabs (so a bump in flight can't change the page: PAGE does), and **ENTER** presses; values change with their − / + buttons; **RTN** goes back: it closes a dialog or picker, takes a sub-page up to its tiles, and a tab back to the one before (it never writes); **TELE** steps through a tab's pages.
 
 ### 4. Telemetry sensors
 
@@ -121,9 +121,9 @@ Five tabs in one bar at the bottom (or the PAGE keys) and the pack summary after
 |---|---|
 | FLY | Link (LQ, dBm, packet rate, margin) left, both sticks with a light trail centre, battery right; the arm block and your mode switches below. The arm block shows the model's timer 1, or the pack's armed time when the model has no timer. |
 | TUNE | Tiles: Rates (grid, curve, Betaflight ⇄ Actual), PIDs (simplified sliders with the PIDs they give), Profiles, History (dated backups, Restore: only on the same firmware and profile the backup came from, and what it replaces is backed up first, so Restore again undoes it). Every write takes the safe path; **Try** runs new values without saving them. |
-| LINK | Link margin and range left, LQ, RSSI of both antennas, SNR. Right: three tiles. **Settings now** (the ELRS module's packet rate, TX power and Telem Ratio, each changed from here, disarmed), **Presets** (ready-made, Custom and This quad), and **VTX on the quad** (digital: set in the goggles; analog: band, channel and power). While the module and the VTX are read, the 6POS button LEDs run a loading sweep. The analog VTX uses Betaflight's words: Band, Channel, Power 3 (200 mW), Pit Mode. **Find my quad** below. Other ELRS settings stay in the ELRS Lua; a digital VTX is set in the goggles. |
+| LINK | Link margin and range left, LQ, RSSI of both antennas, SNR. Right: three tiles. **Settings now** (the ELRS module's packet rate, TX power and Telem Ratio, each changed from here, disarmed), **Presets** (ready-made, Custom and This quad), and **VTX on the quad** (digital: set in the goggles; analog: band, channel and power). While the module and the VTX are read, the 6POS button LEDs run a loading sweep. The analog VTX uses Betaflight's words: Band, Channel, Power 3 (200 mW), Pit Mode. **Find my quad** below, with **Apply bind code** beside it when the setup page left one. Other ELRS settings stay in the ELRS Lua; a digital VTX is set in the goggles. |
 | SWITCHES | Every Betaflight mode on a switch: which switch, its range, where the switch is now and whether the mode is on. Move a switch and its rows light up. Radio switches: each switch and its AUX channel. Sim (after a sim session): channels 1–8 and your quads' rates. |
-| CRAFT | Tiles: the quad (as the FC reports it, trends, sensors, props, suggestions), **Packs** (sag and capacity trend per numbered pack), **Logs** (every pack by day; tap one for its summary; a finger slide scrolls), **TXled**, **Digital PIT Mode** (when the FC has it), **Settings** (versions, memory, errors, options). The last quad stays shown after you unplug it. |
+| CRAFT | Tiles: the quad (as the FC reports it, trends, sensors, props, suggestions; when they don't all fit, **+N more suggestions** opens the rest), **Packs** (sag and capacity trend per numbered pack), **Logs** (every pack by day; tap one for its summary; a finger slide scrolls), **TXled**, **Digital PIT Mode** (when the FC has it), **Settings** (versions, memory, errors, options). The last quad stays shown after you unplug it. |
 
 <p><img src="sim/link.png" alt="LINK" width="380"> <img src="sim/switches.png" alt="SWITCHES" width="380"><br>
 <em>LINK · SWITCHES</em></p>
@@ -204,12 +204,12 @@ A 1S LiHV whoop: the tip, with Change.
 
 ### Sensor calibration with your charger and a multimeter
 
-**You see:** CRAFT → Sensors: "FC counted 455 mAh", you enter what the charger put back (480), and it shows "Scale 400 to 379" before anything is written. Same for voltage with a multimeter on the pack.  
+**You see:** CRAFT → the quad → **Calibrate**: "FC counted 455 mAh", you enter what the charger put back (480), and it shows "Scale 400 to 379" before anything is written. Same for voltage with a multimeter on the pack.  
 **How:** Betaflight's current reading scales with 1 / scale, voltage with scale, so the new scale is the old one times the ratio. Over 30 % (current) or 15 % (voltage) off is refused: that is a wrong number, not a calibration. Only the battery meter, only with a real current sensor, disarmed, backed up first and read back after.
 
-<img src="sim/craft-sensors.png" alt="CRAFT: Sensors" width="480">
+<img src="sim/craft-sensors.png" alt="CRAFT: Calibrate" width="480">
 
-*CRAFT: Sensors*
+*CRAFT: Calibrate*
 
 ### Trends
 
@@ -252,7 +252,7 @@ LINK → **Find my quad**, or SYS → Tools → **QD Find my quad** on any radio
 
 ### ELRS presets
 
-LINK shows the module in two tiles: **Settings now** (packet rate / power / telemetry, tap to change any one) and **Presets**. Race, Freestyle, Long range and Custom are for all quads; **This quad** belongs to the quad that is connected. Tap one to see exactly what it changes, then Apply: the settings are written one at a time, each read back. Arming, failsafe or the ARM switch stop it.
+LINK shows the module in two tiles: **Settings now** (packet rate / power, and under them the Telem ratio, tap to change any one; **Std (auto)** means ELRS sets the ratio for the packet rate) and **Presets**. Race, Freestyle, Long range and Custom are for all quads; **This quad** belongs to the quad that is connected. Tap one to see exactly what it changes, then Apply: the settings are written one at a time, each read back. Arming, failsafe or the ARM switch stop it.
 
 **Edit** sets each value from the module's own list, or "keep yours" to leave it as it is (the ready-made ones keep your TX power). Presets you edited or saved get an outlined tile, and the line under them says "All quads" or "This quad only". For bandos and city interference, a common choice is 250 Hz with Std telemetry and your top legal power; lower packet rates get through concrete better, and Std telemetry costs under 1% of packets while keeping the battery and link alarms.
 
@@ -260,22 +260,28 @@ LINK shows the module in two tiles: **Settings now** (packet rate / power / tele
 
 **How Find puts ELRS back:** ELRS keeps its settings per *Receiver number* (Model → Internal RF), not per craft or model name, so the backup is offered on any EdgeTX model with that Receiver number. Find uses up to the module's highest power; the legal limit where you fly is yours to keep (for example 100 mW EIRP on 2.4 GHz in the EU). Each setting is written and read back; if one fails, the backup is kept and LINK still offers **Put ELRS back**.
 
+### Bind code from the setup page
+
+The setup page turns your bind phrase into the 6-byte code ELRS binds with (the UID) and writes only that code to the card; the phrase itself never leaves the browser. LINK then shows **Apply bind code** beside Find my quad. The confirm shows the code (the same one the setup page showed) and what happens: the radio module takes this binding and restarts, and your receiver must use the same phrase. A quad linked at that moment loses its link until it has the phrase too. Disarmed only: armed, failsafe or the ARM switch on, and nothing is sent.
+
+**How:** the code goes to the module over CRSF (ExpressLRS 4.x only), the module restarts, and QuadDeck asks it for its code. When it reads back the same, LINK says **Done** and the code file is deleted: it has done its job, and a leftover would keep offering a code the module already has. If the module doesn't answer the check, LINK says *Sent; the module did not confirm* and keeps the file so you can try again; watch that the receiver connects. On ExpressLRS 3.x nothing is sent: LINK says to set the phrase with the ExpressLRS Lua script (its WiFi page) or when you flash the module.
+
 ### Digital PIT Mode
 
-Only when the FC has a USER mode (a PINIO pad that switches the air unit's power). CRAFT → **Digital PIT Mode**: move the switch you want and Write: one mode slot, the checked way, with Undo. Test it once with goggles on. While the video is off, the bar shows **PIT ON** with the time. Arming never turns the video on for you.
+Only when the FC has a USER mode (a PINIO pad that switches the air unit's power). CRAFT → **Digital PIT Mode**: move the switch you want and Write: one mode slot, the checked way, with Undo. Test it once with goggles on. The page shows the three steps (pick a switch, video off, video back) with the ones done ticked and the next one in yellow. While the video is off, the bar shows **PIT ON** with the time. Arming never turns the video on for you.
 
 <p><img src="sim/link-find.png" alt="Find my quad: path loss and history" width="380"> <img src="sim/craft-pit.png" alt="Digital PIT Mode on AUX7, tested" width="380"><br>
 <em>Find my quad: path loss and history · Digital PIT Mode on AUX7, tested</em></p>
 
 ### TXled
 
-CRAFT → **TXled** (the lights controller) → the **On / Off** switch at the top right. QuadDeck then drives the gimbal rings and the 6POS buttons (SW1–SW6) that are not set as switches; the model's own RGB LED special function is paused and comes back when you turn them off, even after a restart.
+CRAFT → **TXled** (the gimbal ring lights) → the **On / Off** switch at the top right. QuadDeck then drives the gimbal rings and the 6POS buttons (SW1–SW6) that are not set as switches; the model's own RGB LED special function is paused and comes back when you turn them off, even after a restart. With the default settings the free buttons light for Police, a show, Flight status and F1 RPM, and stay off with a plain look (Solid, Stick, Breathe, Gradient, Rainbow): **6POS buttons show** → Battery or Radio battery lights them always.
 
 **What the rings show** is two choices, one **On the ground** and one **In flight**, each with a small picture of the rings. One thing owns the rings at a time, so nothing clashes. On the ground: your Disarmed look, Flight status, Police, Rainbow or a show (Christmas, Hanukkah, Birthday, Halloween). In flight: your Armed look, Throttle heat, F1 RPM, Flight status, Police, Rainbow or a show. Throttle heat and F1 RPM are in flight only: on the ground the throttle means nothing. **Looks** holds the Disarmed and Armed looks and a look per switch (+ Switch, then flip it; a 6POS button can be one); each opens one picker – effect, colour, brightness – and the real LEDs show it as you edit. **Settings** holds brightness, 6POS, feedback, the sim and Flight status's options. **Play a show** plays a holiday on the rings and buttons until you leave TXled. Arm state is always on: PREARM breathes amber, arming flashes green for 2 seconds. Nothing flashes more than 3 times a second, except Police.
 
-**Flight status**: the six buttons are the pack. Six green when full; they go out one by one as it drains, the top one dimming first, amber under 30 %, red under 15 %. Under load the voltage sags: the LEDs the pack loses blink, in the pack's colour, red when the sag takes it under 15 % (or always red, in Settings). The left ring shows the pack the same way, or Throttle heat in flight if you choose. The right ring is the link (the margin over the receiver's limit when the module reports it, else LQ), neutral when good, amber, then red. On the ground, a quad with GPS fills the right ring with satellites until it has 8.
+**Flight status**: the six buttons are the pack. Six green when full; they go out one by one as it drains, the top one dimming first, amber under 30 %, red under 15 %. Under load the voltage sags: the LEDs the pack loses blink, in the pack's colour, red when the sag takes it under 15 % (or always red, in Settings). The left ring shows the pack the same way, or Throttle heat in flight if you choose. The right ring is the link (the margin over the receiver's limit when the module reports it, else LQ), neutral when good, amber, then red. On the ground, a quad with GPS fills the right ring with satellites until it has 8. With no pack reading (no quad, or no voltage sensor) the six show the radio's own battery.
 
-**A battery on the six, whatever the rings show** (Settings → **Six show**): the rings keep your choice (a look, Stick follow, Throttle heat, F1 RPM, Police, a show) and the six show a battery the same way. **Battery** is the quad's pack, or the radio's own battery when no quad is connected (in a sim, say); **Radio battery** is always the radio's. A button set as a switch keeps the radio's colours.
+**A battery on the six, whatever the rings show** (Settings → **6POS buttons show**): the rings keep your choice (a look, Stick follow, Throttle heat, F1 RPM, Police, a show) and the six show a battery the same way. **Battery** is the quad's pack, or the radio's own battery when no quad is connected (in a sim, say); **Radio battery** is always the radio's. A button set as a switch keeps the radio's colours.
 
 **Try a choice:** what you pick for On the ground shows at once. Throttle heat, F1 RPM and Flight status picked for In flight play on the ground for 8 s, so you can move the throttle and see them before you fly.
 
@@ -283,9 +289,9 @@ CRAFT → **TXled** (the lights controller) → the **On / Off** switch at the t
 
 **Seasons** (off by default; Settings → Seasons: all three, or one of them): on Hanukkah (it moves each year; dates to 2035), 20–26 December and 25–31 October, the season's show plays on the ground instead of your ground choice. One bar above the tabs says so, with **Keep** or **Turn off** (off for the rest of that season). Switch looks stay above it, and it never plays in flight.
 
-**Looks for one quad:** with a quad connected, the button left of On / Off reads **All quads**. Tap it and it shows the quad's name: from then on the looks you set are this quad's only (the whoop green, the 5″ blue), and the radio's looks come back for every other quad. Tap again to go back to the radio's looks. On / Off is the same for all quads.
+**Looks for one quad:** with a quad connected, the **Looks for** row under the title has two choices, **All quads** and ***name* only**; the one in use is yellow. Pick the quad's name and from then on the looks you set are this quad's only (the whoop green, the 5″ blue), and the radio's looks come back for every other quad. Pick All quads to go back to the radio's looks. On / Off is the same for all quads.
 
-**The lights tell you what happens** (Feedback, on by default, disarmed only). When the radio starts, both rings and the six fill once in yellow and fade. When a quad connects, one soft light runs once round both rings and the free buttons fade in and out: you see QuadDeck found it without looking at the screen. Changing tab sends a light across the radio in that direction – left ring, SW1 to SW6, right ring – and back the other way; a sub-page blinks the free buttons once. During a write the free buttons run, then flash green or red. When the PID or rate profile changes (a switch, Betaflight or TUNE), the same green flash shows once, within a second on FLY (up to 5 s on other tabs). It also shows when a sim session starts (with In a sim on). A new quad connecting gets the soft light round the rings. Feedback **Off** stops all of these; failsafe still shows.
+**The lights tell you what happens** (Settings → **Event flashes**, on by default, disarmed only). When the radio starts, both rings and the six fill once in yellow and fade. When a quad connects, one soft light runs once round both rings and the free buttons fade in and out: you see QuadDeck found it without looking at the screen. Changing tab sends a light across the radio in that direction – left ring, SW1 to SW6, right ring – and back the other way; a sub-page blinks the free buttons once. During a write the free buttons run, then flash green or red. When the PID or rate profile changes (a switch, Betaflight or TUNE), the same green flash shows once, within a second on FLY (up to 5 s on other tabs). It also shows when a sim session starts (with In a sim on). A new quad connecting gets the soft light round the rings. Feedback **Off** stops all of these; failsafe still shows.
 
 **F1 RPM** works like the shift lights on an F1 steering wheel: in flight the throttle fills both rings from the bottom: green while you cruise (to 40 %), amber when you punch (to 75 %), red near the top, and the six buttons light one by one in the same colours. Over 95 % everything flashes red, the "shift now" light. With a **Stick** look one white LED on each ring shows where its stick points, on top of F1 RPM.
 
@@ -295,7 +301,7 @@ CRAFT → **TXled** (the lights controller) → the **On / Off** switch at the t
 
 **How the layers work** (top wins).  
 **Rings:** failsafe (red double blink) › feedback (connect, page sweep) › Find › arm state › the look you are editing › a switch's look (the newest one on) › what the rings show on the ground or in flight.  
-**6POS buttons** setting: **Automatic** (default): a button set as a switch keeps EdgeTX's ON / OFF colours, always, even on failsafe – the switch state can matter for safety; the free ones show failsafe › feedback › the rings' look, animated with it. **Radio's own**: QuadDeck never touches the buttons. **All six**: every button follows the look, the one that is on bright and the rest dim, over EdgeTX's colours. "On" counts only for a button the model uses as a switch. EdgeTX lets a script colour a switch button only as an override of the model's colours: QuadDeck sets it only in All six, and removes it when it lets go. EdgeTX shows that override only where the switch's *Lua override* is on (Model → Customizable switches). A button turned into a switch while QuadDeck runs is noticed within about 5 seconds. A radio-wide *Global Function* with RGB LED can't be paused from a script: turn it off yourself if it fights the lights.
+**6POS buttons used** setting: **Automatic** (default): a button set as a switch keeps EdgeTX's ON / OFF colours, always, even on failsafe – the switch state can matter for safety; the free ones show failsafe › feedback › what **6POS buttons show** picks: with **Follow the rings** (default) Police, a show, Flight status or F1 RPM, animated with the rings, and off with a plain look. **Radio's own**: QuadDeck never touches the buttons. **All six**: every button follows the look, the one that is on bright and the rest dim, over EdgeTX's colours. "On" counts only for a button the model uses as a switch. EdgeTX lets a script colour a switch button only as an override of the model's colours: QuadDeck sets it only in All six, and removes it when it lets go. EdgeTX shows that override only where the switch's *Lua override* is on (Model → Customizable switches). A button turned into a switch while QuadDeck runs is noticed within about 5 seconds. A radio-wide *Global Function* with RGB LED can't be paused from a script: turn it off yourself if it fights the lights.
 
 <p><img src="sim/craft-lights.png" alt="TXled: what the rings show, Looks, Settings" width="380"> <img src="sim/lights-edit.png" alt="Picker: effect, colours, brightness" width="380"><br>
 <em>TXled: what the rings show, Looks, Settings · Picker: effect, colours, brightness</em></p>
@@ -315,7 +321,7 @@ How: the horizon uses the attitude Betaflight sends over ELRS, so it needs no GP
 
 ## Simulator
 
-**Wireless (WiFi or Bluetooth), no menus.** With no quad linked, open LINK → **Simulator** and tap **WiFi** or **Bluetooth**. The ELRS module becomes a joystick for the PC and keeps running while you use any page; there is no need to stay in the ELRS Lua. FLY shows the sim with a **Stop** button, which brings the quad link back (the module restarts in about a second). Starting needs two deliberate taps and is refused while a quad is linked, so it can't happen by accident at the field.
+**Wireless (WiFi or Bluetooth), no menus.** With no quad linked, open LINK → **Simulator** and tap **WiFi** or **Bluetooth**. The ELRS module becomes a joystick for the PC and keeps running while you use any page; there is no need to stay in the ELRS Lua. FLY shows the sim with a **Stop** button, which brings the quad link back (the module restarts in about a second); it stays there when the widget reloads (another model, a changed option) until the radio is turned off. Starting needs two deliberate taps and is refused while a quad is linked, so it can't happen by accident at the field.
 
 <p><img src="sim/sim-start.png" alt="LINK: start a wireless sim" width="380"> <img src="sim/sim-running.png" alt="FLY: sim running, Stop and the switches" width="380"><br>
 <em>LINK: start a wireless sim · FLY: sim running, Stop and the switches</em></p>
@@ -423,7 +429,7 @@ flowchart LR
 
 - Nothing is ever written to the flight controller while it reports armed, during a failsafe, or with your ARM switch on; this is checked before every frame of every write.
 - A change made for one quad is never sent to another, and nothing waits in a queue for the next link.
-- With no flight-mode telemetry (Telem Ratio Race or Off, no FM sensor), the ARM switch counts as armed.
+- With no flight-mode telemetry (Telem Ratio Race or Off, no FM sensor), the ARM switch counts as armed; with Off, switching it off counts as disarmed.
 - Every write is confirmed, backed up, saved, read back and verified. Rates and PIDs can be restored (TUNE › History), a PIT Mode setup undone.
 - An unknown Betaflight version is shown read-only.
 - Recognising a quad never writes anything to it.
