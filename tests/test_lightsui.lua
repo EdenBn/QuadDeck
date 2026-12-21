@@ -171,6 +171,22 @@ do
   ok(wgt.ltCfg.disarmed.color[1] ~= 1 and wgt.ltCfg.on == on, "another quad: the radio's looks, on / off unchanged")
   wgt.st.craft = c; run(2)
   ok(wgt.ltCfg.disarmed.color[1] == 1, "back to the quad: its own looks")
+  -- a quad connects while a TXled picker is open: the pick goes into the looks in use now (the new quad's),
+  -- not the table the page was drawn with (that would save the old looks over the new quad's)
+  local function pickAcross(open, choice, key, want)
+    wgt.st.craft = { uid = "3A0102030405060708090A0C", name = "OTHER" }; run(2)
+    open(); run(1)
+    ok(wgt.pick, "picker open for " .. key)
+    wgt.st.craft = c; run(2)                            -- AIR75 connects: its own looks (disarmed colour 1,2,3)
+    ok(press(choice), "pick " .. choice); run(1)
+    ok(wgt.ltCfg[key] == want and wgt.ltCfg.disarmed.color[1] == 1 and string.find(H.files[f], "1,2,3"),
+      key .. " picked across a quad change: AIR75's looks kept (disarmed " .. tostring(wgt.ltCfg.disarmed.color[1]) .. ")")
+  end
+  wgt.ltView = "settings"
+  pickAcross(function() press("Event flashes") end, "Off", "fb", false)
+  wgt.ltView = nil
+  pickAcross(function() press("On the ground") end, "Police", "ground", "police")
+  wgt.st.craft = c; run(2)
 end
 -- a profile change seen in STATUS_EX: the "done" flash once; the first reading after a connect is not a change
 do

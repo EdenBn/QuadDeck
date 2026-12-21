@@ -1,5 +1,6 @@
 "use strict";
 var FILES = /*FILES*/{};
+var MONO = /*MONO*/{};       // QuadDeck mono, for black-and-white radios: untested on a real radio
 var $ = function (id) { return document.getElementById(id); };
 var S = { sd: null, radio: null, models: [], text: {}, src: null, update: null, rings: null, free: [], ledOff: true, six: null, accent: 0 };
 
@@ -85,16 +86,17 @@ $("pickSd").onclick = async function () {
 // 2. radio
 function boardSpec() { return QD.SPECS[$("board").value] || null; }
 function showRadio() {
+  S.monoOk = false;
   var r = S.radio, f = S.facts, opts = Object.keys(QD.SPECS).map(function (k) { return [k, QD.SPECS[k].name]; });
   opts.sort(function (a, b) { return a[1] < b[1] ? -1 : 1; });
   $("board").innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + "</option>"; }).join("") +
     '<option value="">Another radio</option>';
   $("board").value = QD.SPECS[r.board] ? r.board : "";
-  $("pickBoard").hidden = !!r.spec;
-  $("other1").hidden = !r.spec;
+  $("pickBoard").hidden = !!r.spec || r.mono;
+  $("other1").hidden = !r.spec && !r.mono;
   var name = r.spec ? r.spec.name : "board \"" + (r.board || "?") + "\"";
   $("hello").textContent = r.spec ? "Hello, " + r.spec.name.replace(/^\S+ /, "").split(" /")[0] + "." : "Hello.";
-  $("helloSub").textContent = r.spec ? "This is a " + name + "." : "We couldn't tell which radio this is (" + name + "). Pick it below.";
+  $("helloSub").textContent = r.spec ? "This is a " + name + "." : r.mono ? "This is a black-and-white radio (" + name + ")." : "We couldn't tell which radio this is (" + name + "). Pick it below.";
   var cur = S.models.filter(function (m) { return m.file === r.current; })[0];
   var F = [[r.version ? r.version.text : "?", "EdgeTX"], [f.link || "?", f.link === "none" ? "no radio link inside" : "inside, the radio link"],
     [f.mode ? "Mode " + f.mode : "?", "sticks"], [f.hours !== null ? f.hours + " h" : "?", "switched on, in all"],
@@ -114,6 +116,16 @@ function showRadio() {
   wake(r.board);
   checkRadio();
   showUndo();
+  qdNews();
+}
+// one line when QuadDeck itself has news: a newer release than this page, or the card's version against it.
+// GitHub unreachable = the card line only.
+async function qdNews() {
+  var latest = null;
+  try { var r = await fetch("https://api.github.com/repos/EdenBn/QuadDeck/releases/latest"); if (r.ok) latest = (await r.json()).tag_name; } catch (e) { }
+  var u = QDV.qdUpdate(pageVersion(), S.qd && S.qd.version, latest), el = $("qdNew");
+  el.hidden = !u;
+  if (u) { el.className = "note" + (u.kind === "card" ? "" : " err"); el.innerHTML = esc(u.text).replace("the QuadDeck page", ext("https://edenbn.github.io/QuadDeck/setup.html", "the QuadDeck page")); }
 }
 
 // back to how it was: the theme you had, or a whole backup this page made put back on the card
@@ -139,7 +151,7 @@ $("undoTheme").onclick = async function () {
 };
 // a backup made here holds MODELS, RADIO, WIDGETS, SCRIPTS, IMAGES (or the whole card). Put back: the card's
 // files it would replace or remove are copied first into "before-restore-<time>" in that backup folder.
-var ADDED = ["WIDGETS/QuadDeck", "THEMES/QuadDeck", "SCRIPTS/TOOLS/QD_Find.lua", "IMAGES/quaddeck.png"];
+var ADDED = ["WIDGETS/QuadDeck", "THEMES/QuadDeck", "SCRIPTS/TOOLS/QD_Find.lua", "IMAGES/quaddeck.png", "SCRIPTS/QuadDeck", "SCRIPTS/TELEMETRY/qd.lua"];
 $("undoAll").onclick = async function () {
   var bak;
   try { bak = await showDirectoryPicker({ id: "quaddeck-backup", mode: "readwrite" }); } catch (e) { return; }
@@ -198,11 +210,19 @@ $("undoAll").onclick = async function () {
 };
 function checkRadio() {
   var r = S.radio, sp = boardSpec(), msg = "", ok = true;
-  $("touchQ").hidden = !(sp ? sp.touch === null : true);
+  $("touchQ").hidden = sp ? sp.touch !== null : r.mono; $("touchMono").hidden = !!sp;
   var tq = document.querySelector('input[name="touch"]:checked');
   var touch = sp && sp.touch !== null ? sp.touch : tq ? tq.value === "yes" : null;
+  // black-and-white: known from the board, or picked when it isn't; the untested version only once the user goes on
+  S.mono = !sp && (r.mono || !!tq && tq.value === "mono");
   if (!r.versionOk) { ok = false; msg = "QuadDeck needs EdgeTX 2.11 or newer (this card: " + (r.version ? r.version.text : "unknown") + "). Update EdgeTX first."; }
-  else if (!r.colour) { ok = false; msg = "This is a black-and-white radio. QuadDeck runs on colour touch-screen radios only, for now."; }
+  else if (S.mono) {
+    $("radioMsg").innerHTML = '<div class="note"><b>' + esc(QD.MONO_NOTE) + '</b></div><label class="pick"><input type="checkbox" id="monoOk"' + (S.monoOk ? " checked" : "") +
+      "><span><b>Go on</b> with the untested version for black-and-white radios.</span></label>";
+    $("monoOk").onchange = function () { S.monoOk = this.checked; $("next1").disabled = !this.checked; };
+    $("next1").disabled = !S.monoOk; return;
+  }
+  else if (!r.colour) { ok = false; msg = sp ? "This is a black-and-white radio. QuadDeck runs on colour touch-screen radios only, for now." : "This looks like a black-and-white radio. If it is, choose \"No, a black-and-white screen\" above."; }
   else if (touch === false) { ok = false; msg = "QuadDeck needs a touch screen, for now. This radio has none."; }
   else if (touch === null) { ok = false; msg = ""; }
   else if (sp && sp.size !== "480x320" && sp.size !== "480x272") { ok = false; msg = "This screen (" + sp.size + ") is too small for QuadDeck's pages, for now."; }
@@ -242,6 +262,7 @@ $("next2").onclick = function () {
   var v = document.querySelector('input[name="src"]:checked').value;
   S.update = v.indexOf("update:") === 0 ? v.slice(7) : null;
   S.src = S.update || v;
+  if (S.mono) { S.rings = null; S.free = []; S.ledOff = false; showPlan(); step(4); return; }   // no lights, looks or theme
   showLights(); step(3);
 };
 
@@ -348,27 +369,18 @@ function modelName(f) { var m = S.models.filter(function (x) { return x.file ===
 function showPlan() {
   var p = [], target = S.update || QD.nextModelFile(S.models.map(function (m) { return m.file; }));
   S.target = target;
-  p.push('<span id="bakLine"></span>');
-  p.push("Install the QuadDeck widget in <code>WIDGETS/QuadDeck</code>. Your crafts, packs and settings there are kept.");
-  p.push("Add <b>Find my quad</b> to the Tools menu (<code>SCRIPTS/TOOLS/QD_Find.lua</code>) and the model picture <code>IMAGES/quaddeck.png</code>.");
-  if (S.update) p.push("Update your QuadDeck model <code>" + target + "</code>: picture, " + (S.radio.appMode ? "App mode, " : "") + "widget name.");
-  else p.push("Make a <b>new</b> model \"QuadDeck\" (<code>MODELS/" + target + "</code>) from <b>" + esc(modelName(S.src)) + "</b>, with QuadDeck as its first screen" + (S.radio.appMode ? " (App mode: it opens full screen)" : "") + ".");
-  if (S.free.length) p.push("In the QuadDeck model only: free " + S.free.join(", ") + " for QuadDeck's lights.");
-  if (S.ledOff && !S.update) p.push("In the QuadDeck model only: turn off the model's own LED script.");
-  p.push("Accent: " + QDS.ACCENTS[S.accent][0].toLowerCase() + ", in QuadDeck and its theme.");
-  if (S.rings !== null) p.push("Tell QuadDeck the gimbal rings are " + (S.rings ? "fitted" : "not fitted") + ".");
-  p.push('<span id="themeLine"></span>');
-  p.push("Nothing else on the card changes. Your other models are only read.");
+  p = QD.planLines({ mono: S.mono, update: S.update, target: target, appMode: S.radio.appMode, srcName: esc(modelName(S.src)),
+    free: S.free, ledOff: S.ledOff, accent: QDS.ACCENTS[S.accent][0], rings: S.rings });
   $("plan").innerHTML = p.map(function (x) { return "<li>" + x + "</li>"; }).join("");
   // the radio's own look is part of QuadDeck: without the theme every control gets EdgeTX's blue outline (a theme, set once;
   // the first page puts the old one back)
-  S.useTheme = QD.setTheme(S.radioYml, "QuadDeck") !== null;
+  S.useTheme = !S.mono && QD.setTheme(S.radioYml, "QuadDeck") !== null;
   showPlanLines();
   bakLine();
   $("agree").checked = false; $("go").disabled = true;
 }
 $("agree").onchange = function () { $("go").disabled = !this.checked; };
-$("back4").onclick = function () { step(3); };
+$("back4").onclick = function () { step(S.mono ? 2 : 3); };
 
 // 6. install
 function log(t) { $("log").textContent += t + "\n"; $("log").scrollTop = 1e9; }
@@ -424,48 +436,16 @@ $("go").onclick = async function () {
     var name = await backupTo(bakRoot, all, function (i, n) { bar(i / n * 0.8); stat("Backing up " + i + " / " + n); });
     log("Backup checked: " + all.length + " files in " + name + "."); stage(true);
 
-    // widget files (the card's own crafts/ data is kept)
-    stat("Installing QuadDeck...");
-    var widgets = await dirOf(S.sd, "WIDGETS", true);
-    if (await exists(widgets, "TXLauncher", "dir") && !(await exists(widgets, "QuadDeck", "dir"))) {
-      var old = await listAll(await dirOf(widgets, "TXLauncher"), "", []);
-      var nd = await dirOf(widgets, "QuadDeck", true);
-      for (var o of old) { var ps = o.path.split("/"), on = ps.pop(); await writeFile(await ensureDir(nd, ps.join("/")), on, await o.h.getFile()); }
-      await widgets.removeEntry("TXLauncher", { recursive: true });
-      try { await (await ensureDir(S.sd, "SCRIPTS/TOOLS")).removeEntry("TXL_Find.lua"); } catch (e) { }
-      log("Moved your data from WIDGETS/TXLauncher (the old folder is in the backup).");
-    }
-    var qd = await dirOf(widgets, "QuadDeck", true);
-    for (var e of await listAll(qd, "", [])) {                    // old compiled files: the radio rebuilds them
-      if (/\.luac$/.test(e.path)) { var pp = e.path.split("/"), pn = pp.pop(); await (await ensureDir(qd, pp.join("/"))).removeEntry(pn); }
-    }
-    if (await exists(qd, "sounds", "dir")) await qd.removeEntry("sounds", { recursive: true });
-    var paths = Object.keys(FILES);
-    for (var k = 0; k < paths.length; k++) {
-      var p = paths[k].split("/"), file = p.pop();
-      await writeFile(await ensureDir(S.sd, p.join("/")), file, bytes(FILES[paths[k]]));
-      bar(0.8 + (k + 1) / paths.length * 0.15);
-    }
-    log("Installed " + paths.length + " files."); stage(true);
-    // the accent in settings.txt, and in the theme just copied (FOCUS and ACTIVE only); each read back
-    (await QDS.writeLooks(S.sd, S.accent, S.rings)).forEach(log);
-    if (S.rings !== null) {
-      log("Gimbal rings: " + (S.rings ? "fitted" : "not fitted") + ".");
-    }
-
-    // the theme: remember the one in use, then choose QuadDeck's (radio.yml: that line and its checksum only)
-    if (S.useTheme && S.theme !== "QuadDeck") {
-      var ty = QD.setTheme(S.radioYml, "QuadDeck");
-      if (ty) {
-        await writeFile(await ensureDir(S.sd, "THEMES/QuadDeck"), "was.txt", (S.theme || "EdgeTX Default") + "\n");
-        var was = S.theme; await writeRadioYml(ty); S.themeWas = was; log("Theme: QuadDeck (was " + was + "), read back.");
-      }
-    }
+    if (S.mono) await installMono(); else await installColour();
 
     // the model
     stat("Making the model...");
     var md = await dirOf(S.sd, "MODELS"), t;
-    if (S.update) t = QD.updateModel(S.text[S.update], S.radio.appMode) || S.text[S.update];
+    if (S.mono) {                                // the script qd as the model's only telemetry screen
+      t = S.update ? QD.onlyTelemetryScript(S.text[S.update], "qd") : QD.makeMonoModel(S.text[S.src]);
+      if (!t) throw new Error("MODELS/" + S.target + " is not a model file this page can change. QuadDeck's files are installed; set its telemetry screen to the script qd on the radio.");
+    }
+    else if (S.update) t = QD.updateModel(S.text[S.update], S.radio.appMode) || S.text[S.update];
     else t = QD.makeModel(S.text[S.src], S.radio.appMode);
     if (S.free.length) t = QD.freeSixPos(t, S.free);
     if (S.ledOff && !S.update) t = QD.ledFunctionsOff(t);
@@ -476,6 +456,10 @@ $("go").onclick = async function () {
     }
     bar(1); stat("");
     $("doneWhat").textContent = "Backup in \"" + name + "\". QuadDeck is installed" + (S.update ? " and your model updated." : " and the model \"QuadDeck\" is ready.");
+    if (S.mono) $("doneSteps").innerHTML = "<li>Eject the drive on this computer, then unplug the radio.</li><li>Select the model <b>QuadDeck</b>.</li>" +
+      "<li>Open its telemetry screen: the TELE key, or on a radio without one the key its manual names (often PAGE, or a long press of it).</li>" +
+      "<li>PAGE goes to the next group, the wheel to the next screen in it, ENT into it, RTN back out.</li>" +
+      '<li><b>Untested</b> on a real radio yet: please <a href="https://github.com/EdenBn/QuadDeck/issues">tell us how it runs</a>.</li>';
     $("done").hidden = false; $("s5h").textContent = "Done.";
     if (RIG.leds) RIG.leds.act("loading", false);
     stage(true);
@@ -485,6 +469,62 @@ $("go").onclick = async function () {
     $("log").insertAdjacentHTML("afterend", '<div class="note err">' + esc(err.message) + (name ? " The backup \"" + esc(name) + "\" has the card as it was before." : "") + "</div>");
   }
 };
+// the colour widget's files, its looks and the theme (the card's own crafts/ data is kept)
+async function installColour() {
+  stat("Installing QuadDeck...");
+  var widgets = await dirOf(S.sd, "WIDGETS", true);
+  if (await exists(widgets, "TXLauncher", "dir") && !(await exists(widgets, "QuadDeck", "dir"))) {
+    var old = await listAll(await dirOf(widgets, "TXLauncher"), "", []);
+    var nd = await dirOf(widgets, "QuadDeck", true);
+    for (var o of old) { var ps = o.path.split("/"), on = ps.pop(); await writeFile(await ensureDir(nd, ps.join("/")), on, await o.h.getFile()); }
+    await widgets.removeEntry("TXLauncher", { recursive: true });
+    try { await (await ensureDir(S.sd, "SCRIPTS/TOOLS")).removeEntry("TXL_Find.lua"); } catch (e) { }
+    log("Moved your data from WIDGETS/TXLauncher (the old folder is in the backup).");
+  }
+  var qd = await dirOf(widgets, "QuadDeck", true);
+  for (var e of await listAll(qd, "", [])) {                    // old compiled files: the radio rebuilds them
+    if (/\.luac$/.test(e.path)) { var pp = e.path.split("/"), pn = pp.pop(); await (await ensureDir(qd, pp.join("/"))).removeEntry(pn); }
+  }
+  if (await exists(qd, "sounds", "dir")) await qd.removeEntry("sounds", { recursive: true });
+  var paths = Object.keys(FILES);
+  for (var k = 0; k < paths.length; k++) {
+    var p = paths[k].split("/"), file = p.pop();
+    await writeFile(await ensureDir(S.sd, p.join("/")), file, bytes(FILES[paths[k]]));
+    bar(0.8 + (k + 1) / paths.length * 0.15);
+  }
+  log("Installed " + paths.length + " files."); stage(true);
+  // the accent in settings.txt, and in the theme just copied (FOCUS and ACTIVE only); each read back
+  (await QDS.writeLooks(S.sd, S.accent, S.rings)).forEach(log);
+  if (S.rings !== null) {
+    log("Gimbal rings: " + (S.rings ? "fitted" : "not fitted") + ".");
+  }
+
+  // the theme: remember the one in use, then choose QuadDeck's (radio.yml: that line and its checksum only)
+  if (S.useTheme && S.theme !== "QuadDeck") {
+    var ty = QD.setTheme(S.radioYml, "QuadDeck");
+    if (ty) {
+      await writeFile(await ensureDir(S.sd, "THEMES/QuadDeck"), "was.txt", (S.theme || "EdgeTX Default") + "\n");
+      var was = S.theme; await writeRadioYml(ty); S.themeWas = was; log("Theme: QuadDeck (was " + was + "), read back.");
+    }
+  }
+}
+// QuadDeck mono, for black-and-white radios (untested on a real radio): its files only under SCRIPTS/TELEMETRY/qd.lua,
+// SCRIPTS/QuadDeck/ and SCRIPTS/TOOLS/QD_Find.lua, each read back by size; crafts/ on the card is kept
+async function installMono() {
+  stat("Installing QuadDeck...");
+  var files = QD.monoFiles(MONO), paths = Object.keys(files);
+  if (!files["SCRIPTS/TELEMETRY/qd.lua"]) throw new Error("This page has no QuadDeck files for black-and-white radios. Nothing installed.");
+  var sq = await ensureDir(S.sd, "SCRIPTS/QuadDeck");
+  for (var e of await listAll(sq, "", [])) if (/^[^/]+\.luac$/.test(e.path)) await sq.removeEntry(e.path);   // old compiled files: the radio rebuilds them
+  for (var k = 0; k < paths.length; k++) {
+    var p = paths[k].split("/"), file = p.pop();
+    await writeFile(await ensureDir(S.sd, p.join("/")), file, bytes(files[paths[k]]));
+    bar(0.8 + (k + 1) / paths.length * 0.15);
+  }
+  var short = await QDS.differ(S.sd, paths.map(function (n) { return { path: n, h: { getFile: async function () { return { size: bytes(files[n]).length }; } } }; }));
+  if (short.length) throw new Error(short.length + " file" + (short.length > 1 ? "s don't" : " doesn't") + " read back the same size (" + short.slice(0, 3).join(", ") + ").");
+  log("Installed " + paths.length + " files for black-and-white radios, read back."); stage(true);
+}
 // 7. versions and updates: a side page off the radio's step. Only reads, until "Back up and copy" is pressed;
 // it never flashes. Tested versions come from tools/tested.txt when the page is built.
 var TESTED = /*TESTED*/{};

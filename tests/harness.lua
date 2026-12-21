@@ -6,7 +6,14 @@ local SRC = "src/WIDGETS/QuadDeck/"
 -- one shared object: on the radio these calls are C (nearly free), so the stand-in must cost ~nothing
 local NOP = function() end
 local O = setmetatable({}, { __index = function() return NOP end })
-local function obj() H.objs = H.objs + 1; return O end
+-- H.track: each object its own, hide / show kept in its args (a.hidden) -- for tests of what shows when
+local TRACK = { hide = function(o) o.a.hidden = true end, show = function(o) o.a.hidden = nil end }
+local TMT = { __index = function(_, n) return TRACK[n] or NOP end }
+local function obj(a)
+  H.objs = H.objs + 1; if H.made then H.made[#H.made + 1] = a end   -- H.made = {}: keep the args
+  if H.track then return setmetatable({ a = a }, TMT) end
+  return O
+end
 local LV = { isFullScreen = function() return true end, clear = function() H.objs = 0 end }
 for _, n in ipairs({ "rectangle", "label", "circle", "image", "line", "arc", "box", "button", "triangle" }) do LV[n] = obj end
 lvgl = LV

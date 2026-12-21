@@ -514,10 +514,11 @@ local function craftPit(wgt, W, H)
   local u = users[min(Pm.pick or 1, #users)]
   if not u then text(8, 50, W - 16, "This FC has no switchable pad (no USER mode): nothing to set up.", F_B, C.muted) return end
   local r = X.mapped(st.fc.ranges, u.id)
-  -- which USER mode (most boards have one)
+  -- which USER mode (most boards have one): the picked one in accent, as every other choice
   for k, uu in ipairs(#users > 1 and users or {}) do
+    local on = k == (Pm.pick or 1)
     button(4 + (k - 1) * 116, 42, 112, 30, uu.name, function() Pm.pick = k; wgt.dirty = true end,
-      k == (Pm.pick or 1) and C.rule or C.surface, C.text, F_S)
+      on and C.accent or C.surface, on and C.dark or C.text, F_S)
   end
   local ty = #users > 1 and 78 or 42
   box(4, ty, W - 8, H - 46 - ty - 48, C.surface, 8)
@@ -878,12 +879,14 @@ craftLights = function(wgt, W, H)
     button(20, H - 46 - 56, 140, 44, "Cancel", function() wgt.ltAsk = nil; wgt.dirty = true end, C.rule)
     button(W - 180, H - 46 - 56, 160, 44, "Turn on", function()
       wgt.ltAsk = nil
-      if lightsOwn(wgt, true) then cfg.on = true; lightsSave(wgt, cfg) end
+      if lightsOwn(wgt, true) then wgt.ltCfg.on = true; lightsSave(wgt, wgt.ltCfg) end
       wgt.dirty = true
     end, C.accent, C.dark)
     return
   end
-  local function save() lightsSave(wgt, cfg); wgt.dirty = true end
+  -- a pick or a tap sets the looks in use when it happens: a quad that connects while a picker is open loads its
+  -- own looks into wgt.ltCfg, and the table this page was drawn with would save the old looks over them
+  local function set(k, v) local c2 = wgt.ltCfg; c2[k] = v; lightsSave(wgt, c2); wgt.dirty = true end
   local function sub(title)                              -- a TXled page: "< TXled" and its name
     button(4, 4, 84, 36, "< TXled", function() wgt.ltView = nil; wgt.dirty = true end, C.surface, C.text, F_S)
     text(100, 12, 300, title, F_B + BOLD, C.text)
@@ -959,7 +962,7 @@ craftLights = function(wgt, W, H)
       local v = cfg[it[3]]
       if it[3] == "maxBright" then v = floor(v * 4 + 0.5) / 4 end
       button(x, y, iw, 58, "", function()
-        wgt.pick = { title = it[1], list = it[2], cur = cfg[it[3]], set = function(nv) cfg[it[3]] = nv; save() end,
+        wgt.pick = { title = it[1], list = it[2], cur = cfg[it[3]], set = function(nv) set(it[3], nv) end,
           cols = it[2][1][5] and 2 or nil,                -- with pictures: two wide tiles a row
           -- EdgeTX colours a button set as a switch only if its "Allow Lua override" is on (On and Off colour)
           note = it[3] == "six" and "Follow: Police, shows and Flight status light the six (no pack: the radio's battery); with plain looks they stay off. "
@@ -973,7 +976,7 @@ craftLights = function(wgt, W, H)
         local j = 1
         for k2, o in ipairs(it[2]) do if o[2] == v then j = k2 end end
         local nv = it[2][max(1, min(#it[2], j + d))][2]
-        if nv ~= v then v = nv; cfg[it[3]] = nv; save() end
+        if nv ~= v then v = nv; set(it[3], nv) end
       end
       local cur = "?"
       for _, o in ipairs(it[2]) do if o[2] == v then cur = o[1] end end
@@ -989,7 +992,7 @@ craftLights = function(wgt, W, H)
   -- on / off: the same switch as in Settings, the state in a word too (no button that reads like a sentence)
   button(W - 104, 4, 100, 36, "", function()
     if st.armed then return end
-    if cfg.on then cfg.on = false; lightsSave(wgt, cfg); lightsOwn(wgt, false) else wgt.ltAsk = true end
+    if wgt.ltCfg.on then set("on", false); lightsOwn(wgt, false) else wgt.ltAsk = true end
     wgt.dirty = true
   end, C.bg)
   K.hits[#K.hits][7] = "TXled on/off"
@@ -1006,7 +1009,7 @@ craftLights = function(wgt, W, H)
       button(96 + (k - 1) * (sw2 + 4), 44, sw2, 36, o[1], function()
         if st.armed or on then return end
         c.ltOwn = o[2] and "1" or nil; store.save(c.uid, c)
-        if o[2] then lightsSave(wgt, cfg) end          -- starts from the looks in use now
+        if o[2] then lightsSave(wgt, wgt.ltCfg) end    -- starts from the looks in use now
         wgt.dirty = true
       end, on and C.accent or C.surface, on and C.dark or C.text, F_S)
     end
@@ -1019,17 +1022,17 @@ craftLights = function(wgt, W, H)
     button(4, y, W - 8, 44, "", function()
       if st.armed then return end
       local isShow = false
-      for _, s2 in ipairs(SHOWS) do isShow = isShow or s2[2] == cfg[key] end
-      pick(label .. ", the rings show", list, isShow and "shows" or cfg[key], function(v)
+      for _, s2 in ipairs(SHOWS) do isShow = isShow or s2[2] == wgt.ltCfg[key] end
+      pick(label .. ", the rings show", list, isShow and "shows" or wgt.ltCfg[key], function(v)
         if v == "shows" then
           pick("Shows", (function() local l = {}; for _, s2 in ipairs(SHOWS) do l[#l + 1] = { s2[1], s2[2], s2[3], s2[2] } end; return l end)(),
-            cfg[key], function(v2) cfg[key] = v2; save(); if key == "air" then wgt.ltTry = getTime(); Lt.try(v2) end end)
+            wgt.ltCfg[key], function(v2) set(key, v2); if key == "air" then wgt.ltTry = getTime(); Lt.try(v2) end end)
           return
         end
-        cfg[key] = v; save()
+        set(key, v)
         if v == "look" then                                -- your own look: its editor opens at once (also in Looks)
           local lk = key == "air" and "armed" or "disarmed"
-          open(lk, (key == "air" and "Armed" or "Disarmed") .. " look", cfg[lk])
+          open(lk, (key == "air" and "Armed" or "Disarmed") .. " look", wgt.ltCfg[lk])
         elseif key == "air" then wgt.ltTry = getTime(); Lt.try(v) end   -- see it now, on the ground
       end, key == "air" and "What you pick plays here for 8 s, as in flight. Heat and F1 RPM: move the throttle." or nil)
     end, C.surface)

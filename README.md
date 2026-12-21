@@ -28,6 +28,11 @@ Open **[the installer](https://edenbn.github.io/QuadDeck/setup.html)** in Chrome
 writes. Needs a colour touch-screen radio with EdgeTX 2.11+, ExpressLRS with telemetry, and Betaflight 4.3 – 2026.12.
 No Chrome or Edge? The [release zip](../../releases) has the same files and an `INSTALL.txt`.
 
+Black-and-white radios (128x64 and 212x64 screens): a mono version, run by the keys and the wheel, is in the
+installer, marked untested. It runs in the EdgeTX simulator but has not been tried on a real radio yet.
+
+<img src="https://edenbn.github.io/QuadDeck/media/mono/fly-128.png" width="256" alt="QuadDeck mono on a 128x64 screen in the EdgeTX simulator: FLY, armed, LQ 86, 3.56 V a cell, 0:30">
+
 ## Safety
 
 It never writes to the quad while it is armed, checks every write by reading it back, writes files only in its

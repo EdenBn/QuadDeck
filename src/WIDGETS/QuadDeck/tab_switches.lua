@@ -92,7 +92,8 @@ local function pageSwitches(wgt, W, H)
   for k = 1, n do
     local r = st.fc.ranges[k]
     local y = y0 + 16 + (k - 1) * 26
-    box(4, y, W - 8, 24, function() return moved(5 + r.aux) and C.rule or C.surface end, 4)   -- the switch just moved
+    box(4, y, W - 8, 24, function() return moved(5 + r.aux) and C.rule or C.surface end, 4)   -- the switch just moved:
+    live(box(4, y + 3, 4, 18, C.accent, 2), "show", function() return moved(5 + r.aux) end)    -- lighter, with an accent bar
     local mn = P.boxName(r.id) .. (r.logic == "AND" and " (AND)" or "")
     text(10, y + (#mn > 12 and 5 or 2), 148, mn, #mn > 12 and F_S or F_B, C.text)
     text(172, y + 2, 76, auxName(r.aux), F_B, C.text)
@@ -107,7 +108,7 @@ local function pageSwitches(wgt, W, H)
       function() return rangeOn(r) and C.accent or C.muted end)
   end
   text(10, H - 46 - 18, W - 20, (#st.fc.ranges > n and ("+" .. (#st.fc.ranges - n) .. " more - ") or "") ..
-    "Move a switch: its rows light up", F_S, C.muted)
+    "Move a switch: its rows are marked", F_S, C.muted)
 end
 
 return { page = pageSwitches }

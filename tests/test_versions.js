@@ -26,6 +26,11 @@ const elrs = V.releases([R("4.2.0-RC1", true), R("4.1.0", false), R("4.0.1", fal
 a = V.advise(elrs, T.elrs, null);
 ok(a.rec.tag === "4.1.0" && a.pre.tag === "4.2.0-RC1", "ELRS: 4.1.0 recommended, 4.2 RC is a pre-release");
 ok(V.mark(V.ver("2.12.6"), "2.12") === "tested" && V.mark(V.ver("3.0.0"), "2.12") === "newer than tested" && V.mark(V.ver("2.11.9"), "2.12") === "older", "mark");
+// QuadDeck's own update line: a newer release first, then the card against this page
+ok(V.qdUpdate("0.14.2", "0.14.1", "v0.14.2").kind === "card" && /0\.14\.1.*0\.14\.2/.test(V.qdUpdate("0.14.2", "0.14.1", null).text), "card older: setup updates it");
+ok(V.qdUpdate("0.14.1", "0.14.1", "v0.14.2").kind === "new", "saved installer older than the release");
+ok(V.qdUpdate("0.14.2", "0.14.2", "v0.14.2") === null && V.qdUpdate("0.14.2", null, null) === null && V.qdUpdate("0.14.2", "?", "nightly") === null, "all agree / unknown: nothing");
+ok(V.qdUpdate("0.14.1", "0.14.2", null).kind === "ahead", "card newer than the installer");
 // the update route: H7 radios via the UF2 drive, never the SD card
 ok(V.route("tx15") === "uf2" && V.route("tx16smk3") === "uf2" && V.route("tx16s") === "sd" && V.route("x", "tx16s-abc.bin") === "sd" && V.route("x", "tx15-abc.uf2") === "uf2", "route");
 

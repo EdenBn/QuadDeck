@@ -389,22 +389,44 @@ local function pageFind(wgt, W, H)
   local Fd = wgt.find
   local S = function() return wgt.findSt or {} end
   backRow(wgt, "LINK", "Link", "Find my quad")
-  -- stages: the current one filled
-  local names = { { "finding", "Finding link" }, { "closing", "Closing in" }, { "pinpointing", "Pinpointing" } }
-  local sw = floor((W - 216 - 4 - 8) / 3)                 -- clear of the page title
+  -- stages as steps: done ones with a check, the current one filled in accent, the next ones outlined
+  local names = { { "finding", "Find link" }, { "closing", "Get closer" }, { "pinpointing", "Pinpoint" } }
+  local at = { finding = 1, closing = 2, pinpointing = 3 }
+  local function stepOf() return at[S().stage] or 1 end
+  -- clear of the page title; the name 21 px in, so "Get closer" (~58 px) keeps a margin on 480-wide screens
+  local sw = floor((W - 206 - 4 - 8) / 3)
   for k, n in ipairs(names) do
-    local x = 216 + (k - 1) * (sw + 4)
-    box(x, 8, sw, 28, function() return S().stage == n[1] and C.rule or C.surface end, 6)
-    text(x, 14, sw, n[2], F_S, function() return S().stage == n[1] and C.text or C.muted end, CENTER)
+    local x = 206 + (k - 1) * (sw + 4)
+    box(x, 8, sw, 28, function() return stepOf() == k and C.accent or C.surface end, 6)
+    if k > 1 then                                  -- a later step: outlined while it is still ahead
+      local ol = U.mk("rectangle", { x = x, y = 8, w = sw, h = 28, filled = false, thickness = 1, rounded = 6, color = C.muted })
+      live(ol, "show", function() return stepOf() < k end)
+    end
+    local function ink() local c = stepOf(); return c == k and C.dark or c > k and C.muted or C.text end
+    local ic = icon(x + 4, 15, "check_g", 14)       -- done: a check where its number was
+    live(ic, "show", function() return stepOf() > k end)
+    live(text(x + 6, 14, 12, tostring(k), F_S, ink), "show", function() return stepOf() <= k end)
+    text(x + 21, 14, sw - 23, n[2], F_S, ink)
   end
-  -- left: path loss (lower = closer), warmer / colder, best, 30 s history
+  -- left: the way to go as a big arrow (up = closer, keep going; down = farther, turn back), path loss, best, history
   local lw = 228
   box(4, 42, lw, H - 46 - 42 - 44, C.surface, 8)
-  text(12, 46, lw - 16, "Path loss (lower = closer)", F_S, C.muted)
-  text(12, 62, 130, function() local p = S().pathLoss; return p and (floor(p + 0.5) .. " dB") or "-" end, F_V, C.text)
-  text(140, 72, lw - 148, function() local t = S().trend; return t == "warmer" and "warmer" or t == "colder" and "colder" or "" end,
-    F_B + BOLD, function() return S().trend == "warmer" and C.accent or C.text end)
-  text(12, 104, lw - 16, function() local b = S().best; return b and ("best " .. floor(b + 0.5) .. " dB") or "" end, F_S, C.muted)
+  local function way() return (Fd.cue(S())) end
+  local AX, AY = lw - 34, 70                      -- arrow centre, in the box's top right
+  U.mk("circle", { x = AX, y = AY, radius = 24, color = C.dark, filled = true })
+  local tri = U.mk("triangle", { color = C.accent, pts = function()
+      local w = way()
+      if w == "up" then return { { AX, AY - 16 }, { AX - 14, AY + 10 }, { AX + 14, AY + 10 } } end
+      if w == "down" then return { { AX, AY + 16 }, { AX - 14, AY - 10 }, { AX + 14, AY - 10 } } end
+      return { { -5, -5 }, { -5, -5 }, { -5, -5 } }
+    end })
+  live(tri, "color", function() return way() == "down" and C.text or C.accent end)
+  text(AX - 24, AY - 8, 48, function() local w, say = Fd.cue(S()); return w and "" or say == "No link yet" and "?" or "=" end,
+    F_B + BOLD, C.muted, CENTER)
+  text(12, 46, lw - 80, function() local _, say = Fd.cue(S()); return say end, F_B + BOLD,
+    function() return way() == "up" and C.accent or C.text end)
+  text(12, 72, 130, function() local p = S().pathLoss; return p and (floor(p + 0.5) .. " dB") or "-" end, F_V, C.text)
+  text(12, 104, lw - 70, function() local b = S().best; return b and ("path loss, best " .. floor(b + 0.5) .. " dB") or "path loss (lower = closer)" end, F_S, C.muted)
   local gx, gy, gw, gh = 12, 126, lw - 16, H - 46 - 44 - 126 - 6
   box(gx, gy, gw, gh, C.bg, 4)
   local bars, bw1 = {}, floor((gw - 4) / 30)

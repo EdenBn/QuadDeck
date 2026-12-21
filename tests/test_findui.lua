@@ -402,5 +402,53 @@ do
   ok(not wgt.simAsk, "next sim start: nothing to ask")
   simOn(false); getValue = gv; wgt.demo = demo; run(3)
 end
+-- Find page: the three steps look different (done = check, now = accent, ahead = outlined) and a big arrow says
+-- which way: up = closer, down = farther, none on the level; the line beside it says it in words
+do
+  local demo = wgt.demo
+  H.made = {}
+  wgt.goPage("LINK"); wgt.goSub("LINK", "FIND"); wgt.dirty = true; run(3)
+  local made = H.made; H.made = nil
+  local fs0 = wgt.findSt
+  local function val(v) if type(v) == "function" then return v() end return v end
+  local tri, labels = nil, {}
+  for _, a in ipairs(made) do
+    if type(a) == "table" then
+      if type(a.pts) == "function" and a.x == nil then tri = tri or a end
+      if a.text ~= nil then labels[#labels + 1] = a end
+    end
+  end
+  local function shown(word) local _, say = wgt.find.cue(wgt.findSt); return say == word end
+  local function tip(st) wgt.findSt = st; local p = val(tri and tri.pts); return p and p[1] and p[1][2], p and p[2][2] end
+  ok(tri ~= nil, "Find has a direction arrow")
+  if tri then
+    local ty, by = tip({ stage = "closing", pathLoss = 90, trend = "warmer" })
+    ok(ty and by and ty < by, "closer: the arrow points up")
+    ok(shown("Closer: keep going"), "closer: says Closer: keep going")
+    ty, by = tip({ stage = "closing", pathLoss = 95, trend = "colder" })
+    ok(ty and by and ty > by, "farther: the arrow points down")
+    ok(shown("Farther: turn back"), "farther: says Farther: turn back")
+    ty = tip({ stage = "closing", pathLoss = 95 })
+    ok(ty and ty < 0, "level: no arrow")
+    ok(shown("Try another way"), "level: says try another way")
+    tip({ stage = "finding" })
+    ok(shown("No link yet"), "no link: says Waiting for a link")
+  end
+  local function drawn(word) for _, a in ipairs(labels) do if a.text == word then return true end end end
+  ok(drawn("Find link") and drawn("Get closer") and drawn("Pinpoint"), "the three numbered steps")
+  -- each step's name fits its chip with a margin (small font ~6 px a letter: "Get closer" ~58 px on the radio)
+  local chips = {}
+  for _, m in ipairs(made) do if type(m) == "table" and m.h == 28 and m.y == 8 and m.filled ~= false then chips[#chips + 1] = m end end
+  for _, m in ipairs(made) do
+    if type(m) == "table" and (m.text == "Find link" or m.text == "Get closer" or m.text == "Pinpoint") then
+      local c
+      for _, b in ipairs(chips) do if m.x > b.x and m.x < b.x + b.w then c = b end end
+      local need = 6 * #m.text
+      ok(c and m.w >= need and c.x + c.w - m.x >= need + 6 and c.x + c.w <= 480,
+        m.text .. " fits its step chip with a margin (room " .. (c and (c.x + c.w - m.x) or -1) .. " px, needs " .. (need + 6) .. ")")
+    end
+  end
+  wgt.findSt = fs0; wgt.demo = demo
+end
 print(fails == 0 and "all find-ui tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

@@ -121,6 +121,7 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
       <h2 id="hello">Hello.</h2>
       <p class="lead" id="helloSub"></p>
       <div class="facts" id="facts"></div>
+      <div class="note" id="qdNew" hidden></div>
       <p class="muted" id="swLead">Its switches, as EdgeTX has them:</p>
       <ul class="sws" id="sws"></ul>
       <p id="pickBoard" hidden><label>Your radio: <select id="board"></select></label></p>
@@ -128,6 +129,7 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
         <p>Does it have a colour <b>touch</b> screen?</p>
         <label class="pick"><input type="radio" name="touch" value="yes"> Yes</label>
         <label class="pick"><input type="radio" name="touch" value="no"> No</label>
+        <label class="pick" id="touchMono"><input type="radio" name="touch" value="mono"> No, a black-and-white screen</label>
       </div>
       <div id="radioMsg"></div>
       <p class="muted">Is everything up to date? <button class="btn" id="vers">Versions and updates</button></p>
@@ -176,7 +178,7 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
       <div id="done" hidden>
         <div class="note ok"><b>Done.</b> <span id="doneWhat"></span></div>
         <p>On the radio:</p>
-        <ol>
+        <ol id="doneSteps">
           <li>Eject the drive on this computer, then unplug the radio.</li>
           <li>Select the model <b>QuadDeck</b> (MDL key).</li>
           <li>Hold the screen (“Hold to open”). If a menu appears, choose <b>Full screen</b>.</li>

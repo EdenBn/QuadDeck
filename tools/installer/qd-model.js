@@ -48,7 +48,7 @@
     var size = BOARDS[board] || null;
     var fit = !colour ? "mono" : size === "480x320" || size === "480x272" ? "full" : size ? "small" : "unknown";
     var spec = SPECS[board] || null;
-    return { board: board, version: v, current: cur ? cur[1] : null, colour: colour, size: size, fit: fit, spec: spec,
+    return { board: board, version: v, current: cur ? cur[1] : null, colour: colour, mono: MONO.indexOf(board) >= 0, size: size, fit: fit, spec: spec,
       touch: spec ? spec.touch : null, appMode: !!v && v.n >= 212,
       versionOk: !!v && v.n >= 211,
       // QuadDeck runs on colour touch radios only (for now)
@@ -98,8 +98,8 @@
     return s;
   }
 
-  // a NEW model "QuadDeck" from a source model: QuadDeck as screen 0, the others one place along (EdgeTX keeps 10)
-  function makeModel(text, appMode) {
+  // a source model's lines with the name "QuadDeck" (and QuadDeck's picture when picture is set)
+  function named(text, picture) {
     var L = lines(text);
     if (!/^semver:/.test(L[0])) throw new Error("not an EdgeTX model file");
     var h = L.findIndex(function (l) { return /^header:/.test(l); });
@@ -110,7 +110,13 @@
     }
     if (h < 0 || n < 0) throw new Error("no model name in this file");
     L[n] = '   name: "QuadDeck"' + eolOf(L[n]);
-    if (b > h) L[b] = '   bitmap: "quaddeck.png"' + eolOf(L[b]);
+    if (picture && b > h) L[b] = '   bitmap: "quaddeck.png"' + eolOf(L[b]);
+    return L;
+  }
+
+  // a NEW model "QuadDeck" from a source model: QuadDeck as screen 0, the others one place along (EdgeTX keeps 10)
+  function makeModel(text, appMode) {
+    var L = named(text, true), i;
     var screen = screenBlock(appMode);
     var s = L.findIndex(function (l) { return /^screenData:/.test(l); });
     if (s < 0) {
@@ -269,7 +275,44 @@
     return text + (/\n$/.test(text) ? "" : eol) + block;
   }
 
-  var api = { onlyTelemetryScript: onlyTelemetryScript, radioInfo: radioInfo, crc16: crc16, themeOf: themeOf, setTheme: setTheme, modelInfo: modelInfo, makeModel: makeModel, updateModel: updateModel,
+  // mono (untested on a real radio): a NEW model "QuadDeck" from a source model, the script qd its only telemetry screen
+  function makeMonoModel(text) { return onlyTelemetryScript(named(text, false).join("\n"), "qd"); }
+  var MONO_NOTE = "Untested: QuadDeck for black-and-white radios runs in the EdgeTX simulator but has not been tried on a real radio yet. Please tell us how it runs.";
+  // the mono files QuadDeck may write: SCRIPTS/TELEMETRY/qd.lua, SCRIPTS/QuadDeck/<file>, SCRIPTS/TOOLS/QD_Find.lua
+  function monoFiles(files) {
+    var out = {};
+    Object.keys(files).forEach(function (k) {
+      if (k === "SCRIPTS/TELEMETRY/qd.lua" || k === "SCRIPTS/TOOLS/QD_Find.lua" || /^SCRIPTS\/QuadDeck\/[\w.-]+$/.test(k) && !/\.\./.test(k)) out[k] = files[k];
+    });
+    return out;
+  }
+
+  // the plan's lines (HTML; srcName already escaped). o: mono, update, target, appMode, srcName, free, ledOff, accent, rings
+  function planLines(o) {
+    var p = ['<span id="bakLine"></span>'];
+    if (o.mono) {
+      p.push("<b>Untested</b> on a real black-and-white radio yet: please tell us how it runs.");
+      p.push("Install QuadDeck for black-and-white radios: the telemetry script <code>SCRIPTS/TELEMETRY/qd.lua</code> and its files in <code>SCRIPTS/QuadDeck</code>. Your crafts and settings there are kept.");
+      p.push("Add <b>Find my quad</b> to the Tools menu (<code>SCRIPTS/TOOLS/QD_Find.lua</code>).");
+      if (o.update) p.push("Update your QuadDeck model <code>" + o.target + "</code>: QuadDeck (script qd) as its only telemetry screen.");
+      else p.push("Make a <b>new</b> model \"QuadDeck\" (<code>MODELS/" + o.target + "</code>) from <b>" + o.srcName + "</b>, with QuadDeck (script qd) as its only telemetry screen, so PAGE moves only QuadDeck. " + o.srcName + " keeps its own screens.");
+      p.push("Nothing else on the card changes. Your other models are only read.");
+      return p;
+    }
+    p.push("Install the QuadDeck widget in <code>WIDGETS/QuadDeck</code>. Your crafts, packs and settings there are kept.");
+    p.push("Add <b>Find my quad</b> to the Tools menu (<code>SCRIPTS/TOOLS/QD_Find.lua</code>) and the model picture <code>IMAGES/quaddeck.png</code>.");
+    if (o.update) p.push("Update your QuadDeck model <code>" + o.target + "</code>: picture, " + (o.appMode ? "App mode, " : "") + "widget name.");
+    else p.push("Make a <b>new</b> model \"QuadDeck\" (<code>MODELS/" + o.target + "</code>) from <b>" + o.srcName + "</b>, with QuadDeck as its first screen" + (o.appMode ? " (App mode: it opens full screen)" : "") + ".");
+    if (o.free.length) p.push("In the QuadDeck model only: free " + o.free.join(", ") + " for QuadDeck's lights.");
+    if (o.ledOff && !o.update) p.push("In the QuadDeck model only: turn off the model's own LED script.");
+    p.push("Accent: " + o.accent.toLowerCase() + ", in QuadDeck and its theme.");
+    if (o.rings !== null) p.push("Tell QuadDeck the gimbal rings are " + (o.rings ? "fitted" : "not fitted") + ".");
+    p.push('<span id="themeLine"></span>');
+    p.push("Nothing else on the card changes. Your other models are only read.");
+    return p;
+  }
+
+  var api = { makeMonoModel: makeMonoModel, MONO_NOTE: MONO_NOTE, monoFiles: monoFiles, planLines: planLines, onlyTelemetryScript: onlyTelemetryScript, radioInfo: radioInfo, crc16: crc16, themeOf: themeOf, setTheme: setTheme, modelInfo: modelInfo, makeModel: makeModel, updateModel: updateModel,
     nextModelFile: nextModelFile, suggestSource: suggestSource, semver: semver, SPECS: SPECS, sixPos: sixPos,
     freeSixPos: freeSixPos, ledFunctions: ledFunctions, ledFunctionsOff: ledFunctionsOff, mergeSettings: mergeSettings, radioFacts: radioFacts };
   if (typeof module === "object" && module.exports) module.exports = api; else root.QD = api;

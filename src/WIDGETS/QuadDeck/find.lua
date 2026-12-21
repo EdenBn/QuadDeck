@@ -165,6 +165,14 @@ return function()
       rssi = rssi, lq = s.lq, snr = s.snr, ant = s.ant, gps = s.gps, sats = s.sats }
   end
 
+  -- which way to walk, for the page's big arrow: "up" closer, "down" farther, nil on the level; and in words
+  function Fd.cue(st)
+    if not st or st.stage == "finding" or not st.pathLoss then return nil, "No link yet" end
+    if st.peak then return "up", "This way: walk" end
+    if st.trend == "warmer" then return "up", "Closer: keep going" end
+    if st.trend == "colder" then return "down", "Farther: turn back" end
+    return nil, "Try another way"
+  end
   function Fd.setMode(m) Fd.mode, Fd.paused = m, false end
   function Fd.mute(on) Fd.muted = on and true or false end
 

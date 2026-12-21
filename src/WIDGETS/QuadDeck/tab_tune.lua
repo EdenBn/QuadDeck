@@ -349,7 +349,10 @@ local function pageTune(wgt, W, H)
         list = { { "Actual", "ACTUAL", how("ACTUAL") }, { "Betaflight", "BETAFLIGHT", how("BETAFLIGHT") },
           { "Quick", "QUICK", how("QUICK") }, { "KISS", "KISS", how("KISS") }, { "Raceflight", "RACEFLIGHT", how("RACEFLIGHT") } },
         set = function(to)
-          if to == ty then return end
+          -- the edit table as it is now: a read of the FC since this page was drawn (after a save, a link back)
+          -- puts a new one in tu.redit, and the old one would take the change unseen (compare stuck on "Working out")
+          local b = tu.redit
+          if not b or to == (T.RTYPE[b[23]] or r.type) then return end
           tu.cmpOld = T.copy(b)
           if how(to) == "same feel" then tu.conv, tu.cmpHow = T.convertJob(T.copy(b), to), "Worked out to keep the same feel."
           else
@@ -410,10 +413,10 @@ local function pageTune(wgt, W, H)
         local x = cx + (c - 1) * (cw + 4)
         local function sel() return tu.sel[1] == a and tu.sel[2] == c end
         box(x - 2, y - 2, cw + 4, rh + 4, function() return sel() and C.accent or C.bg end, 8)
-        box(x, y, cw, rh, function()
-          return b[T.byte(a, c)] ~= r.bytes[T.byte(a, c)] and C.rule or C.surface
-        end, 6)
-        text(x, y + 7, cw, function() return tostring(cols[c][2](b[T.byte(a, c)])) end, F_B + BOLD, C.text, CENTER)
+        box(x, y, cw, rh, C.surface, 6)
+        -- changed from the FC's value: the value in accent, as the steppers (DESIGN: Stepper)
+        text(x, y + 7, cw, function() return tostring(cols[c][2](b[T.byte(a, c)])) end, F_B + BOLD,
+          function() return b[T.byte(a, c)] ~= r.bytes[T.byte(a, c)] and C.accent or C.text end, CENTER)
         hit(x, y, cw, rh, function() tu.sel = { a, c } end, true)
       end
       text(mx, y + 9, 50, function() local m = T.curve(ty, b, a, 1); return m and tostring(floor(m + 0.5)) or "-" end, F_B, C.muted, CENTER)

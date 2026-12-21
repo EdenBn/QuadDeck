@@ -44,7 +44,7 @@ local options = {
   { "DemoCraft", VALUE, 1, 1, 3 }, -- which sample craft: 1 whoop (1S LiHV), 2 5" freestyle (6S), 3 7" long range (6S LiHV, GPS)
 }
 
-local VERSION = "0.14.1"
+local VERSION = "0.14.2"
 -- tested with (newer: everything runs, writes stay behind the layout check)
 local TESTED = { etx = "2.12", elrs = 4, api = 1.49 }
 
@@ -446,8 +446,14 @@ end
 
 ---------------------------------------------------------------- tiny LVGL kit (live values via obj:set)
 local K = { live = {}, hits = {}, later = {}, fast = {} }           -- current build, reset in place: { live = {}, hits = {} }
-local function live(o, key, fn, now)          -- now: the value the object was created with (skips one update)
-  if o then K.live[#K.live + 1] = { o, key, fn, now == nil and live or now } end
+local function put(o, key, v) if key == "show" then if v then o:show() else o:hide() end else o:set({ [key] = v }) end end
+-- now: the value the object was created with. Without it the value is set at once: an object that shows only at
+-- times is hidden from the start (in its turn among the live updates, a fifth a frame, it showed for ~0.2 s)
+local function live(o, key, fn, now)
+  if o then
+    if now == nil then now = fn(); put(o, key, now) end
+    K.live[#K.live + 1] = { o, key, fn, now }
+  end
   return o
 end
 -- LVGL objects of one build: the first 16 at once, the rest 30 per refresh after it (EdgeTX stops a call over
@@ -489,11 +495,7 @@ local function runLive()
   for i = from, to do
     local d = K.live[i]
     local v = d[3]()
-    if v ~= d[4] then
-      d[4] = v
-      if d[2] == "show" then if v then d[1]:show() else d[1]:hide() end
-      else d[1]:set({ [d[2]] = v }) end
-    end
+    if v ~= d[4] then d[4] = v; put(d[1], d[2], v) end
   end
 end
 local box
@@ -769,6 +771,7 @@ local function switchRows(x, y, w, h, cols)
     local e = l[k]
     local cx, cy = x + floor((k - 1) / rows) * (cw + 6), y + ((k - 1) % rows) * 30
     box(cx, cy, cw, 26, function() return moved(e.ch) and C.rule or C.surface end, 6)
+    live(box(cx, cy + 3, 4, 20, C.accent, 2), "show", function() return moved(e.ch) end)   -- just moved: an accent bar too
     text(cx + 8, cy + 3, 40, e.sw, F_B + BOLD, C.text)
     text(cx + 48, cy + 5, 60, "AUX" .. (e.ch - 4), F_S, C.muted)
     for d = 1, 3 do
@@ -2260,6 +2263,7 @@ local function create(zone, opts)
   wgt.find = newFind()
   wgt.lightsGetForTest = function() return lightsGet(wgt) end
   wgt.livePassForTest = function() return K.slow end           -- 1 = the last frame updated every live value
+  wgt.liveForTest = function() return K.live end                -- this build's live values: { object, key, fn }
   wgt.lightsSaveForTest = function(cfg) lightsSave(wgt, cfg) end
   wgt.tipsForTest = function() return craftTips(wgt) end
   wgt.armBlockForTest = function() return armBlock(wgt, wgt.st) end

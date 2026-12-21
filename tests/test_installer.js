@@ -115,6 +115,34 @@ ok(Q.radioFacts("").mode === null && Q.radioFacts("").link === null, "radioFacts
   ok(Q.onlyTelemetryScript("semver: 2.12.2\r\nview: 0\r\n", "qd") === 'semver: 2.12.2\r\nview: 0\r\nscreens: \r\n   0:\r\n      type: SCRIPT\r\n      u:\r\n         script:\r\n            file: "qd"\r\n', "mono: block added, CRLF kept");
   ok(Q.onlyTelemetryScript("semver: 2.12.2\n", "toolongname") === null && Q.onlyTelemetryScript("hello", "qd") === null, "mono: bad input refused");
 }
+// mono in the installer (untested): found from the board, its own files only under SCRIPTS, no widget, theme or lights
+{
+  ok(Q.radioInfo(Y("boxer", "2.12.2"), []).mono && !Q.radioInfo(Y("tx15", "2.12.2"), []).mono && !Q.radioInfo(Y("nope", "2.12.2"), []).mono, "mono: known black-and-white boards only");
+  ok(/^Untested: QuadDeck for black-and-white radios runs in the EdgeTX simulator but has not been tried on a real radio yet\. Please tell us how it runs\.$/.test(Q.MONO_NOTE || ""), "mono: the untested note");
+  const mf = Q.monoFiles ? Q.monoFiles({ "SCRIPTS/TELEMETRY/qd.lua": "a", "SCRIPTS/QuadDeck/msp.lua": "b", "SCRIPTS/TOOLS/QD_Find.lua": "c",
+    "SCRIPTS/TELEMETRY/other.lua": "x", "WIDGETS/QuadDeck/main.lua": "x", "THEMES/QuadDeck/theme.yml": "x", "SCRIPTS/QuadDeck/crafts/a.txt": "x", "SCRIPTS/QuadDeck/../RADIO/radio.yml": "x" }) : {};
+  ok(Object.keys(mf).join() === "SCRIPTS/TELEMETRY/qd.lua,SCRIPTS/QuadDeck/msp.lua,SCRIPTS/TOOLS/QD_Find.lua", "mono: files only under SCRIPTS paths: " + Object.keys(mf));
+  const colour = { update: null, target: "model7.yml", appMode: true, srcName: "Air75", free: ["SW1"], ledOff: true, accent: "Yellow", rings: 1 };
+  const cl = Q.planLines ? Q.planLines(colour) : [];
+  ok(cl.join("|") === ['<span id="bakLine"></span>', "Install the QuadDeck widget in <code>WIDGETS/QuadDeck</code>. Your crafts, packs and settings there are kept.",
+    "Add <b>Find my quad</b> to the Tools menu (<code>SCRIPTS/TOOLS/QD_Find.lua</code>) and the model picture <code>IMAGES/quaddeck.png</code>.",
+    'Make a <b>new</b> model "QuadDeck" (<code>MODELS/model7.yml</code>) from <b>Air75</b>, with QuadDeck as its first screen (App mode: it opens full screen).',
+    "In the QuadDeck model only: free SW1 for QuadDeck's lights.", "In the QuadDeck model only: turn off the model's own LED script.",
+    "Accent: yellow, in QuadDeck and its theme.", "Tell QuadDeck the gimbal rings are fitted.", '<span id="themeLine"></span>',
+    "Nothing else on the card changes. Your other models are only read."].join("|"), "colour plan unchanged: " + cl.join("|"));
+  const ml = Q.planLines ? Q.planLines(Object.assign({}, colour, { mono: true })).join("|") : "";
+  ok(/SCRIPTS\/TELEMETRY\/qd\.lua/.test(ml) && /SCRIPTS\/QuadDeck/.test(ml) && /QD_Find/.test(ml) && /Untested/.test(ml) && !/WIDGETS|THEMES|IMAGES|theme|Accent|rings|LED|bakLine.*themeLine/.test(ml.replace('<span id="bakLine"></span>', "")), "mono plan: SCRIPTS only, no widget, theme or lights: " + ml);
+  const src = ["semver: 2.12.2", "header: ", '   name: "Boxer quad"', '   bitmap: ""', "screens: ", "   0:", "      type: VALUES", "view: 0", ""].join("\n");
+  const mm = Q.makeMonoModel ? Q.makeMonoModel(src) : "";
+  ok(mm === ["semver: 2.12.2", "header: ", '   name: "QuadDeck"', '   bitmap: ""', "screens: ", "   0:", "      type: SCRIPT", "      u:", "         script:", '            file: "qd"', "view: 0", ""].join("\n"), "mono model: named QuadDeck, qd its only telemetry screen, no widget: " + JSON.stringify(mm));
+  // the built setup page carries the mono files, and only under SCRIPTS
+  if (fs.existsSync("dist/setup.html")) {
+    const page = fs.readFileSync("dist/setup.html", "utf8"), mono = /var MONO = (\{[\s\S]*?\});/.exec(page), files = /var FILES = (\{[\s\S]*?\});/.exec(page);
+    const mk = mono ? Object.keys(JSON.parse(mono[1])) : [];
+    ok(mk.indexOf("SCRIPTS/TELEMETRY/qd.lua") >= 0 && mk.length > 5 && mk.every((k) => k === "SCRIPTS/TELEMETRY/qd.lua" || k === "SCRIPTS/TOOLS/QD_Find.lua" || /^SCRIPTS\/QuadDeck\/[^/]+$/.test(k)), "setup page: mono files under SCRIPTS only: " + mk.slice(0, 4));
+    ok(files && !Object.keys(JSON.parse(files[1])).some((k) => /^SCRIPTS\/(TELEMETRY|QuadDeck)\//.test(k)), "setup page: the colour files have no mono ones");
+  }
+}
 console.log(fails ? fails + " failed" : "all installer tests passed");
     process.exit(fails ? 1 : 0);
   })();
