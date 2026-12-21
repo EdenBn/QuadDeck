@@ -1,5 +1,5 @@
 import { radio2d } from './radio2d.js?v=c086acf3';
-import { TX15 } from './radios.js?v=c9acf992';
+import { TX15, BOXER } from './radios.js?v=c9acf992';
 
 (() => {
   document.documentElement.classList.add('js');   // the back-to-top button waits for the scroll only with scripts on
@@ -78,10 +78,6 @@ import { TX15 } from './radios.js?v=c9acf992';
   let lookK = -1;
   // chapters with their own buttons: a look on the rings, or another screen; the story waits while you play
   const TRY = {
-    looks: LOOKS.filter((o) => !['Breathe', 'Gradient', 'Birthday', 'Halloween'].includes(o[0])).map(([n, cfg, run, show]) => ({ n, cfg, run, show })),
-    pack: [{ n: 'This pack', shot: 'apex5-summary' }, { n: 'Trends', shot: 'craft-trends' }, { n: 'Logs', shot: 'logs' }],
-    link: [{ n: 'Link', shot: 'lr7-link' }, { n: 'Presets', shot: 'link-presets' }, { n: 'VTX', shot: 'link-vtx' }],
-    lihv: [{ n: 'The tip', shot: 'air75-lihv' }, { n: 'Change it', shot: 'air75-lihv-confirm' }],
     tune: [{ n: 'Rates', shot: 'rates' }, { n: 'PIDs', shot: 'pids' }, { n: 'Try first', shot: 'tune-trying' }, { n: 'Rates type', shot: 'tune-convert' }],
   };
   let held = false, tryT = 0, pend = null, swapT = 0;
@@ -152,7 +148,7 @@ import { TX15 } from './radios.js?v=c9acf992';
     segs.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); b.setAttribute('aria-current', k === i); b.style.removeProperty('--p'); });
     if (!wide.matches && !intro) frame(zoomOf(el));
     tryOff(); reset(); el0 = 0;
-    if (el.dataset.try && el.dataset.try !== 'looks') mark(el);
+    if (el.dataset.try) mark(el);
     const src = el.dataset.shot;
     pic.hidden = !src;
     if (src) {
@@ -164,6 +160,7 @@ import { TX15 } from './radios.js?v=c9acf992';
       if (still) vid.currentTime = (seg.t + seg.e) / 2;
       else if (vid.currentTime < seg.t || vid.currentTime >= seg.e) vid.currentTime = seg.t;
     }
+    bwShot();
     media();
     if (pend && el.contains(pend)) { const b = pend; pend = null; b.click(); }
   };
@@ -225,6 +222,24 @@ import { TX15 } from './radios.js?v=c9acf992';
   };
   wide.addEventListener('change', setup);
 
+  // colour or black-and-white: the same story on a 128x64 radio (drawn once asked for), the choice kept for the visit
+  const pin = $('.pin'), bwr = $('.bwr'), bwnote = $('.bwnote'), kinds = $$('.kind button');
+  let r2b = null;
+  function bwShot() {
+    if (!r2b || !pin.classList.contains('bw')) return;
+    const k = cur && cur.dataset.bw;
+    if (k) r2b.screen({ src: 'media/mono/' + k + '.png' });
+    bwr.classList.toggle('near', !!k);              // in on the screen; the whole radio for the lights
+    bwnote.textContent = cur && cur.dataset.leds === 'looks' ? 'The LED rings are on colour radios only.' : 'Untested on a real radio. Screens from its tests.';
+  }
+  const kind = (bw) => {
+    if (bw && !r2b) { r2b = radio2d(bwr, BOXER); r2b.el.classList.add('flat'); }
+    pin.classList.toggle('bw', bw); bwr.hidden = bwnote.hidden = !bw;
+    kinds.forEach((b) => b.setAttribute('aria-pressed', (b.dataset.k === 'bw') === bw));
+    try { sessionStorage.setItem('qd-kind', bw ? 'bw' : 'col'); } catch (e) {}
+    bwShot();
+  };
+  kinds.forEach((b) => { b.onclick = () => kind(b.dataset.k === 'bw'); });
   const setPlay = (on) => {
     playing = on;
     pp.setAttribute('aria-label', on ? 'Pause' : 'Play'); pp.classList.toggle('paused', !on);
@@ -240,6 +255,7 @@ import { TX15 } from './radios.js?v=c9acf992';
   }, { threshold: 0.6 }).observe(cam.parentElement);
   setPlay(playing);
   setup();
+  try { if (sessionStorage.getItem('qd-kind') === 'bw') kind(true); } catch (e) {}
   // back to the top, once the story is behind you
   const top = $('.totop');
   addEventListener('scroll', () => top.classList.toggle('on', scrollY > innerHeight * 1.5), { passive: true });

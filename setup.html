@@ -121,7 +121,6 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
       <h2 id="hello">Hello.</h2>
       <p class="lead" id="helloSub"></p>
       <div class="facts" id="facts"></div>
-      <div class="note" id="qdNew" hidden></div>
       <p class="muted" id="swLead">Its switches, as EdgeTX has them:</p>
       <ul class="sws" id="sws"></ul>
       <p id="pickBoard" hidden><label>Your radio: <select id="board"></select></label></p>
@@ -885,18 +884,8 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
     return { elrsMajor: /^\d+$/.test(mod.ver || "") ? +mod.ver : null, crafts: crafts };
   }
 
-  // QuadDeck itself: this page's version, the card's and the newest release -> one line, or null when all agree.
-  // A saved copy of this page goes stale, so a newer release comes first.
-  function qdUpdate(page, card, latest) {
-    var p = ver(page), c = ver(card), l = ver(latest);
-    if (p && l && cmp(l, p) > 0) return { kind: "new", text: "QuadDeck " + l.text + " is out. This installer has " + p.text + ": open the installer on the QuadDeck page for the newest." };
-    if (p && c && cmp(c, p) < 0) return { kind: "card", text: "Your radio has QuadDeck " + c.text + ". Setup updates it to " + p.text + "." };
-    if (p && c && cmp(c, p) > 0) return { kind: "ahead", text: "Your radio has QuadDeck " + c.text + ", newer than this installer's " + p.text + ". Setup would put the older one back." };
-    return null;
-  }
-
   var api = { ver: ver, cmp: cmp, releases: releases, parseTested: parseTested, advise: advise, mark: mark, H7: H7, route: route,
-    BOOT: BOOT, zipEntries: zipEntries, crc32: crc32, unzip: unzip, pickFirmware: pickFirmware, fwIdentity: fwIdentity, cardVersions: cardVersions, qdUpdate: qdUpdate };
+    BOOT: BOOT, zipEntries: zipEntries, crc32: crc32, unzip: unzip, pickFirmware: pickFirmware, fwIdentity: fwIdentity, cardVersions: cardVersions };
   if (typeof module === "object" && module.exports) module.exports = api; else root.QDV = api;
 })(this);
 </script>
@@ -1263,16 +1252,6 @@ function showRadio() {
   wake(r.board);
   checkRadio();
   showUndo();
-  qdNews();
-}
-// one line when QuadDeck itself has news: a newer release than this page, or the card's version against it.
-// GitHub unreachable = the card line only.
-async function qdNews() {
-  var latest = null;
-  try { var r = await fetch("https://api.github.com/repos/EdenBn/QuadDeck/releases/latest"); if (r.ok) latest = (await r.json()).tag_name; } catch (e) { }
-  var u = QDV.qdUpdate(pageVersion(), S.qd && S.qd.version, latest), el = $("qdNew");
-  el.hidden = !u;
-  if (u) { el.className = "note" + (u.kind === "card" ? "" : " err"); el.innerHTML = esc(u.text).replace("the QuadDeck page", ext("https://edenbn.github.io/QuadDeck/setup.html", "the QuadDeck page")); }
 }
 
 // back to how it was: the theme you had, or a whole backup this page made put back on the card

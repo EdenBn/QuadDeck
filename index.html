@@ -12,7 +12,7 @@
 <link rel="icon" href="media/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
-<link rel="stylesheet" href="site.css?v=a5752570">
+<link rel="stylesheet" href="site.css?v=35e6ddb7">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,34 +29,49 @@
       <h1>Your quad, on your radio</h1>
       <p class="lead">A free EdgeTX widget for Betaflight quads on ExpressLRS.</p>
       <div class="actions"><a class="btn primary" href="setup.html">Install in your browser</a><a class="btn" href="guide/">Read the guide</a></div>
-      <p class="meta">Public beta 0.14.2, for colour touch radios. Real screens, from the EdgeTX simulator.</p>
+      <p class="meta">Public beta 0.14.2, <a href="#install">what’s new</a>. Colour touch radios, and black-and-white ones (untested). Real screens, from the EdgeTX simulator.</p>
     </div>
     <div class="pin">
+      <p class="bwnote" hidden>Untested on a real radio. Screens from its tests.</p>
+      <div class="bwr" hidden aria-label="QuadDeck on a black-and-white radio"></div>
       <div class="cam"><div class="radio">
         <div class="lcd"><img id="still" src="media/s/quad.png" alt="" hidden width="960" height="640"><video id="fly" src="media/fly.mp4" poster="media/fly.png" muted playsinline loop preload="auto" aria-label="QuadDeck's FLY page in the EdgeTX simulator"></video></div>
       </div></div>
       <div class="ctl">
+        <div class="kind" role="group" aria-label="Radio screen"><button aria-pressed="true" data-k="col">Colour</button><button aria-pressed="false" data-k="bw" aria-label="Black-and-white"><span class="lg">Black-and-white</span><span class="sm" aria-hidden="true">B&amp;W</span></button></div>
         <div class="segs" role="group" aria-label="Chapters"></div>
         <button class="pp" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ps" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="pl" d="M4 2.5v11l9-5.5z"/></svg></button>
       </div>
     </div>
     <div class="chapters">
-      <article class="ch" data-t="0" data-e="5.9" data-focus="screen" data-zoom="screen"><h2>Won’t arm? It says why.</h2><p>Each arming flag, with the fix.</p></article>
-      <article class="ch" data-t="6" data-e="14" data-focus="arm" data-zoom="full"><h2>PREARM, then arm.</h2><p>Hold SF: amber, PREARM. Flip SA: green, armed.</p></article>
-      <article class="ch" data-t="12.2" data-e="24" data-focus="screen" data-zoom="screen"><h2>In flight, nothing moves.</h2><p>Link, battery and time left, in big numbers.</p></article>
-      <article class="ch" data-shot="media/s/lr7-lost.png" data-focus="leds" data-leds="lost" data-zoom="full"><h2>Link lost: the last values stay.</h2><p>Where it was last seen. The rings turn red.</p></article>
-      <article class="ch" data-shot="media/s/lr7-link.png" data-try="link" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>Link and video, from the radio.</h2><p>ELRS presets for each kind of flying, and your VTX.</p></article>
-      <article class="ch" data-shot="media/s/nav.png" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>Video gone? Fly by the instruments.</h2><p>Horizon, height, speed and the way home, for the quads you turn it on for.</p></article>
-      <article class="ch" data-shot="media/s/apex5-summary.png" data-try="pack" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>Landed: what the pack did.</h2><p>Time, mAh, sag and amps, with what to change.</p></article>
-      <article class="ch" data-shot="media/s/quad.png" data-focus="leds" data-leds="hello" data-zoom="full"><h2>A new quad? It knows it.</h2><p>Plug in a pack, and it knows which quad it is.</p></article>
-      <article class="ch" data-shot="media/s/air75-lihv.png" data-try="lihv" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>LiHV on a whoop? Fixed in one tap.</h2><p>Betaflight reads a full 1S LiHV as 2S and warns at once. One tap fixes it.</p></article>
-      <article class="ch" data-shot="media/s/rates.png" data-try="tune" data-focus="save" data-leds="save" data-zoom="screen"><h2>Tune, then save, checked.</h2><p>Only while disarmed, and checked after.</p></article>
-      <article class="ch" data-shot="media/s/find.png" data-focus="leds" data-leds="find" data-zoom="full"><h2>Lost it in the grass?</h2><p>Walk, and the rings tick faster as you get closer.</p></article>
-      <article class="ch" data-shot="media/s/lights.png" data-try="looks" data-focus="leds" data-leds="looks" data-zoom="full"><h2>Lights, your way.</h2><p>Follow the sticks, fill with throttle, or put on a show. Tap one.</p></article>
-      <article class="ch" data-shot="media/s/sim.png" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>A sim, with no menus.</h2><p>Two taps, and the radio is a wireless joystick.</p></article>
+      <article class="ch" data-bw="arm-128" data-t="0" data-e="5.9" data-focus="screen" data-zoom="screen"><h2>Won’t arm? It says why.</h2><p>Each arming flag, with the fix.</p></article>
+      <article class="ch" data-bw="ready-128" data-t="6" data-e="14" data-focus="arm" data-zoom="full"><h2>PREARM, then arm.</h2><p>Hold SF: amber, PREARM. Flip SA: green, armed.</p></article>
+      <article class="ch" data-bw="fly-128" data-t="12.2" data-e="24" data-focus="screen" data-zoom="screen"><h2>In flight, nothing moves.</h2><p>Link, battery and time left, in big numbers.</p></article>
+      <article class="ch" data-bw="pack-128" data-shot="media/s/apex5-summary.png" data-focus="screen" data-leds="idle" data-zoom="screen"><h2>Landed: what the pack did.</h2><p>Time, mAh, sag and amps, with what to change.</p></article>
+      <article class="ch" data-bw="rates-128" data-shot="media/s/rates.png" data-try="tune" data-focus="save" data-leds="save" data-zoom="screen"><h2>Tune, then save, checked.</h2><p>Only while disarmed, and checked after.</p></article>
+      <article class="ch" data-bw="find-128" data-shot="media/s/find.png" data-focus="leds" data-leds="find" data-zoom="full"><h2>Lost it in the grass?</h2><p>Walk, and the rings tick faster as you get closer.</p></article>
+      <article class="ch" data-shot="media/s/lights.png" data-focus="leds" data-leds="looks" data-zoom="full"><h2>Lights, your way.</h2><p>Sticks, throttle, flight, or a show.</p></article>
     </div>
   </div>
 </section>
+
+<section id="quads" class="block" aria-labelledby="h-quads"><div class="container">
+  <h2 id="h-quads">Every quad, every pack</h2>
+  <p class="lead">Plug in a pack: it knows the quad, and keeps its logs.</p>
+  <div class="quads">
+    <img src="media/s/craft-trends.png" alt="CRAFT: one quad’s packs and how they trend" width="960" height="640" loading="lazy">
+    <img class="bwshot" src="media/mono/craft-212.png" alt="CRAFT on a 212x64 black-and-white screen: AIR75, Betaflight 4.5.2, 4S 450 mAh" width="848" height="256" loading="lazy">
+  </div>
+</div></section>
+
+<section id="more" class="block" aria-labelledby="h-more"><div class="container">
+  <h2 id="h-more">When you need more</h2>
+  <ul class="peeks">
+    <li><a href="guide/screens.html"><img src="media/s/lr7-link.png" alt="" width="960" height="640" loading="lazy"><b>Link and video</b><span>ELRS presets and your VTX, from the radio.</span></a></li>
+    <li><a href="guide/sim.html"><img src="media/s/sim.png" alt="" width="960" height="640" loading="lazy"><b>Simulators</b><span>The radio as a wireless joystick, in two taps.</span></a></li>
+    <li><a href="guide/smart.html"><img src="media/s/nav.png" alt="" width="960" height="640" loading="lazy"><b>Long range</b><span>Video gone? Instruments and the way home.</span></a></li>
+  </ul>
+</div></section>
 
 <section id="how" class="block" aria-labelledby="h-how"><div class="container">
   <h2 id="h-how">How it talks to the quad</h2>
@@ -85,20 +100,6 @@
   </ol>
 </div></section>
 
-<section id="mono" class="block" aria-labelledby="h-mono"><div class="container">
-  <h2 id="h-mono">Black-and-white radios</h2>
-  <p class="lead">A mono version for 128x64 and 212x64 screens, run by the keys and the wheel.</p>
-  <div class="mono">
-    <figure><img src="media/mono/fly-128.png" alt="FLY on a 128x64 screen: LQ 86, 3.56 V a cell, ARMED in ANGLE, 0:30" width="512" height="256" loading="lazy"><figcaption>FLY, armed · Boxer, 128x64</figcaption></figure>
-    <figure><img src="media/mono/pack-128.png" alt="Pack summary on a 128x64 screen: landed, 1:00, 819 mAh, 3.38 V a cell at the lowest, 36 A, worst LQ 77" width="512" height="256" loading="lazy"><figcaption>Pack summary after landing · Boxer, 128x64</figcaption></figure>
-    <figure><img src="media/mono/rates-128.png" alt="TUNE rates on a 128x64 screen: type ACTUAL, roll center sensitivity 70, max rate 670, expo 0.54, rate profile 1" width="512" height="256" loading="lazy"><figcaption>TUNE, rates · Boxer, 128x64</figcaption></figure>
-    <figure><img src="media/mono/find-128.png" alt="Find my quad on a 128x64 screen: -58 dBm with a signal bar and a hint to turn slowly" width="512" height="256" loading="lazy"><figcaption>LINK, Find my quad · Boxer, 128x64</figcaption></figure>
-    <figure class="wide"><img src="media/mono/fly-212.png" alt="FLY on a 212x64 screen: LQ 86, 3.71 V a cell, ARMED in ANGLE, 0:31" width="848" height="256" loading="lazy"><figcaption>FLY, armed · X9D+, 212x64</figcaption></figure>
-    <figure class="wide"><img src="media/mono/craft-212.png" alt="CRAFT on a 212x64 screen: AIR75 connected, Betaflight 4.5.2, SPEEDYBEEF405V4, 4S 450 mAh pack, warn 3.5 V" width="848" height="256" loading="lazy"><figcaption>CRAFT, the quad it read · X9D+, 212x64</figcaption></figure>
-  </div>
-  <p class="meta">Untested: it runs in the EdgeTX simulator but has not been tried on a real black-and-white radio yet. It is in the <a href="setup.html">installer</a>, marked untested, or <a href="https://github.com/EdenBn/QuadDeck/releases/latest/download/QuadDeck-mono-untested.zip">download it</a>. Have one? Tell us how it runs. Screens from the EdgeTX simulator, with sample telemetry.</p>
-</div></section>
-
 <section id="install" class="block close" aria-labelledby="h-install"><div class="container close-in">
   <div>
     <h2 id="h-install">Install from your browser</h2>
@@ -109,12 +110,17 @@
     </ol>
     <div class="actions"><a class="btn primary" href="setup.html">Open the installer</a> <a class="btn" href="settings.html">Settings</a></div>
     <p class="alt" id="zipAlt" hidden>This browser can't open the radio's card. Use Chrome or Edge on a computer, or <a href="https://github.com/EdenBn/QuadDeck/releases/latest">download the zip</a> and copy it by hand.</p>
-    <p class="alt">New versions: on <a href="https://github.com/EdenBn/QuadDeck">GitHub</a>, <i>Watch</i>, then <i>Custom</i>, then <i>Releases</i> (a free account; GitHub emails you). Or follow the <a href="https://github.com/EdenBn/QuadDeck/releases.atom">releases feed</a> in any RSS reader. The installer also says when a newer one is out.</p>
+    <div class="news">
+      <h3>What’s new in 0.14.2</h3>
+      <ul><li>Find: three steps that look apart</li><li>Which one is current, at a glance, on every page</li><li>Black-and-white radios in the installer</li></ul>
+      <p>Black-and-white radios: QuadDeck mono 0.1, untested. <a href="https://github.com/EdenBn/QuadDeck/blob/main/CHANGELOG.md">All changes</a></p>
+      <p>Get told of new versions: on <a href="https://github.com/EdenBn/QuadDeck">GitHub</a>, Watch, then Releases. Or the <a href="https://github.com/EdenBn/QuadDeck/releases.atom">releases feed</a>.</p>
+    </div>
     <script>if (!("showDirectoryPicker" in window)) document.getElementById("zipAlt").hidden = false;</script>
   </div>
   <table class="needs">
     <caption>What it needs</caption>
-    <tr><th scope="row">Radio</th><td>Colour touch screen, EdgeTX 2.11+</td></tr>
+    <tr><th scope="row">Radio</th><td>Colour touch, EdgeTX 2.11+; black-and-white 128x64 or 212x64, untested (<a href="https://github.com/EdenBn/QuadDeck/releases/latest/download/QuadDeck-mono-untested.zip">zip</a>)</td></tr>
     <tr><th scope="row">Link</th><td>ExpressLRS, telemetry on</td></tr>
     <tr><th scope="row">Quad</th><td>Betaflight 4.3 to 2026.12</td></tr>
   </table>
@@ -130,6 +136,6 @@
 
 <a class="totop" href="#main" aria-label="Back to the top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></a>
 <script src="leds.js?v=a5d7e36e"></script>
-<script type="module" src="site.js?v=db2ca9d2"></script>
+<script type="module" src="site.js?v=29a20959"></script>
 </body>
 </html>
