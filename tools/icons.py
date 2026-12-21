@@ -22,6 +22,8 @@ def icon(name, size, c):
         d.line([(n * 0.15, n * 0.52), (n * 0.4, n * 0.78), (n * 0.86, n * 0.22)], col, w, joint='curve')
     elif name == 'chev':
         d.line([(n * 0.35, n * 0.2), (n * 0.68, n * 0.5), (n * 0.35, n * 0.8)], col, w, joint='curve')
+    elif name == 'chevd':                            # a choice that opens a list (a page is 'chev')
+        d.line([(n * 0.2, n * 0.35), (n * 0.5, n * 0.68), (n * 0.8, n * 0.35)], col, w, joint='curve')
     elif name == 'arrow':
         d.line([(n * 0.12, n / 2), (n * 0.85, n / 2)], col, w)
         d.line([(n * 0.55, n * 0.25), (n * 0.85, n / 2), (n * 0.55, n * 0.75)], col, w, joint='curve')
@@ -51,8 +53,33 @@ def icon(name, size, c):
     im.resize((size, size), Image.LANCZOS).save(OUT / f'{name}_{c}_{size}.png')
 
 NEED = [('x', 22, 'w'), ('tri', 22, 'd'), ('dot', 22, 'k'), ('tri', 14, 'o'), ('tri', 14, 'r'), ('tri', 14, 'd'),
-        ('check', 14, 'w'), ('check', 14, 'g'), ('q', 14, 'o'), ('chev', 14, 'w'), ('chev', 14, 'd'),
+        ('check', 14, 'w'), ('check', 14, 'g'), ('q', 14, 'o'), ('chev', 14, 'w'), ('chev', 14, 'd'), ('chevd', 14, 'w'),
         ('wifi', 14, 'm'), ('wifi', 14, 'o'), ('arrow', 14, 'm'), ('arrow', 14, 'a'), ('x', 14, 'w'), ('cw', 36, 'd'), ('ccw', 36, 'd')]
 for args in NEED:
     icon(*args)
 print(len(NEED), 'icons')
+
+# TXled choices: the two rings and SW1-SW6 as the engine lights them (tools/lt_icons.lua), 72 x 24
+import math, subprocess
+LT = pathlib.Path(__file__).parent / 'src/WIDGETS/QuadDeck/img/lt'
+LUA = r'C:/Users/Eden/AppData/Local/Programs/Lua/bin/lua.exe'
+def ring_icons():
+    out = subprocess.run([LUA, 'tools/lt_icons.lua'], capture_output=True, text=True, cwd=pathlib.Path(__file__).parent, check=True).stdout
+    for line in out.strip().splitlines():
+        name, *cols = line.split()
+        led = [tuple(int(v) for v in c.split(',')) for c in cols]
+        W, H = 72 * S, 24 * S
+        im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        def dot(x, y, c, r):
+            m = max(c)
+            col = (60, 60, 60, 255) if m < 8 else tuple(min(255, int(v * 255 / m)) for v in c) + (int(110 + 145 * min(1, m / 160)),)
+            d.ellipse([x - r, y - r, x + r, y + r], col)
+        for cx, first, start in ((12, 10, 10), (60, 0, 190)):    # left ring ids 10-19 from 10 deg, right 0-9 from 190, clockwise
+            for k in range(10):
+                a = math.radians(start - k * 36)
+                dot((cx + 9 * math.cos(a)) * S, (12 - 9 * math.sin(a)) * S, led[first + k], 2.3 * S)
+        for j in range(6):
+            dot((26 + j * 4) * S, 12 * S, led[20 + j], 1.6 * S)
+        im.resize((72, 24), Image.LANCZOS).save(LT / f'{name}.png')
+    print('ring icons')
+ring_icons()

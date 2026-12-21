@@ -45,8 +45,16 @@
 .pick input { accent-color: var(--color-accent); margin-top: var(--space-2xs); }
 .tag { display: inline-block; margin-left: var(--space-xs); padding: 0 var(--space-xs); border-radius: var(--radius-pill); background: var(--color-paper-3); font-size: var(--text-xs); }
 .tag.acc { background: var(--color-accent); color: var(--color-accent-ink); }
+.looks { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: 0 0 var(--space-lg); }
+.looks .swatch { display: flex; flex-direction: column; align-items: center; gap: var(--space-2xs); cursor: pointer; font-size: var(--text-sm); color: var(--color-muted); }
+.looks input { position: absolute; opacity: 0; }
+.looks i { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--color-paper); box-shadow: 0 0 0 1px var(--color-rule); }
+.looks input:checked + i { box-shadow: 0 0 0 2px var(--color-ink); }
+.looks input:checked ~ span { color: var(--color-ink); }
+.looks input:focus-visible + i { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .note { border: 1px solid var(--color-rule); border-radius: var(--radius-card); padding: var(--space-sm) var(--space-md); margin: var(--space-md) 0; background: var(--color-paper-2); }
 .terms { margin: var(--space-xl) 0 var(--space-md); padding: var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius-card); }
+.undo { margin-top: var(--space-xl); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); }
 .terms p { margin: 0 0 var(--space-sm); }
 .terms .pick { margin: var(--space-md) 0 0; padding: 0; background: none; border: 0; }
 .note.err { border-color: var(--color-error); }
@@ -55,6 +63,13 @@ select { font: inherit; background: var(--color-paper-2); color: var(--color-ink
 ul.plan { padding-left: var(--space-lg); } ul.plan li { margin-bottom: var(--space-xs); }
 code { background: var(--color-paper-2); padding: 0 var(--space-2xs); border-radius: 4px; font-size: 0.9em; }
 progress { width: 100%; height: 6px; accent-color: var(--color-accent); }
+.vtab { width: 100%; border-collapse: collapse; margin: var(--space-md) 0; font-variant-numeric: tabular-nums; }
+.vtab th, .vtab td { text-align: left; vertical-align: top; padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-top: 1px solid var(--color-rule); }
+.vtab thead th { color: var(--color-muted); font-weight: 400; font-size: var(--text-sm); border-top: 0; }
+.step h3 { margin: var(--space-xl) 0 var(--space-xs); }
+.drop { display: block; border: 1px dashed var(--color-muted); border-radius: var(--radius-card); padding: var(--space-lg); text-align: center; cursor: pointer; margin: var(--space-md) 0; }
+.drop.over, .drop:focus-within { border-color: var(--color-accent); }
+.drop input { position: absolute; opacity: 0; width: 1px; }
 pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-radius: var(--radius-card); max-height: 240px; overflow: auto; font-size: var(--text-xs); white-space: pre-wrap; }
 @media (max-width: 60rem) {
   .setup { grid-template-columns: minmax(0, 1fr); }
@@ -106,6 +121,12 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
         <label class="pick"><input type="radio" name="touch" value="no"> No</label>
       </div>
       <div id="radioMsg"></div>
+      <p class="muted">Is everything up to date? <button class="btn" id="vers">Versions and updates</button></p>
+      <div id="undo" class="undo" hidden>
+        <p><b>Back to how it was</b><br><small id="undoSub"></small></p>
+        <div class="row"><button class="btn" id="undoTheme" hidden></button><button class="btn" id="undoAll">Restore a backup</button></div>
+        <div id="undoMsg" aria-live="polite"></div>
+      </div>
       <div class="row"><button class="btn primary" id="next1">Yes, this is my radio</button><button class="btn" id="other1">It’s another radio</button><button class="btn" id="back1">Back</button></div>
     </section>
 
@@ -117,7 +138,9 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
     </section>
 
     <section class="step" id="s3" hidden>
-      <h2>The lights.</h2>
+      <h2>Looks and lights.</h2>
+      <p><b>Accent</b><br><small>The one colour for focus and what is active, in QuadDeck and the radio's menus. Change it later on the settings page.</small></p>
+      <div class="looks" id="looks" role="radiogroup" aria-label="Accent"></div>
       <div id="lights"></div>
       <div class="row"><button class="btn primary" id="next3">Next</button><button class="btn" id="back3">Back</button></div>
     </section>
@@ -149,8 +172,21 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
           <li>Hold the screen (“Hold to open”). If a menu appears, choose <b>Full screen</b>.</li>
           <li>Long press RTN goes back to EdgeTX.</li>
         </ol>
+        <p class="muted">Everything else has good defaults. To change it, use the <a href="settings.html">settings page</a>, any time.</p>
       </div>
       <details><summary class="muted">What it did, file by file</summary><pre id="log"></pre></details>
+    </section>
+
+    <section class="step" id="s6" hidden>
+      <h2>Versions and updates.</h2>
+      <p class="lead">What this radio runs, the newest official releases, and what QuadDeck is tested with. This page never flashes anything.</p>
+      <div id="verTab"></div>
+      <h3>EdgeTX</h3>
+      <div id="etxSay"></div>
+      <div id="etxFw"></div>
+      <h3>ExpressLRS</h3>
+      <div id="elrsSay"></div>
+      <div class="row"><button class="btn" id="back6">Back</button></div>
     </section>
   </div>
   <div class="rig radio" id="rig" aria-label="Your radio"></div>
@@ -165,6 +201,8 @@ pre#log { background: var(--color-paper-2); padding: var(--space-sm); border-rad
 <img id="screenPic" src="media/s/switches.png" alt="" hidden>
 <script src="leds.js"></script>
 <script>/*QDMODEL*/</script>
+<script>/*QDSETTINGS*/</script>
+<script>/*QDVERSIONS*/</script>
 <script>document.documentElement.classList.add('js');</script>
 <script>/*SETUP*/</script>
 </body>

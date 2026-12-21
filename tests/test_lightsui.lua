@@ -27,6 +27,15 @@ ok(wgt.ltCfg.on, "Lights on")
 ok(sf[1].active == 0 and sf[0].active == 1, "only the RGB LED line paused")
 ok(string.find(H.files["/WIDGETS/QuadDeck/lightsf.txt"] or "", "|1\n$"), "paused line saved first")
 ok(next(leds) ~= nil, "LEDs driven")
+-- the harness date (Dec 12 2026) is Hanukkah: its show plays, one bar offers Keep / Turn off; off is kept for the season
+ok(not wgt.ssn and not wgt.lt.ssn, "seasons: off by default")
+wgt.ltCfg.seasons = "xmas"; wgt.ltBoot = nil; run(3)
+ok(not wgt.ssn, "seasons: Christmas only, not on Hanukkah")
+wgt.ltCfg.seasons = "all"; wgt.ltBoot = nil; run(3)
+ok(wgt.ssn and wgt.ssn.n == "hanukkah" and wgt.lt.ssn == "hanukkah", "season: Hanukkah show on the ground")
+ok(press("Turn off"), "season bar: Turn off"); run(2)
+ok(not wgt.ssn and not wgt.lt.ssn and wgt.set.ssnOff == "hanukkah2026", "season off for this season, saved")
+ok(press("Looks"), "Looks page"); run(1)
 ok(press("+ Switch"), "+ Switch")
 run(2); sw.SA = 1024; run(2)
 ok(wgt.ltEdit and wgt.ltEdit.sw == "SA2", "flipped SA picked: " .. tostring(wgt.ltEdit and wgt.ltEdit.sw))
@@ -45,6 +54,7 @@ ok(press("Done"), "Done")
 run(2)
 ok(#wgt.ltCfg.switches == 1 and wgt.ltCfg.switches[1].look.effect == "police", "switch look saved")
 ok(string.find(H.files["/WIDGETS/QuadDeck/lights.txt"] or "", "s1.sw=SA2", 1, true), "written to lights.txt")
+ok(press("< TXled") and run(1) == nil and press("Settings"), "back, then Settings"); run(1)
 -- Feedback lights: a picker, off and back on (false must stay false, not fall back to the default)
 ok(press("Feedback"), "Feedback picker opens"); run(1)
 ok(wgt.pick and press("Off"), "pick: off"); run(1)
@@ -52,7 +62,7 @@ ok(wgt.ltCfg.fb == false and string.find(H.files["/WIDGETS/QuadDeck/lights.txt"]
 press("Feedback"); run(1); press("On"); run(1)
 ok(wgt.ltCfg.fb == true, "feedback on again")
 -- 6POS buttons: a picker, then All six: the pressed one lit and the others dim
-ok(press("6POS"), "6POS picker opens"); run(1)
+ok(press("6POS buttons"), "6POS picker opens"); run(1)
 ok(wgt.pick and press("All six"), "pick: all six"); run(1)
 ok(wgt.ltCfg.buttons == "all" and not wgt.pick, "buttons = all, picker closed")
 -- on the radio a button set as a switch refuses setRGBLedColor: its colour goes as the switch's override.
@@ -71,6 +81,7 @@ ok(sum(cfs.SW3) > 3 * sum(cfs.SW2), "SW3 on now, SW2 dim")
 setRGBLedColor = function(i, r, g, b) if (i >= 20 and i <= 22) or i == 24 then return false end; leds[i] = { r, g, b }; return true end
 sw.SW5 = 1024; run(600)
 ok(wgt.ltInUse[5] and sum(cfs.SW5) >= sum(cfs.SW2), "SW5 turned into a switch: noticed, lit as on")
+press("< TXled"); run(1)
 ok(press("TXled on/off"), "turn off")
 run(8)                                                   -- the engine steps at most 20 times a second
 ok(not wgt.ltCfg.on and sf[1].active == 1, "LED line back on")
@@ -127,6 +138,20 @@ do
   ok(wgt.ltCfg.disarmed.color[1] ~= 1 and wgt.ltCfg.on == on, "another quad: the radio's looks, on / off unchanged")
   wgt.st.craft = c; run(2)
   ok(wgt.ltCfg.disarmed.color[1] == 1, "back to the quad: its own looks")
+end
+-- a profile change seen in STATUS_EX: the "done" flash once; the first reading after a connect is not a change
+do
+  local st = wgt.st
+  local was = { link = st.link, armed = st.armed, status = st.fc.status }
+  local upd = st.update; st.update = function() end         -- hold the link up (no telemetry in the harness)
+  st.link, st.armed, st.fc.status = "up", false, { pidProfile = 1, rateProfile = 1 }
+  wgt.lt.fl = nil; run(30)
+  ok(not wgt.lt.fl, "profile: first reading, no flash")
+  st.fc.status = { pidProfile = 2, rateProfile = 1 }; run(30)
+  ok(wgt.lt.fl and wgt.lt.fl.ok == true, "profile changed: the done flash")
+  wgt.lt.fl = nil; st.armed = true; st.fc.status = { pidProfile = 3, rateProfile = 1 }; run(30)
+  ok(not wgt.lt.fl, "profile: never while armed")
+  st.link, st.armed, st.fc.status, st.update = was.link, was.armed, was.status, upd
 end
 if fails > 0 then print(fails .. " failed"); os.exit(1) end
 print("all lights-ui tests passed")

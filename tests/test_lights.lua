@@ -13,7 +13,7 @@ local function is(c, r, g, b) return type(c) == "table" and c[1] == r and c[2] =
 local LEFT, RIGHT, BTN = 10, 0, 20     -- first LED of each group (TX15 layout)
 local DIS = { link = true, thr = -1024 }
 local function base(extra)
-  local c = { on = true, maxBright = 1, overlays = { heat = false, find = false }, buttons = "radio",
+  local c = { on = true, maxBright = 1, ground = "look", air = "look", buttons = "radio",
               disarmed = { effect = "solid", color = { 100, 100, 100 }, bright = 1 },
               armed = { effect = "solid", color = { 0, 100, 0 }, bright = 1 } }
   for k, v in pairs(extra or {}) do c[k] = v end
@@ -33,7 +33,7 @@ o.sets, o.applies = 0, 0
 Lt.step(100, DIS)
 ok(o.sets == 0 and o.applies == 0, "nothing changed: no writes, no apply")
 Lt.step(200, with(DIS, { armed = true }))
-ok(o.sets == 20 and o.applies == 1 and is(o.led[RIGHT], 0, 100, 0), "armed look: only the 20 ring LEDs change")
+ok(o.sets == 20 and o.applies == 1 and is(o.led[RIGHT], 0, 220, 60), "arming: only the 20 ring LEDs change (the 2 s green)")
 
 -- 15 Hz cap.
 ok(Lt.step(220, DIS) == false and Lt.step(265, DIS) == false and Lt.step(266, DIS) == true, "steps closer than 66 ms skipped")
@@ -59,34 +59,87 @@ Lt.step(0, with(DIS, { switches = { SA = true } }))
 ok(is(o.led[LEFT], 0, 0, 200), "switch look replaces the Disarmed look")
 Lt.step(100, with(DIS, { switches = { SA = true, SB = true } }))
 ok(is(o.led[LEFT], 200, 0, 0), "newest switch wins")
-Lt.step(200, with(DIS, { armed = true, switches = { SA = true } }))
+Lt.step(200, with(DIS, { armed = true, switches = { SA = true } })); Lt.step(2300, with(DIS, { armed = true, switches = { SA = true } }))
 ok(is(o.led[LEFT], 0, 0, 200), "switch look above the Armed look")
 
--- Overlays above looks; heat on the left ring only; gauge above heat; Find above gauge; failsafe above all.
+-- Throttle heat in flight: the left ring a clean bar (dark above), the right ring the Armed look
 o = fake(); Lt = newLights(o)
-Lt.config(base({ overlays = { heat = true, find = true },
-  armed = { effect = "solid", color = { 100, 100, 100 }, bright = 1 } }))
+Lt.config(base({ air = "heat", armed = { effect = "solid", color = { 100, 100, 100 }, bright = 1 } }))
 Lt.step(0, with(DIS, { thr = 1024 }))
 ok(is(o.led[LEFT], 100, 100, 100), "disarmed: full throttle shows no heat")
 local FULL = with(DIS, { thr = 1024, armed = true })
-Lt.step(80, FULL)
-ok(not is(o.led[LEFT], 100, 100, 100) and o.led[LEFT][1] == 255, "full throttle: heat on the left ring")
-ok(is(o.led[RIGHT], 100, 100, 100), "heat leaves the right ring alone")
-Lt.step(150, with(DIS, { armed = true }))
-ok(is(o.led[LEFT], 100, 100, 100), "zero throttle: no heat, look shows through")
-Lt.config(base({ overlays = { gauge = true, find = true }, armed = { effect = "solid", color = { 100, 100, 100 }, bright = 1 } }))
-Lt.step(230, with(FULL, { pack = 0.1 }))
-local lit, red = 0, 0
-for i = 10, 19 do if o.led[i][1] > 0 then lit = lit + 1 end if is(o.led[i], 255, 0, 0) then red = red + 1 end end
-ok(red > 0 and red == lit and lit < 10, "pack gauge: low pack = red, partly filled")
+Lt.step(80, FULL); Lt.step(2200, FULL)                       -- after the 2 s arm flash
+ok(o.led[LEFT][1] == 255 and is(o.led[RIGHT], 100, 100, 100), "full throttle: heat on the left ring, the look on the right")
+Lt.step(2300, with(FULL, { thr = 0 }))
+local dark, hot = 0, 0
+for i = 10, 19 do if is(o.led[i], 0, 0, 0) then dark = dark + 1 elseif o.led[i][1] == 255 then hot = hot + 1 end end
+ok(dark > 2 and hot > 2 and dark + hot == 10, "half throttle: lit below, dark above (no look mixed in)")
+-- arm state always on: PREARM breathes amber, arming flashes green 2 s
+o = fake(); Lt = newLights(o); Lt.config(base())
+Lt.step(500, with(DIS, { prearm = true }))
+ok(o.led[LEFT][1] > o.led[LEFT][3] and o.led[LEFT][2] < o.led[LEFT][1], "PREARM: amber breathe")
+Lt.step(1000, with(DIS, { armed = true }))
+ok(is(o.led[LEFT], 0, 220, 60), "armed: 2 s green")
+Lt.step(3100, with(DIS, { armed = true }))
+ok(is(o.led[LEFT], 0, 100, 0), "then the Armed look")
+-- Find above the rings' owner, failsafe above Find
+o = fake(); Lt = newLights(o); Lt.config(base({ ground = "status" }))
 Lt.find(1)
-Lt.step(330, with(DIS, { thr = 1024, pack = 0.1 }))     -- 330 % 350 >= 100: Find gap
+Lt.step(330, with(DIS, { pack = 0.1 }))     -- 330 % 350 >= 100: Find gap
 ok(is(o.led[LEFT], 0, 0, 0) and is(o.led[RIGHT], 0, 0, 0), "Find owns both rings between ticks")
-Lt.step(700, with(DIS, { thr = 1024, pack = 0.1 }))   -- 700 % 350 = 0: a tick
+Lt.step(700, with(DIS, { pack = 0.1 }))     -- a tick
 ok(is(o.led[LEFT], 255, 200, 0), "Find tick, hot = yellow")
-Lt.step(1000, with(FULL, { pack = 0.1, failsafe = true }))
+Lt.step(1000, with(DIS, { pack = 0.1, failsafe = true }))
 ok(is(o.led[LEFT], 255, 0, 0) and is(o.led[RIGHT], 255, 0, 0), "failsafe red above Find")
 Lt.find(nil)
+
+-- Flight status: the six = the pack (green, fewer as it drains, top one dims), sag blinks, link on the right ring
+local function six(o2) local t = {} for k = 0, 5 do t[k + 1] = o2.led[BTN + k] end return t end
+o = fake(); Lt = newLights(o); Lt.config(base({ ground = "status", air = "status", buttons = "all" }))
+Lt.step(0, with(DIS, { pack = 1, lq = 100 }))
+local S = six(o)
+ok(is(S[1], 0, 220, 60) and is(S[6], 0, 220, 60), "full pack: six green")
+Lt.step(600, with(DIS, { pack = 0.75, lq = 100 }))
+S = six(o)
+ok(is(S[4], 0, 220, 60) and S[5][2] > 0 and S[5][2] < 220 and is(S[6], 0, 0, 0), "75 %: four green, the fifth dimmed, the sixth out")
+Lt.step(1200, with(DIS, { pack = 0.25, lq = 100 }))
+ok(is(six(o)[1], 255, 140, 0), "under 30 %: amber")
+Lt.step(1800, with(DIS, { pack = 0.1, lq = 100 }))
+ok(six(o)[1][1] > 100 and six(o)[1][2] == 0, "under 15 %: red (the last one dimming)")
+local lit = 0
+for i = 0, 9 do if is(o.led[RIGHT + i], 200, 200, 200) then lit = lit + 1 end end
+ok(lit == 10, "right ring: the link, full and neutral")
+-- sag: armed, a punch takes the pack from 80 % to 50 %: the LEDs it takes off blink in the pack's colour
+o = fake(); Lt = newLights(o); Lt.config(base({ air = "status", buttons = "all" }))
+local FLY = with(DIS, { armed = true, lq = 100 })
+Lt.step(0, with(FLY, { pack = 0.8, thr = -1024 })); Lt.step(2100, with(FLY, { pack = 0.8, thr = -1024 }))
+Lt.step(2200, with(FLY, { pack = 0.5, thr = 1024 }))       -- 2200 % 500 < 250: on
+S = six(o)
+ok(is(S[3], 0, 220, 60) and is(S[5], 0, 220, 60) and is(S[6], 0, 0, 0), "sag on: lit to the rest level (80 %), in green")
+Lt.step(2350, with(FLY, { pack = 0.5, thr = 1024 }))       -- off half
+S = six(o)
+ok(is(S[3], 0, 220, 60) and is(S[4], 0, 0, 0), "sag off: the loaded level (50 %) stays, the sag blinks")
+Lt.step(3200, with(FLY, { pack = 0.1, thr = 1024 }))       -- the punch takes it under 15 %
+ok(is(six(o)[2], 255, 0, 0), "sag under critical: red")
+Lt.config(base({ air = "status", sag = "red", buttons = "all" }))
+Lt.step(4000, with(FLY, { pack = 0.8, thr = -1024 })); Lt.step(4200, with(FLY, { pack = 0.5, thr = 1024 }))
+ok(is(six(o)[4], 255, 0, 0) and is(six(o)[1], 0, 220, 60), "sag always red, if chosen")
+-- GPS first on the ground: satellites fill the right ring until 8
+o = fake(); Lt = newLights(o); Lt.config(base({ ground = "status" }))
+Lt.step(0, with(DIS, { pack = 1, lq = 100, sats = 3 }))
+lit = 0; for i = 0, 9 do if o.led[RIGHT + i][1] > 0 then lit = lit + 1 end end
+ok(lit > 0 and lit < 6, "ground, 3 satellites: the right ring partly filled")
+Lt.step(600, with(DIS, { pack = 1, lq = 100, sats = 9 }))
+lit = 0; for i = 0, 9 do if o.led[RIGHT + i][1] > 0 then lit = lit + 1 end end
+ok(lit == 10, "8 or more: the link again")
+-- no link, no pack: the look
+o = fake(); Lt = newLights(o); Lt.config(base({ ground = "status" }))
+Lt.step(0, { thr = -1024 })
+ok(is(o.led[LEFT], 100, 100, 100) and is(o.led[RIGHT], 100, 100, 100), "status without data: the look")
+-- left ring Throttle heat in flight, if chosen
+o = fake(); Lt = newLights(o); Lt.config(base({ air = "status", stLeft = "heat" }))
+Lt.step(0, with(FLY, { pack = 1, thr = 1024 })); Lt.step(2100, with(FLY, { pack = 1, thr = 1024 }))
+ok(o.led[LEFT][1] == 255 and o.led[LEFT][2] > 0, "status, left ring heat")
 
 -- System layer (feedback lights): disarmed only; on free buttons flash > hello > loading.
 local LOOKB = { 100, 100, 100 }                    -- the Disarmed look, as the free buttons show it
@@ -149,7 +202,7 @@ Lt.step(0, with(DIS, { inUse = SW3, btn = SW3 }))
 ok(is(o.led[BTN + 2], 100, 100, 100) and is(o.led[BTN], 15, 15, 15), "all six: SW3 on bright, SW1 dim")
 -- buttons animate with the look
 o = fake(); Lt = newLights(o)
-Lt.config(base({ buttons = "auto", disarmed = { effect = "rainbow", color = { 200, 200, 200 }, bright = 1 } }))
+Lt.config(base({ buttons = "auto", ground = "rainbow" }))
 Lt.step(0, DIS)
 ok(not is(o.led[BTN], o.led[BTN + 3][1], o.led[BTN + 3][2], o.led[BTN + 3][3]), "rainbow runs across the buttons too")
 -- old 0.11 names still read
@@ -179,10 +232,10 @@ local all = true; for k = 0, 5 do all = all and type(o.led[BTN + k]) == "table" 
 ok(all and litAt(o, LEFTS) == 0, "sub-page: the buttons blink, rings stay")
 Lt.nav(true); Lt.step(1700, with(DIS, { armed = true }))
 ok(not Lt.nv, "no sweep while armed")
--- the sweep shows above an overlay (feedback > functional)
-o = fake(); Lt = newLights(o); Lt.config(base({ overlays = { gauge = true }, disarmed = { effect = "off" } }))
+-- the sweep shows above Flight status (feedback > functional)
+o = fake(); Lt = newLights(o); Lt.config(base({ ground = "status", disarmed = { effect = "off" } }))
 Lt.step(0, with(DIS, { pack = 0 })); Lt.nav(true, 1); Lt.step(100, with(DIS, { pack = 0 }))
-ok(litAt(o, LEFTS) > 0, "sweep above the pack gauge")
+ok(litAt(o, LEFTS) > 0, "sweep above Flight status")
 
 -- Turning Lights off hands overridden buttons back once.
 o = fake(); Lt = newLights(o); Lt.config(base({ buttons = "auto" }))
@@ -229,24 +282,26 @@ local function rate(cfg, s, setup)
   return worst
 end
 local STICK = { link = true, thr = 1024, rud = 300, ail = 500, ele = -200 }
-local ALL = { heat = true, find = true, arm = true, gauge = true, gps = true }
-for _, e in ipairs({ "solid", "stick", "breathe", "gradient", "rainbow", "police", "off" }) do
+for _, e in ipairs({ "solid", "stick", "breathe", "gradient", "off" }) do
   local c = base({ disarmed = { effect = e, color = { 200, 0, 0 }, color2 = { 0, 0, 200 } },
                    armed = { effect = e, color = { 200, 0, 0 }, color2 = { 0, 0, 200 } } })
   ok(rate(c, STICK) <= 9, e .. ": at most 3 flashes / s")
   ok(rate(c, with(STICK, { armed = true })) <= 6, e .. ": armed at most 2 flashes / s")
 end
-local FC = base({ overlays = { find = true } })
+for _, g in ipairs({ "rainbow", "xmas", "status" }) do
+  ok(rate(base({ ground = g, air = g }), with(STICK, { armed = true, pack = 0.5, lq = 80 })) <= 9, g .. " in flight: at most 3 flashes / s")
+end
+local FC = base()
 local function hot(L2) L2.find(1) end
 ok(rate(FC, DIS, hot) <= 9 and rate(FC, with(DIS, { armed = true }), hot) <= 6, "Find: hottest tick still capped")
 ok(rate(base(), with(DIS, { failsafe = true })) <= 6, "failsafe double blink: 2 / s")
-ok(rate(base({ overlays = { arm = true } }), with(DIS, { prearm = true })) <= 9, "prearm breathe")
+ok(rate(base(), with(DIS, { prearm = true })) <= 9, "prearm breathe")
 ok(rate(base({ buttons = "auto" }), DIS, function(L2) L2.loading() end) <= 9, "loading spinner")
-ok(rate(base({ overlays = ALL }), with(STICK, { armed = true, pack = 0.5, lq = 80, sats = 9 }), hot) <= 6, "all overlays armed")
+ok(rate(base({ air = "status" }), with(STICK, { armed = true, pack = 0.5, lq = 80, sats = 9 }), hot) <= 6, "Flight status and Find armed")
 -- Police and the theme shows over a whole cycle: no LED (rings and the six) flashes more than 3 times in any 1 s
 local function maxFlash(setup, label)
   local o2 = fake(); local L2 = newLights(o2)
-  L2.config(base({ disarmed = { effect = "police", bright = 1 }, buttons = "all" }))
+  L2.config(base({ ground = "police", buttons = "all" }))
   setup(L2)
   local seq = {}
   for t = 0, 20000, 50 do
@@ -270,17 +325,15 @@ for _, th in ipairs(newLights(fake()).themes) do
   maxFlash(function(L2) L2.preview(th.disarmed) end, "theme " .. th.name)
   ok(th.disarmed.show, "theme " .. th.name .. " is a show")
 end
--- Armed: police turns into its calm solid colour.
+-- Police in flight too, if chosen: light bars, red left, blue right
 o = fake(); Lt = newLights(o)
-Lt.config(base({ armed = { effect = "police", color = { 0, 0, 90 }, bright = 1 } }))
-Lt.step(0, with(DIS, { armed = true }))
-ok(is(o.led[LEFT], 0, 0, 90) and is(o.led[RIGHT], 0, 0, 90), "armed: police becomes solid")
-for _, t in ipairs(Lt.themes) do
-  ok(t.armed.effect ~= "police" and t.armed.effect ~= "rainbow", "theme " .. t.name .. ": calm armed look")
-end
+Lt.config(base({ air = "police" }))
+local seen = {}
+for t = 2100, 6000, 50 do Lt.step(t, with(DIS, { armed = true })); local c = o.led[LEFT]; if c[1] > 0 then seen.r = true end; c = o.led[RIGHT]; if c[3] > 0 then seen.b = true end end
+ok(seen.r and seen.b, "police in flight: red left, blue right")
 -- A theme is a show only: a saved one is ignored.
 o = fake(); Lt = newLights(o); Lt.config(base({ theme = "hanukkah" }))
-Lt.step(0, with(DIS, { armed = true }))
+Lt.step(0, with(DIS, { armed = true })); Lt.step(2100, with(DIS, { armed = true }))
 ok(is(o.led[LEFT], 0, 100, 0), "theme never flown")
 
 -- Config validation.
@@ -288,12 +341,12 @@ Lt = newLights(fake())
 local c = Lt.config({ on = "yes", maxBright = 5, theme = "nope", extra = 1,
   disarmed = { effect = "laser", color = { 300, -5 }, bright = "x" },
   armed = { effect = "breathe", color = { 300, -5, 12.4 }, bright = 2 },
-  overlays = { heat = "no", gps = true, bogus = true },
+  ground = "laser", air = "rpm", stLeft = "x", sag = "red",
   switches = { { sw = "SA" }, { sw = 5 }, "x", { sw = "S A" } } })
 ok(c.on == false and c.maxBright == 1 and c.theme == nil and c.extra == nil, "bad top-level values: safe defaults")
 ok(c.disarmed.effect == "solid" and c.disarmed.color[1] == 200 and c.disarmed.bright == 0.15, "bad look: default look")
 ok(c.armed.effect == "breathe" and is(c.armed.color, 255, 0, 12) and c.armed.bright == 1, "colours and brightness clamped")
-ok(c.overlays.heat == true and c.overlays.gps == true and c.overlays.bogus == nil, "overlays: defaults + unknown dropped")
+ok(c.ground == "look" and c.air == "rpm" and c.stLeft == "pack" and c.sag == "red", "choices: unknown = default, valid kept")
 ok(#c.switches == 1 and c.switches[1].sw == "SA" and c.switches[1].look.effect == "solid", "only valid switch entries")
 ok(Lt.config(nil).on == false and Lt.config(42).maxBright == 0.5, "no config: off, default cap")
 
@@ -308,7 +361,7 @@ end
 local full = { on = true, sim = true, maxBright = 0.37, buttons = "all", fb = false,
   disarmed = { effect = "gradient", color = { 1, 2, 3 }, color2 = { 250, 251, 252 }, bright = 0.33 },
   armed = { effect = "stick", color = { 0, 255, 0 }, bright = 0.5 },
-  overlays = { heat = false, arm = true, gps = true },
+  ground = "hanukkah", air = "status", stLeft = "heat", sag = "red", six = "radio", idle = false, seasons = "xmas",
   switches = { { sw = "SA", look = { effect = "police", bright = 0.9 } }, { sw = "SF", look = { effect = "rainbow" } } } }
 local txt = Lt.serialize(full)
 ok(string.sub(txt, 1, 4) == "v=1\n", "first line is the format version")
@@ -339,22 +392,22 @@ end
 -- over 95 % everything flashes red (2.5 / s); nothing while disarmed
 do
   local o2 = fake(); local L2 = newLights(o2)
-  L2.config(base({ overlays = { rpm = true }, buttons = "all" }))
+  L2.config(base({ air = "rpm", buttons = "all" }))
   L2.step(0, with(DIS, { thr = 1024 }))
   ok(is(o2.led[LEFT], 100, 100, 100), "f1 rpm: nothing while disarmed")
-  L2.step(100, with(DIS, { armed = true, thr = -1024 }))
+  L2.step(100, with(DIS, { armed = true, thr = -1024 })); L2.step(2200, with(DIS, { armed = true, thr = -1024 }))
   ok(is(o2.led[LEFT], 0, 0, 0) and is(o2.led[BTN], 0, 0, 0), "f1 rpm idle: rings and buttons dark")
-  L2.step(200, with(DIS, { armed = true, thr = 0 }))
+  L2.step(2300, with(DIS, { armed = true, thr = 0 }))
   local lit, g, am, rd = 0, 0, 0, 0
   for i = 0, 19 do local c = o2.led[i]; if c[1] + c[2] + c[3] > 0 then lit = lit + 1 end
     if is(c, 0, 220, 60) then g = g + 1 elseif is(c, 255, 140, 0) then am = am + 1 elseif is(c, 255, 0, 0) then rd = rd + 1 end end
   ok(lit > 4 and lit < 16 and g > 0 and am > 0 and rd == 0, "f1 rpm half: rings half full, green and amber, no red yet")
   ok(is(o2.led[BTN], 0, 220, 60) and is(o2.led[BTN + 2], 255, 140, 0) and is(o2.led[BTN + 5], 0, 0, 0), "f1 rpm half: green, amber lit, red not yet")
-  L2.step(300, with(DIS, { armed = true, thr = 700 }))
+  L2.step(2400, with(DIS, { armed = true, thr = 700 }))
   ok(is(o2.led[BTN + 4], 255, 0, 0) and is(o2.led[BTN + 5], 0, 0, 0), "f1 rpm 84 %: the first red one on")
-  L2.step(400, with(DIS, { armed = true, thr = 1024 }))
+  L2.step(2800, with(DIS, { armed = true, thr = 1024 }))
   ok(is(o2.led[LEFT], 255, 0, 0) and is(o2.led[BTN], 255, 0, 0), "f1 rpm full: all red")
-  L2.step(600, with(DIS, { armed = true, thr = 1024 }))
+  L2.step(3000, with(DIS, { armed = true, thr = 1024 }))
   ok(is(o2.led[LEFT], 0, 0, 0) and is(o2.led[BTN + 5], 0, 0, 0), "f1 rpm full: flashes (2.5 / s)")
 end
 
@@ -362,10 +415,10 @@ end
 -- Stick with a background: the ring in the background colour, the look's colour where the stick points
 do
   local o4 = fake(); local L4 = newLights(o4)
-  L4.config(base({ overlays = { rpm = true }, buttons = "all",
+  L4.config(base({ air = "rpm", buttons = "all",
     armed = { effect = "stick", color = { 255, 0, 0 }, color2 = { 0, 0, 255 }, bright = 1 } }))
   L4.step(0, DIS)
-  L4.step(100, with(DIS, { armed = true, thr = 1024, rud = 0 }))      -- left stick straight up, full throttle
+  L4.step(100, with(DIS, { armed = true, thr = 1024, rud = 0 })); L4.step(2400, with(DIS, { armed = true, thr = 1024, rud = 0 }))      -- left stick up, full throttle
   local top, bot = o4.led[LEFT], o4.led[LEFT]
   for i = 10, 19 do local c = o4.led[i]; if c[1] > top[1] then top = c end; if c[3] > bot[3] then bot = c end end
   local white, blue = 0, 0
@@ -375,25 +428,128 @@ do
   ok(red == 9, "F1 RPM with Stick: full throttle flashes red around it")
   ok(is(o4.led[BTN], 255, 0, 0), "F1 RPM with Stick: the six flash red at full throttle")
   L4.config(base({ armed = { effect = "stick", color = { 255, 0, 0 }, color2 = { 0, 0, 255 }, bright = 1 } }))
-  L4.step(300, with(DIS, { armed = true, thr = 1024, rud = 0 }))
+  L4.step(2600, with(DIS, { armed = true, thr = 1024, rud = 0 }))
   top, bot = o4.led[LEFT], o4.led[LEFT]
   for i = 10, 19 do local c = o4.led[i]; if c[1] > top[1] then top = c end; if c[3] > bot[3] then bot = c end end
   ok(top[1] > 200 and top[3] < 60, "stick with background: red where the stick points")
   ok(bot[3] > 100 and bot[1] == 0, "stick with background: blue away from it")
 end
 
--- Overlays that cannot share the rings: an old saved clash keeps the one that showed; heat + GPS fit
+-- 0.13 settings move into the two choices
 do
   local L3 = newLights(fake())
-  local c = L3.config(base({ overlays = { rpm = true, heat = true } }))
-  ok(c.overlays.rpm and not c.overlays.heat, "clash: F1 RPM kept (it hid heat), heat off")
-  c = L3.config(base({ overlays = { rpm = true, heat = true, gps = true } }))
-  ok(c.overlays.gps and c.overlays.heat and not c.overlays.rpm, "clash: GPS kept (it hid F1 RPM's right ring), heat fits with it")
-  c = L3.config(base({ overlays = { heat = true, gps = true, arm = true } }))
-  ok(c.overlays.heat and c.overlays.gps and c.overlays.arm, "heat, GPS and arm state go together")
-  c = L3.config(base({ overlays = { gauge = true, heat = true } }))
-  ok(c.overlays.gauge and not c.overlays.heat, "clash: Pack / LQ kept, heat off")
-  for a, l in pairs(L3.clash) do for b in pairs(l) do ok(L3.clash[b] and L3.clash[b][a], "clash is both ways: " .. a .. " " .. b) end end
+  local c = L3.parse("v=1\nov.rpm=1\nov.heat=1\n")
+  ok(c.air == "rpm" and c.ground == "look", "old F1 RPM: In flight F1 RPM")
+  c = L3.parse("v=1\nov.gauge=1\nov.heat=0\n")
+  ok(c.air == "status" and c.ground == "status", "old Pack / LQ: Flight status both")
+  c = L3.parse("v=1\nov.heat=1\nd.effect=police\n")
+  ok(c.air == "heat" and c.ground == "police" and c.disarmed.effect == "solid", "old heat and police look: the choices")
+  c = L3.parse("v=1\nov.heat=0\nov.gps=1\n")
+  ok(c.air == "look" and c.ground == "status", "old GPS: Flight status on the ground")
+  ok(L3.config({}).air == "heat" and L3.config({}).ground == "look", "defaults: heat in flight, your look on the ground")
+end
+
+-- Six buttons: always the pack, whatever the rings show; no pack reading = the six follow the rings
+do
+  local o2 = fake(); local L2 = newLights(o2)
+  L2.config(base({ six = "pack", buttons = "auto" }))
+  L2.step(0, with(DIS, { pack = 0.5 }))
+  local S2 = six(o2)
+  ok(is(o2.led[LEFT], 100, 100, 100) and is(S2[1], 0, 220, 60) and is(S2[3], 0, 220, 60) and is(S2[6], 0, 0, 0),
+    "six = pack: the rings keep the look, the six show half a pack")
+  L2.config(base({ six = "pack", air = "rpm", buttons = "auto" }))
+  L2.step(1000, with(DIS, { armed = true, thr = 1024, pack = 0.9 })); L2.step(3200, with(DIS, { armed = true, thr = 0, pack = 0.9 }))
+  local low = 0; for k = 0, 9 do if is(o2.led[LEFT + k], 0, 220, 60) then low = low + 1 end end
+  ok(is(six(o2)[1], 0, 220, 60) and is(six(o2)[5], 0, 220, 60) and low >= 3 and low <= 6, "six = pack with F1 RPM: rings RPM, six the pack")
+  L2.config(base({ six = "pack", buttons = "auto" }))
+  L2.step(5000, DIS)
+  ok(is(six(o2)[1], 100, 100, 100), "six = pack, no pack reading: the six follow the look")
+  L2.step(5600, with(DIS, { link = false, tx = 0.5 }))
+  ok(is(six(o2)[3], 0, 220, 60) and is(six(o2)[6], 0, 0, 0), "six = pack, no quad: the radio's battery")
+  L2.config(base({ six = "radio", buttons = "auto" }))
+  L2.step(5800, with(DIS, { pack = 1, tx = 0.2 }))
+  ok(is(six(o2)[1], 255, 140, 0) and is(six(o2)[3], 0, 0, 0), "six = radio: the radio's battery, amber under 30 %")
+  L2.config(base({ six = "pack", buttons = "auto" }))
+  L2.step(6000, with(DIS, { pack = 0.5, inUse = { true } }))
+  ok(o2.led[BTN] == "rel" and is(six(o2)[2], 0, 220, 60), "six = pack: a button set as a switch keeps the radio's colours")
+end
+-- Idle: a minute untouched on the ground, everything breathes dimmed; a stick, arming or PREARM wakes it at once
+do
+  local o2 = fake(); local L2 = newLights(o2)
+  L2.config(base({ buttons = "auto", switches = { { sw = "SA", look = { color = { 100, 100, 100 }, bright = 1 } } } }))
+  L2.step(0, DIS); L2.step(59000, DIS)
+  ok(is(o2.led[LEFT], 100, 100, 100), "idle: not before a minute")
+  L2.step(63000, DIS)
+  local v = o2.led[LEFT][1]
+  ok(v >= 14 and v <= 51 and o2.led[BTN][1] == v, "idle: rings and six breathe dimmed (" .. v .. ")")
+  local seen = {}
+  for t = 63100, 69000, 100 do L2.step(t, DIS); seen[o2.led[LEFT][1]] = true end
+  local n = 0; for _ in pairs(seen) do n = n + 1 end
+  ok(n > 5, "idle: the breath moves")
+  L2.step(69100, with(DIS, { ail = 600 }))
+  ok(is(o2.led[LEFT], 100, 100, 100), "idle: a stick wakes it at once")
+  L2.step(69200, DIS); L2.step(130000, DIS); L2.step(133000, DIS)
+  ok(o2.led[LEFT][1] < 60, "idle again after another minute")
+  L2.step(133100, with(DIS, { armed = true }))
+  ok(is(o2.led[LEFT], 0, 220, 60), "idle: arming shows the green at once, full")
+  L2.step(135300, with(DIS, { armed = true })); L2.step(200000, with(DIS, { armed = true }))
+  ok(is(o2.led[LEFT], 0, 100, 0), "never idle while armed")
+  L2.step(200100, DIS); L2.step(263000, DIS)
+  L2.step(263100, with(DIS, { prearm = true }))
+  ok(o2.led[LEFT][1] > 0 and o2.led[LEFT][2] > 0 and o2.led[LEFT][3] == 0, "idle: PREARM wakes it (amber)")
+  L2.step(264000, with(DIS, { switches = { SA = true } })); L2.step(330000, with(DIS, { switches = { SA = true } }))
+  L2.step(330100, DIS)
+  ok(is(o2.led[LEFT], 100, 100, 100), "idle: a switch wakes it")
+  L2.config(base({ idle = false })); L2.step(400000, DIS); L2.step(470000, DIS)
+  ok(is(o2.led[LEFT], 100, 100, 100), "idle off: stays as set")
+end
+-- Seasons: dates (Hanukkah moves each year, into January too), the show on the ground only, switches above it
+do
+  local L2 = newLights(fake())
+  local S = L2.seasonOf
+  ok(S(2026, 12, 4) == "hanukkah" and S(2026, 12, 12) == "hanukkah" and S(2026, 12, 13) == nil and S(2026, 12, 3) == nil, "seasons: Hanukkah 2026")
+  ok(S(2026, 12, 22) == "xmas" and S(2040, 12, 25) == "xmas" and S(2026, 12, 27) == nil, "seasons: Christmas")
+  ok(S(2027, 12, 24) == "hanukkah" and S(2028, 1, 1) == "hanukkah" and S(2028, 1, 2) == nil, "seasons: Hanukkah into January wins over Christmas")
+  ok(S(2026, 10, 31) == "halloween" and S(2026, 10, 24) == nil and S(2026, 6, 1) == nil and S(nil, 1, 1) == nil, "seasons: Halloween, other days none")
+  local o2 = fake(); L2 = newLights(o2)
+  L2.config(base({ buttons = "auto", switches = { { sw = "SA", look = { color = { 0, 0, 200 }, bright = 1 } } } }))
+  L2.season("halloween")
+  L2.step(0, DIS)
+  ok(not is(o2.led[LEFT], 100, 100, 100), "season: its show on the ground")
+  L2.step(100, with(DIS, { switches = { SA = true } }))
+  ok(is(o2.led[LEFT], 0, 0, 200), "season: a switch look stays above it")
+  L2.step(200, with(DIS, { armed = true })); L2.step(2300, with(DIS, { armed = true }))
+  ok(is(o2.led[LEFT], 0, 100, 0), "season: never in flight")
+  L2.season(nil); L2.step(2400, DIS)
+  ok(is(o2.led[LEFT], 100, 100, 100), "season off: the look again")
+  L2.season("nope"); L2.step(2500, DIS)
+  ok(is(o2.led[LEFT], 100, 100, 100), "unknown season: ignored")
+end
+-- Try: an In flight choice plays on the ground while TXled asks, and stops when it is cleared
+do
+  local o2 = fake(); local L2 = newLights(o2)
+  L2.config(base({ air = "heat", buttons = "auto" }))
+  L2.try("heat"); L2.step(0, with(DIS, { thr = 1024 }))
+  ok(o2.led[LEFT][1] == 255 and is(o2.led[RIGHT], 0, 100, 0), "try heat on the ground: the left ring fills with the throttle")
+  L2.try(nil); L2.step(100, with(DIS, { thr = 1024 }))
+  ok(is(o2.led[LEFT], 100, 100, 100), "try cleared: the ground choice again")
+  L2.try("laser"); ok(L2.tr == nil, "try: unknown choice ignored")
+  local c2 = L2.config({ seasons = true }); ok(c2.seasons == "off", "seasons: an old on/off value is off")
+  ok(L2.config({ seasons = "xmas" }).seasons == "xmas" and L2.config({}).seasons == "off", "seasons: one show, off by default")
+end
+-- The greeting: the rings and the six fill round in yellow, then fade out
+do
+  local o2 = fake(); local L2 = newLights(o2)
+  L2.config(base({ buttons = "auto" }))
+  L2.hello(243, 191, 45, true)
+  L2.step(0, DIS); L2.step(400, DIS)
+  local n = 0; for k = 0, 9 do if o2.led[LEFT + k][3] < 40 and o2.led[LEFT + k][1] > 120 then n = n + 1 end end
+  ok(n >= 3 and n <= 7 and o2.led[BTN][1] > 120 and o2.led[BTN + 5][1] == 0, "greeting: half way round at 0.4 s")
+  L2.step(900, DIS)
+  n = 0; for k = 0, 9 do if o2.led[LEFT + k][1] > 120 then n = n + 1 end end
+  ok(n == 10, "greeting: full at 0.9 s")
+  L2.step(1600, DIS)
+  ok(is(o2.led[LEFT], 100, 100, 100), "greeting: gone at 1.6 s, the look again")
 end
 print(fails == 0 and "all lights tests passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

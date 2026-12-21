@@ -23,6 +23,25 @@ for _, page in ipairs(list) do
   ok(not wgt.failed, page .. " runs without error " .. tostring(wgt.failed or ""))
   ok(most <= LIMIT, string.format("%-17s refresh %5d instructions (worst of 40)", page, most))
 end
+-- Nav (on for this quad only): built on the second tap of the first tab, then refreshed; off again = FLY as before
+do
+  wgt.goPage("FLY")
+  local c = wgt.st.craft or {}; wgt.st.craft = c
+  c.nav = "1"; wgt.goPage("FLY")
+  H.now = H.now + 5
+  local load = H.count(W.refresh, wgt, 0, nil)                 -- the first frame loads tab_nav.lua, the next builds
+  ok(load <= LIMIT, "FLY/NAV file load " .. load .. " instructions")
+  H.now = H.now + 5
+  local build = H.count(W.refresh, wgt, 0, nil)
+  local most = 0
+  for _ = 1, 40 do H.now = H.now + 5; most = math.max(most, H.count(W.refresh, wgt, 0, nil)) end
+  report[#report + 1] = { "FLY/NAV", build, most }
+  ok(wgt.navOn and build <= LIMIT and not wgt.failed, string.format("%-17s build %5d instructions, %3d objects", "FLY/NAV", build, H.objs))
+  ok(most <= LIMIT, string.format("%-17s refresh %5d instructions (worst of 40)", "FLY/NAV", most))
+  wgt.goPage("FLY"); c.nav = nil
+  ok(not wgt.navOn, "the first tab again: back to FLY")
+end
+
 -- one logged flight opened from CRAFT > Logs, then older / newer
 wgt.goPage("CRAFT"); wgt.goSub("CRAFT", "LOGS")
 for _ = 1, 30 do H.now = H.now + 5; W.refresh(wgt, 0) end

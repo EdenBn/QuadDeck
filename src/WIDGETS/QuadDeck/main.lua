@@ -27,29 +27,34 @@ local options = {
   { "Demo", BOOL, 0 },     -- sample data for the simulator and screenshots; never sends anything
   { "Summary", BOOL, 1 },  -- open the pack summary 30 s after landing (off = never opens by itself)
   { "TimerTip", BOOL, 0 }, -- CRAFT suggests a timer from this craft's usual air time
-  { "SagComp", BOOL, 0 },  -- FLY: small second line with the voltage at rest estimated from the sag
+  { "SagComp", BOOL, 1 },  -- FLY: small second line with the voltage at rest estimated from the sag
   { "ArmedPic", BOOL, 0 }, -- your own picture while armed (img/armed/<craft>.png or all.png)
   -- last: EdgeTX keeps option values by position, so a new one goes at the end
   { "DemoCraft", VALUE, 1, 1, 3 }, -- which sample craft: 1 whoop (1S LiHV), 2 5" freestyle (6S), 3 7" long range (6S LiHV, GPS)
 }
 
-local VERSION = "0.13.0"
+local VERSION = "0.14.0"
 -- tested with (newer: everything runs, writes stay behind the layout check)
 local TESTED = { etx = "2.12", elrs = 4, api = 1.49 }
 
 -- settings: CRAFT > Settings (settings.txt) win over the widget options, which stay as first-run defaults
+-- on unless turned off in settings (older models keep SagComp 0 in their widget options, so these win over them)
+local SET_ON = { SagComp = 1, TabLock = 1, TabName = 1, HeatChip = 1 }
 local function opt(wgt, k)
   local v = wgt.set and wgt.set[k]
   if v ~= nil and v ~= "" then return tonumber(v) end
-  return wgt.options[k]
+  return SET_ON[k] or wgt.options[k]
 end
 
 ---------------------------------------------------------------- colours
 local C = {}                       -- filled in place: the tab files keep this same table
-local function initColors()
+-- the accent, picked in setup (settings "Accent"; the EdgeTX theme gets the same colour): none of them is a status colour
+local ACCENTS = { [0] = { 243, 191, 45 }, { 94, 200, 229 }, { 255, 110, 170 }, { 170, 145, 250 }, { 235, 235, 235 } }
+local function initColors(a)
   local c = lcd.RGB
+  local ac = ACCENTS[a] or ACCENTS[0]
   local t = { bg = c(28, 28, 28), surface = c(46, 46, 46), rule = c(66, 66, 66), text = c(235, 235, 235),
-        muted = c(168, 168, 168), dis = c(110, 110, 110), accent = c(243, 191, 45), ok = c(46, 180, 90),
+        muted = c(168, 168, 168), dis = c(110, 110, 110), accent = c(ac[1], ac[2], ac[3]), ok = c(46, 180, 90),
         warn = c(255, 140, 26), err = c(200, 16, 46), errText = c(255, 122, 138), info = c(46, 155, 243),
         dark = c(28, 28, 28), white = c(255, 255, 255), okInk = c(13, 36, 22),
         warnDark = c(160, 78, 0), errDark = c(160, 13, 37) }
@@ -1173,12 +1178,27 @@ local function safeWrite(wgt, j, done, step)
 end
 
 -- a tile: title, one line of what is there now, tap opens it (off = greyed, no tap)
-local function tile(x, y, w, h, title, sub, fn, off)
+-- fig() = { "670", "°/s" }: the one value that matters, large at the foot of the tile (an instrument, not a button)
+-- one line of text in w px: a longer one is cut with "..."
+local function fit(s, w, f)
+  if textW(s, f) <= w then return s end
+  local k = #s
+  while k > 1 and textW(string.sub(s, 1, k) .. "...", f) > w do k = k - 1 end
+  return string.sub(s, 1, k) .. "..."
+end
+local function tile(x, y, w, h, title, sub, fn, off, fig)
   hit(x, y, w, h, off and function() end or fn)
   box(x, y, w, h, C.surface, 8)
+  if type(title) == "string" then title = fit(title, w - 60, F_B + BOLD) end   -- clear of the dot and chevron
   text(x + 10, y + 8, w - 20, title, F_B + BOLD, off and C.muted or C.text)
   text(x + 10, y + 34, w - 20, sub, F_S, C.muted)
-  if not off then text(x + w - 22, y + 8, 14, ">", F_B, C.muted) end
+  if fig and h >= 110 then                       -- fig: a function, read live like the line above
+    local function num() local f = fig(); return f and f[1] or "" end
+    text(x + 10, y + h - 50, w - 20, num, F_V, C.text)
+    local u = text(x + 14, y + h - 30, w - 24, function() local f = fig(); return f and f[2] or "" end, F_S, C.muted)
+    live(u, "x", function() return x + 14 + textW(num(), F_V) end)
+  end
+  if not off then icon(x + w - 24, y + 12, "chev_w") end
 end
 
 -- the row on top of a sub-page opened from tiles: "< Tab" and the sub-page's name
@@ -1190,7 +1210,7 @@ end
 
 local function backRow(wgt, page, label, title)
   button(4, 4, 84, 36, "< " .. label, function() wgt.goSub(page, nil) end, C.surface, C.text, F_S)
-  text(90, 12, 300, title, F_B + BOLD, C.text)
+  text(100, 12, 300, title, F_B + BOLD, C.text)
 end
 
 local POS = { [0] = "up", "mid", "down" }
@@ -1216,6 +1236,23 @@ local function simAskOverlay(wgt, W, H)
     wgt.ltPick = nil; wgt.simAsk = a == "arm" and not wgt.set.simReset and "reset" or nil; wgt.dirty = true
   end, C.surface, C.text)
 end
+-- a season's show plays: one quiet bar above the tabs, Keep or Turn off (off for this season; Settings has Seasons)
+local SSN = { hanukkah = "Hanukkah", xmas = "Christmas", halloween = "Halloween" }
+local function seasonBar(wgt, W, H)
+  local z = wgt.ssn
+  if not z or z.seen or wgt.pick then return end
+  local y = H - 100
+  box(2, y - 2, W - 4, 52, C.bg, 12)                 -- a gap round it: it floats above the page
+  box(4, y, W - 8, 48, C.rule, 10)
+  box(5, y + 1, W - 10, 46, C.surface, 9)
+  text(16, y + 6, W - 230, SSN[z.n] .. " lights", F_B + BOLD, C.text)
+  text(16, y + 26, W - 230, "On the rings today, on the ground", F_S, C.muted)
+  button(W - 210, y + 6, 96, 36, "Keep", function() z.seen = true; wgt.dirty = true end, C.rule, C.text, F_S)
+  button(W - 108, y + 6, 96, 36, "Turn off", function()
+    wgt.set.ssnOff = z.n .. z.y; store.save("settings", wgt.set)
+    wgt.ssn = nil; if wgt.lt then wgt.lt.season(nil) end; wgt.dirty = true
+  end, C.rule, C.text, F_S)
+end
 local function pickOverlay(wgt, W, H)
   local pk = wgt.pick
   if not pk then return end
@@ -1234,8 +1271,14 @@ local function pickOverlay(wgt, W, H)
     if mine then box(x + 1, y + 1, bw - 2, bh - 2, C.bg, 5) end
     K.hits[#K.hits][7] = o[1]
     if on then K.ringAt = #K.hits end
-    text(x + 6, y + (o[3] and floor(bh / 2) - 18 or floor(bh / 2) - 10), bw - 12, o[1], F_B, on and C.dark or C.text, CENTER)
-    if o[3] then text(x + 6, y + floor(bh / 2) + 2, bw - 12, o[3], F_S, on and C.dark or C.muted, CENTER) end
+    if o[5] then                                       -- o[5]: a picture of the choice, right; name and line left
+      text(x + 10, y + floor(bh / 2) - 19, bw - 100, o[1], F_B, on and C.dark or C.text)
+      if o[3] then text(x + 10, y + floor(bh / 2) + 2, bw - 100, o[3], F_S, on and C.dark or C.muted) end
+      mk("image", { x = x + bw - 82, y = y + floor((bh - 24) / 2), w = 72, h = 24, file = o[5] })
+    else
+      text(x + 6, y + (o[3] and floor(bh / 2) - 18 or floor(bh / 2) - 10), bw - 12, o[1], F_B, on and C.dark or C.text, CENTER)
+      if o[3] then text(x + 6, y + floor(bh / 2) + 2, bw - 12, o[3], F_S, on and C.dark or C.muted, CENTER) end
+    end
   end
   if pk.note then text(8, 60 + math.ceil(n / cols) * (bh + 6) + 6, W - 16, pk.note, F_S, C.muted) end
 end
@@ -1477,13 +1520,13 @@ end
 ---------------------------------------------------------------- tab files
 -- each tab_*.lua is loaded the first time its tab opens (RAM, and main's 200-locals limit), with this kit
 local UI = { C = C, K = K, P = P, T = T, F_S = F_S, F_B = F_B, F_T = F_T, floor = floor, min = min, max = max,
-  box = box, text = text, button = button, cover = cover, hit = hit, icon = icon, live = live, store = store,
+  box = box, text = text, button = button, cover = cover, hit = hit, icon = icon, live = live, store = store, mk = mk,
   backRow = backRow, tile = tile, forgetPreset = function(wgt) wgt.qpUid = nil end, F_V = F_V, FINDF = FINDF, SIMNAME = SIMNAME, elrsPowers = elrsPowers,
   findRestore = findRestore, fsx = fsx, margin = margin, modCheckNow = modCheckNow, safeWrite = safeWrite,
   simKind = simKind, FL = FL, TESTED = TESTED, VERSION = VERSION, X = X, auxName = auxName,
   craftTips = craftTips, fmtTime = fmtTime, hist = hist, knownCrafts = knownCrafts, moved = moved, opt = opt,
   packCells = packCells, rangeOf = rangeOf, swLabel = swLabel, switchPill = switchPill, today = today, pageSummary = pageSummary,
-  chUs = chUs, rangeOn = rangeOn, switchRows = switchRows }
+  chUs = chUs, rangeOn = rangeOn, switchRows = switchRows, tlm = tlm, fit = fit }
 local TABF = {}
 local function tab(name)
   UI.usbStart, UI.lightsGet, UI.lightsOwn, UI.lightsSave = usbStart, lightsGet, lightsOwn, lightsSave   -- set further down
@@ -1498,7 +1541,10 @@ end
 ---------------------------------------------------------------- build / refresh
 local function build(wgt)
   local W, H = LCD_W, LCD_H
-  local tn = wgt.page ~= "FLY" and string.lower(wgt.page)
+  local ac = opt(wgt, "Accent") or 0
+  if wgt.accent ~= ac then wgt.accent = ac; initColors(ac) end
+  local nav = wgt.page == "FLY" and wgt.navOn and wgt.st.craft and wgt.st.craft.nav == "1"
+  local tn = wgt.page ~= "FLY" and string.lower(wgt.page) or nav and "nav"
   if tn and not TABF[tn] then tab(tn); wgt.dirty = true; return end   -- the tab's file loads in this frame, its screen builds in the next
   lvgl.clear()
   for k in pairs(K) do K[k] = nil end
@@ -1514,6 +1560,7 @@ local function build(wgt)
     K.building = false
     return
   elseif S then pageSummary(wgt, W, H, S)
+  elseif nav then tab("nav").page(wgt, W, H)
   elseif wgt.page == "FLY" then pageFly(wgt, W, H)
   elseif wgt.page == "CRAFT" then tab("craft").page(wgt, W, H)
   elseif wgt.page == "SWITCHES" then tab("switches").page(wgt, W, H)
@@ -1524,6 +1571,7 @@ local function build(wgt)
   if wgt.page == "TUNE" then tab("tune").overlay(wgt, W, H) end
   if wgt.page == "LINK" then tab("link").overlay(wgt, W, H); tab("link").vtx(wgt, W, H) end
   if wgt.page == "CRAFT" then tab("craft").cal(wgt, W, H); tab("craft").wizard(wgt, W, H) end
+  seasonBar(wgt, W, H)
   pickOverlay(wgt, W, H)
   simAskOverlay(wgt, W, H)
   if lvgl.isFullScreen and not lvgl.isFullScreen() then           -- touch is off until the user opens full screen
@@ -1531,6 +1579,7 @@ local function build(wgt)
     cover(W, H, y)
     if not wgt.st.armed then                                      -- hold to open: EdgeTX's own long press
       local cy = floor(H / 2)
+      mk("image", { x = 0, y = 0, w = W, h = H, file = DIR .. "img/topo.png" })   -- faint map lines, this screen only
       mk("image", { x = floor((W - 80) / 2), y = cy - 118, w = 80, h = 80, file = DIR .. "img/logo_80.png" })
       local wq, wd = textW("Quad", F_T), textW("Deck", F_T)
       text(floor((W - wq - wd) / 2), cy - 30, wq + 4, "Quad", F_T, C.text)
@@ -1745,6 +1794,31 @@ local function lightsTick(wgt)
   if wgt.ltShowUntil and (st.armed or wgt.page ~= "CRAFT" or wgt.sub.CRAFT ~= "LIGHTS") then   -- a theme show runs
     wgt.ltShowUntil = nil; if not wgt.ltEdit then Lt.preview(nil) end                           -- while TXled is open
   end
+  -- the greeting, once at start on the ground; a season's show if today is one (and not turned off for it)
+  if not wgt.ltBoot and cfg.on then
+    wgt.ltBoot = true
+    if not st.armed then
+      Lt.hello(243, 191, 45, true)
+      local d = getDateTime and getDateTime()
+      local n = cfg.seasons ~= "off" and d and Lt.seasonOf(d.year, d.mon, d.day)
+      if n and cfg.seasons ~= "all" and cfg.seasons ~= n then n = nil end
+      if n and (wgt.set or {}).ssnOff ~= n .. d.year then Lt.season(n); wgt.ssn = { n = n, y = d.year }; wgt.dirty = true end
+    end
+  end
+  if wgt.ssn and cfg.seasons ~= "all" and cfg.seasons ~= wgt.ssn.n then wgt.ssn = nil; Lt.season(nil); wgt.dirty = true end
+  if wgt.ssn and st.armed and not wgt.ssn.seen then wgt.ssn.seen = true; wgt.dirty = true end   -- arming = Keep (the show is ground only)
+  -- a profile changed (a switch, Betaflight, TUNE): the "done" flash, on the ground (STATUS_EX: 1-5 s)
+  local fs = st.link == "up" and st.fc and st.fc.status
+  local pk = fs and fs.pidProfile and (fs.pidProfile .. "/" .. tostring(fs.rateProfile)) or nil
+  if pk and wgt.ltProf and pk ~= wgt.ltProf and not st.armed then Lt.flash(true) end
+  wgt.ltProf = pk
+  local sk = simKind(wgt) ~= nil                       -- a sim session starts: the same flash (needs "In a sim" on)
+  if sk and wgt.ltSim == false then Lt.flash(true) end
+  wgt.ltSim = sk
+  -- trying an In flight choice (TXled): a few seconds on the ground, while that page is open
+  if wgt.ltTry and (st.armed or wgt.page ~= "CRAFT" or wgt.sub.CRAFT ~= "LIGHTS" or getTime() - wgt.ltTry > 800) then
+    wgt.ltTry = nil; Lt.try(nil)
+  end
   -- hello: once per connect, when the quad is known; a drop under 3 s is not a new connect
   if st.link == "up" then
     wgt.ltLost = nil
@@ -1753,7 +1827,10 @@ local function lightsTick(wgt)
     wgt.ltLost = wgt.ltLost or wgt.now
     if wgt.now - wgt.ltLost > 300 then wgt.ltHi = nil end
   end
-  if wgt.dirty or (K and K.later[1]) then return end    -- a screen build frame: the LEDs wait a frame (CPU limit)
+  if (wgt.dirty or (K and K.later[1])) and (wgt.ltWait or 0) < 2 then   -- a screen build frame: the LEDs wait a frame
+    wgt.ltWait = (wgt.ltWait or 0) + 1; return                               -- (CPU limit), never more than 2 in a row
+  end
+  wgt.ltWait = 0
   local sw = {}
   for _, e in ipairs(cfg.switches) do sw[e.sw] = swPos(string.sub(e.sw, 1, -2)) == tonumber(string.sub(e.sw, -1)) end
   local cells = packCells(wgt)
@@ -1767,7 +1844,12 @@ local function lightsTick(wgt)
   if rs and not wgt.simRs and simArmed then Lt.armedAt = wgt.now * 10 end   -- reset in the sim: the green "go" again
   wgt.simRs = rs
   Lt.step(wgt.now * 10, { armed = st.armed or simArmed or false, prearm = pre and rangeOn(pre) or false, failsafe = st.failsafe, link = i.link, thr = i.thr, ail = i.ail, ele = i.ele,
-    rud = i.rud, pack = pc and max(0, min(1, (pc - 3.3) / 0.9)), lq = i.link and i.lq, sats = i.link and i.sats,
+    rud = i.rud, pack = pc and max(0, min(1, (pc - 3.3) / 0.9)), tx = cfg.six ~= "follow" and (function()
+      local g = getGeneralSettings and getGeneralSettings() or {}
+      local lo, hi = g.battMin or 6.0, g.battMax or 8.4
+      if not (hi > lo and lo > 2 and hi < 20) then lo, hi = 6.0, 8.4 end   -- as the bar's radio battery
+      return i.txV and i.txV > 0 and max(0, min(1, (i.txV - lo) / (hi - lo))) or nil
+    end)() or nil, lq = i.link and i.lq, margin = i.link and margin(i), sats = i.link and i.sats,
     switches = sw, sim = sim,
     inUse = wgt.ltInUse, btn = cfg.buttons == "all" and (function()
       local t = {}           -- SW1-SW6 "on": only a button the model uses as a switch (set to None = never on)
@@ -2173,6 +2255,7 @@ local function create(zone, opts)
   wgt.sub = { SWITCHES = "MODES" }
   function wgt.goSub(page, sub)
     if page == "TUNE" and (sub == "RATES" or sub == "PIDS" or sub == "FILTERS") then wgt.tune.view = sub end
+    if wgt.sub[page] ~= sub then wgt.setView = nil end
     if wgt.lt and wgt.sub[page] ~= sub then wgt.lt.nav(false) end   -- the free buttons blink once
     wgt.sub[page] = sub; wgt.dirty = true
   end
@@ -2188,6 +2271,9 @@ local function create(zone, opts)
   function wgt.focusForTest() return foc.i and K.hits[foc.i] end
   function wgt.goPage(name)
     if wgt.tune.phase == "busy" then return end                  -- a write in progress finishes first
+    if name == "FLY" and wgt.page == "FLY" and wgt.st.craft and wgt.st.craft.nav == "1" then   -- again: Flight / Nav
+      wgt.navOn = not wgt.navOn; wgt.dirty = true; return
+    end
     if name == wgt.page and SUBS[name] then                     -- the open tab again: back to its first view
       return wgt.goSub(name, name == "SWITCHES" and "MODES" or nil)
     end

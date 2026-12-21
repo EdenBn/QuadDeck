@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · QuadDeck</title>
+<meta name="description" content="Change QuadDeck's settings from the browser, with a drawn radio that shows each one before anything is written to the card.">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="media/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
+<link rel="stylesheet" href="site.css">
+<style>
+/* settings: the list on the left, the drawn radio on the right shows each value as the radio would */
+.sett { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap: var(--space-md) var(--gap-columns); align-items: start; padding-block: var(--space-lg) var(--space-3xl); }
+.sett > .col { grid-column: 1; }
+.sett > .stage { grid-column: 2; grid-row: 1 / span 2; }
+/* the sections: a side list on wide screens, a row of links above the list otherwise */
+.toc { grid-column: 1; display: flex; gap: var(--space-2xs); overflow-x: auto; position: sticky; top: 61px; z-index: 2; background: var(--color-paper); padding-block: var(--space-xs); scrollbar-width: none; }
+.toc a { flex-shrink: 0; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 var(--space-sm); border: 1px solid var(--color-rule); border-radius: var(--radius-control); color: var(--color-muted); text-decoration: none; font-size: var(--text-sm); }
+.toc a:hover, .toc a[aria-current="true"] { color: var(--color-ink); border-color: var(--color-ink-2); }
+.toc .n { font-size: var(--text-xs); color: var(--color-accent); }
+.sec { scroll-margin-top: 120px; }
+.sec h2 { font-size: var(--text-md); margin: var(--space-xl) 0 var(--space-2xs); }
+.sec h2:focus { outline: none; }
+.sec .sub { font-size: var(--text-sm); color: var(--color-muted); margin: 0 0 var(--space-xs); }
+details.adv { margin-top: var(--space-sm); }
+details.adv summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); color: var(--color-ink-2); border-radius: var(--radius-control); }
+details.adv summary .n { color: var(--color-accent); }
+@media (min-width: 75rem) {
+  .sett { grid-template-columns: 11rem minmax(0, 26rem) minmax(0, 1fr); }
+  .sett > .col { grid-column: 2; grid-row: 1 / span 2; }
+  .sett > .stage { grid-column: 3; }
+  .toc { grid-row: 1; flex-direction: column; overflow: visible; top: 85px; background: none; }
+  .toc a { border-color: transparent; }
+  .toc a[aria-current="true"] { border-color: var(--color-rule); background: var(--color-paper-2); }
+}
+.sett h1 { font-family: var(--font-display); font-size: var(--text-display-s); line-height: 1.02; letter-spacing: var(--tracking-display); margin: 0 0 var(--space-sm); }
+.sett .lead { color: var(--color-ink-2); margin: 0 0 var(--space-md); }
+.card-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; margin-bottom: var(--space-lg); }
+.card-row .state { font-size: var(--text-sm); color: var(--color-muted); }
+.grp-t { font-size: var(--text-sm); color: var(--color-muted); font-weight: 400; margin: var(--space-sm) 0 var(--space-xs); }
+.grp { background: var(--color-paper-2); border: 1px solid var(--color-rule); border-radius: var(--radius-card); overflow: hidden; }
+.it { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-sm); align-items: center; padding: var(--space-xs) var(--space-sm); min-height: 56px; border-top: 1px solid var(--color-rule); }
+.it:first-child { border-top: 0; }
+.it:focus-within { box-shadow: inset 3px 0 0 var(--color-accent); }
+.it .l { font-size: var(--text-md); }
+.it .s { font-size: var(--text-sm); color: var(--color-muted); }
+.it .was { font-size: var(--text-xs); color: var(--color-muted); }
+.seg { display: inline-flex; background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: var(--radius-control); padding: 2px; }
+.seg button { background: none; border: 0; color: var(--color-muted); font: inherit; font-size: var(--text-sm); padding: 6px 10px; border-radius: 4px; cursor: pointer; min-height: 32px; }
+.seg button[aria-pressed="true"] { background: var(--color-paper-3); color: var(--color-ink); }
+.seg button:focus-visible, .sw:focus-visible, select:focus-visible, .btn:focus-visible, .ghost:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.it.chg .seg button[aria-pressed="true"], .it.chg select { color: var(--color-accent); }
+.swatch { display: flex; gap: var(--space-2xs); }
+.swatch button { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--color-paper-2); background: var(--c); box-shadow: 0 0 0 1px var(--color-rule); cursor: pointer; padding: 0; }
+.swatch button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--color-ink); }
+.swatch button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+select { font: inherit; font-size: var(--text-sm); background: var(--color-paper); color: var(--color-ink); border: 1px solid var(--color-rule); border-radius: var(--radius-control); padding: 6px 8px; min-height: 32px; }
+.sw { width: 44px; height: 26px; border-radius: 13px; background: var(--color-paper-3); border: 0; position: relative; cursor: pointer; flex-shrink: 0; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-ink); transition: transform var(--dur-short) var(--ease-out); }
+.sw[aria-checked="true"] { background: var(--color-accent); }
+.sw[aria-checked="true"]::after { transform: translateX(18px); background: var(--color-accent-ink); }
+.sw:disabled, .seg button:disabled, select:disabled { cursor: not-allowed; opacity: 0.55; }
+.save { position: sticky; bottom: 0; z-index: 2; margin-top: var(--space-lg); padding: var(--space-sm) 0; background: var(--color-paper); border-top: 1px solid var(--color-rule); }
+.diff { font-size: var(--text-sm); color: var(--color-muted); margin: 0 0 var(--space-sm); padding: 0; list-style: none; max-height: 5.5rem; overflow-y: auto; }
+.diff li { display: flex; justify-content: space-between; gap: var(--space-sm); padding: 2px 0; }
+.diff b { color: var(--color-ink); font-weight: 400; }
+.diff em { font-style: normal; color: var(--color-accent); }
+.act { display: flex; gap: var(--space-xs); align-items: center; flex-wrap: wrap; }
+.btn { background: var(--color-accent); color: var(--color-accent-ink); border: 0; border-radius: var(--radius-control); padding: 10px 16px; font: inherit; font-weight: 700; cursor: pointer; min-height: 44px; }
+.ghost { background: none; color: var(--color-ink); border: 1px solid var(--color-rule); border-radius: var(--radius-control); padding: 9px 14px; font: inherit; cursor: pointer; min-height: 44px; }
+.btn:disabled, .ghost:disabled { opacity: 0.5; cursor: not-allowed; }
+.why { font-size: var(--text-xs); color: var(--color-muted); margin: var(--space-xs) 0 0; }
+.msg { font-size: var(--text-sm); margin: var(--space-xs) 0 0; }
+.msg.err { color: var(--color-error); } .msg.ok { color: var(--color-success); }
+.stage { position: sticky; top: 72px; display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); min-width: 0; }
+.stage .where { font-size: var(--text-sm); color: var(--color-muted); }
+.stage .where b { color: var(--color-ink); font-weight: 400; }
+.stage svg { width: 100%; max-width: 640px; height: auto; display: block; }
+.stage .legend { font-size: var(--text-xs); color: var(--color-muted); text-align: center; }
+.empty { color: var(--color-muted); font-size: var(--text-sm); padding: var(--space-sm); }
+@media (max-width: 60rem) {
+  .sett { grid-template-columns: minmax(0, 1fr); }
+  .sett > .stage { grid-column: 1; grid-row: 1; position: relative; top: 0; }
+  .toc { grid-row: 2; }
+  .stage svg { max-width: 22rem; }
+  .it { grid-template-columns: minmax(0, 1fr); }
+  .it:has(.sw) { grid-template-columns: minmax(0, 1fr) auto; }
+  .seg { flex-wrap: wrap; }
+  .stage .legend { display: none; }
+}
+@media (max-width: 30rem) { .px, .toc .w { display: none; } .diff { max-height: 2.8rem; } .toc a { padding: 0 var(--space-xs); } }
+@media (prefers-reduced-motion: reduce) { .sw::after { transition: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><div class="container bar-in">
+  <a class="mark" href="./" aria-label="QuadDeck home"><img src="media/logo.png" alt="" width="32" height="32"><span class="name">Quad<span>Deck</span></span></a>
+  <nav aria-label="Main"><a href="./#how">How it works</a><a href="setup.html">Set up</a><a href="guide/">Guide</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a></nav>
+</div></header>
+
+<main id="main" class="container sett">
+  <nav class="toc" id="toc" aria-label="Sections"></nav>
+  <section class="col" aria-labelledby="t">
+    <h1 id="t">Settings</h1>
+    <p class="lead">What is slow to set on the radio's small screen, set here. The radio beside each one shows what it does; nothing is written until you save.</p>
+    <div class="card-row">
+      <button class="ghost" id="pick" type="button">Open the radio's card</button>
+      <span class="state" id="cardState" aria-live="polite">Example values until you open the card</span>
+    </div>
+    <p class="why" id="noapi" hidden>Opening the card needs Chrome or Edge on a computer. Here you can look at the settings and the radio, not save.</p>
+    <div id="list"></div>
+    <div class="save">
+      <ul class="diff" id="diff" aria-live="polite"></ul>
+      <div class="act">
+        <button class="btn" id="save" type="button" disabled>Save to the card</button>
+        <button class="ghost" id="undo" type="button" disabled>Undo</button>
+      </div>
+      <p class="why" id="why">Open the radio's card first</p>
+      <p class="msg" id="msg" role="status"></p>
+    </div>
+    <p class="why" id="where2">Writes only files in /WIDGETS/QuadDeck/ and keeps the old one beside it (.bak). The radio reads them the next time the widget starts.</p>
+  </section>
+  <section class="stage" aria-label="Preview">
+    <div class="seg" role="group" aria-label="Radio">
+      <button type="button" id="rTouch" aria-pressed="true">Touch radio<span class="px">, 480×320</span></button>
+      <button type="button" id="rKeys" aria-pressed="false">Keys radio<span class="px">, 128×64</span></button>
+    </div>
+    <div class="where" id="where"></div>
+    <svg id="radio" viewBox="0 0 640 520" role="img" aria-label="A radio drawn flat, showing the setting you are changing"></svg>
+    <p class="legend" id="legend"></p>
+  </section>
+</main>
+<script>
+/*QDSETTINGS*/
+/*SETTINGS*/
+</script>
+</body>
+</html>

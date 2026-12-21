@@ -159,19 +159,25 @@ local function tuneHome(wgt, W, H)
   local list = {
     { "Rates", function() local r = tu.rates; if not r then return st.link == "up" and "reading..." or "connect a craft" end
         local m = T.curve(r.type, r.bytes, 1, 1)
-        return "Rates Type " .. tostring(r.type or "?") .. (m and (" - roll max " .. floor(m + 0.5) .. "°/s") or "") end, "RATES" },
+        local tn = tostring(r.type or "?"); return string.upper(string.sub(tn, 1, 1)) .. string.lower(string.sub(tn, 2)) .. ", roll max" end, "RATES", nil,
+      function() local r = tu.rates; local m = r and T.curve(r.type, r.bytes, 1, 1); return m and { tostring(floor(m + 0.5)), "°/s" } end },
     { "PIDs", function() local p = tu.simple; if not p then return st.link == "up" and "reading..." or "connect a craft" end
-        return p.on and ("PID Tuning " .. (T.PIDMODE[p.bytes[1]] or "on")) or "PID Tuning OFF (read-only)" end, "PIDS" },
+        return p.on and "PID Tuning, sliders" or "PID Tuning off (read-only)" end, "PIDS", nil,
+      function() local p = tu.simple; return p and { p.on and (T.PIDMODE[p.bytes[1]] or "On") or "Off" } end },
     { "Filters", function() local p = tu.simple; if not p then return st.link == "up" and "reading..." or "connect a craft" end
-        return "Gyro " .. T.filtShow(T.FILT[2], p.bytes[37]) .. (p.bytes[36] == 1 and "" or " (off)") .. "  D " .. T.filtShow(T.FILT[4], p.bytes[19]) .. (p.bytes[18] == 1 and "" or " (off)") end, "FILTERS" },
-    { "Profiles", function() return s2 and ("PID Profile " .. s2.pidProfile .. " - Rate Profile " .. s2.rateProfile) or "-" end, "PROFILES" },
-    { "History", nBak > 0 and (nBak .. " backup" .. (nBak > 1 and "s" or "") .. " - restore") or "no changes yet", "HISTORY" },
+        return "Gyro" .. (p.bytes[36] == 1 and "" or " (off)") .. ", D " .. T.filtShow(T.FILT[4], p.bytes[19]) .. (p.bytes[18] == 1 and "" or " (off)") end, "FILTERS", nil,
+      function() local p = tu.simple; return p and { T.filtShow(T.FILT[2], p.bytes[37]), "gyro" } end },
+    { "Profiles", function() return s2 and "PID and rate profile" or "-" end, "PROFILES", nil,
+      function() return s2 and { s2.pidProfile .. " / " .. s2.rateProfile } end },
+    { "History", nBak > 0 and "backups to restore" or "no changes yet", "HISTORY", nil, function() return nBak > 0 and { tostring(nBak) } end },
   }
   local y0 = trialStrip(wgt, W, 6) and 48 or 6
-  local cw, ch = floor((W - 8 - 12) / 3), floor((H - 46 - y0 - 6 - 6) / 2)
-  for k, t in ipairs(list) do
-    local x, y = 4 + ((k - 1) % 3) * (cw + 6), y0 + floor((k - 1) / 3) * (ch + 6)
-    tile(x, y, cw, ch, t[1], t[2], function() wgt.goSub("TUNE", t[3]) end, t[4])
+  local ch = floor((H - 46 - y0 - 6 - 6) / 2)
+  for k, t in ipairs(list) do                    -- no holes: the last row's tiles share its width
+    local r, i = floor((k - 1) / 3), (k - 1) % 3
+    local n = min(3, #list - r * 3)
+    local cw = floor((W - 8 - (n - 1) * 6) / n)
+    tile(4 + i * (cw + 6), y0 + r * (ch + 6), cw, ch, t[1], t[2], function() wgt.goSub("TUNE", t[3]) end, t[4], t[5])
   end
 end
 local function tuneProfiles(wgt, W, H)

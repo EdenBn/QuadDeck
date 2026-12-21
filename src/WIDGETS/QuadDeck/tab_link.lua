@@ -360,7 +360,7 @@ local function pageFind(wgt, W, H)
   local gx, gy, gw, gh = 12, 126, lw - 16, H - 46 - 44 - 126 - 6
   box(gx, gy, gw, gh, C.bg, 4)
   local bars, bw1 = {}, floor((gw - 4) / 30)
-  for k = 1, 30 do bars[k] = box(gx + 2 + (k - 1) * bw1, gy + gh - 3, bw1 - 1, 1, C.info) end   -- a bar a second, taller = closer
+  for k = 1, 30 do bars[k] = box(gx + 2 + (k - 1) * bw1, gy + gh - 3, bw1 - 1, 1, C.text) end   -- a bar a second, taller = closer
   live({ set = function(_, t)                     -- all 30 at once, only when a new sample arrives (once a second)
     local sp = t.n and (S().spark or {}) or {}
     for k = 1, 30 do

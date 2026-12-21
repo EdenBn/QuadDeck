@@ -1,19 +1,21 @@
 "use strict";
 var FILES = /*FILES*/{};
 var $ = function (id) { return document.getElementById(id); };
-var S = { sd: null, radio: null, models: [], text: {}, src: null, update: null, rings: null, free: [], ledOff: true, six: null };
+var S = { sd: null, radio: null, models: [], text: {}, src: null, update: null, rings: null, free: [], ledOff: true, six: null, accent: 0 };
 
 function step(n) {
-  for (var i = 0; i <= 5; i++) $("s" + i).hidden = i !== n;
-  [].forEach.call($("steps").children, function (li, i) { li.className = i === n ? "on" : i < n ? "done" : ""; });
-  $("steps").setAttribute("aria-label", "Step " + (n + 1) + " of 6");
+  for (var i = 0; i <= 6; i++) $("s" + i).hidden = i !== n;
+  if (n < 6) {                                   // 6: versions and updates, a side page off the radio's step
+    [].forEach.call($("steps").children, function (li, i) { li.className = i === n ? "on" : i < n ? "done" : ""; });
+    $("steps").setAttribute("aria-label", "Step " + (n + 1) + " of 6");
+  }
   if (window.scrollY > 200) window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   RIG.n = n; if (RIG.r && RIG.awake) RIG.r.focus(LIT[n]);
   var h = $("s" + n).querySelector("h1, h2"); if (h && n) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 
 // what each step is about stays lit: the switches it read, the screen for the model, the rings for the lights
-var LIT = [[], ["SA", "SB", "SC", "SD", "SE", "SF"], ["screen"], ["L", "R", "keys"], [], ["screen"]];
+var LIT = [[], ["SA", "SB", "SC", "SD", "SE", "SF"], ["screen"], ["L", "R", "keys"], [], ["screen"], []];
 // the radio, drawn: a TX15 asleep until the card is read, then the detected radio wakes with the lights' hello
 var RIG = { r: null, leds: null, mk: null, specs: null };
 Promise.all([import("./radio2d.js"), import("./radios.js")]).then(function (m) {
@@ -24,7 +26,7 @@ function draw(spec) {
   var rig = $("rig"), old = rig.querySelector("svg"); if (old) old.remove();
   RIG.r = RIG.mk(rig, spec, spec.board === "tx15" ? { view: [0, 0, 1100, 1180] } : {}); RIG.spec = spec;
   RIG.r.el.classList.add("flat"); RIG.r.focus(LIT[RIG.n || 0]);
-  if (!RIG.leds) { RIG.leds = window.QDLeds(rig, "v=1\non=1\nov.arm=1\n"); RIG.leds.onLed(function (i, r, g, b) { if (RIG.awake && !(RIG.noRings && i < 20)) RIG.r.led(i, r, g, b); }); }
+  if (!RIG.leds) { RIG.leds = window.QDLeds(rig, "v=1\non=1\nground=look\nair=look\n"); RIG.leds.onLed(function (i, r, g, b) { if (RIG.awake && !(RIG.noRings && i < 20)) RIG.r.led(i, r, g, b); }); }
   RIG.r.state({ link: false });
 }
 function wake(board) {
@@ -57,7 +59,8 @@ $("pickSd").onclick = async function () {
     for await (var [n, h] of sd.entries()) if (h.kind === "directory") top.push(n);
     if (top.indexOf("RADIO") < 0 || top.indexOf("MODELS") < 0) throw new Error("That folder has no RADIO and MODELS folders. Choose the radio's SD card itself.");
     var radioYml = await readText(await dirOf(sd, "RADIO"), "radio.yml");
-    S.sd = sd; S.radio = QD.radioInfo(radioYml, top);
+    S.sd = sd; S.radio = QD.radioInfo(radioYml, top); S.radioYml = radioYml; S.theme = QD.themeOf(radioYml);
+    S.themeWas = null; try { S.themeWas = (await readText(await dirOf(await dirOf(sd, "THEMES"), "QuadDeck"), "was.txt")).trim() || null; } catch (e) { }
     var md = await dirOf(sd, "MODELS"); S.models = []; S.text = {};
     for await (var [mn, mh] of md.entries()) {
       if (mh.kind !== "file" || !/^model\d+\.yml$/.test(mn)) continue;
@@ -70,6 +73,7 @@ $("pickSd").onclick = async function () {
       var qdir = await dirOf(await dirOf(sd, "WIDGETS"), "QuadDeck"), v = /VERSION = "([^"]+)"/.exec(await readText(qdir, "main.lua"));
       var crafts = 0; try { for await (var [cn] of (await dirOf(qdir, "crafts")).entries()) if (/^[0-9A-F]{8,}\.txt$/.test(cn)) crafts++; } catch (e) { }
       S.qd = { version: v ? v[1] : "?", crafts: crafts };
+      try { S.accent = QDS.settingsOf(await readText(await dirOf(qdir, "crafts"), "settings.txt")).Accent; } catch (e) { }   // keep the one in use
     } catch (e) { }
     showRadio(); step(1);
   } catch (e) {
@@ -109,7 +113,79 @@ function showRadio() {
   $("swLead").hidden = !sw.length;
   wake(r.board);
   checkRadio();
+  showUndo();
 }
+
+// back to how it was: the theme you had, or a whole backup this page made put back on the card
+function showUndo() {
+  var mine = S.theme === "QuadDeck";
+  $("undo").hidden = !(S.qd || mine); $("undoMsg").innerHTML = "";
+  $("undoTheme").hidden = !mine;
+  $("undoTheme").textContent = "Put back " + (S.themeWas || "EdgeTX Default");
+  $("undoSub").textContent = (mine ? "The radio uses the QuadDeck theme. " : "") + "A backup this page made can go back on the card: everything in it as it was, and what QuadDeck added removed.";
+}
+async function writeRadioYml(t) { await writeFile(await dirOf(S.sd, "RADIO"), "radio.yml", t); S.radioYml = t; S.theme = QD.themeOf(t); }
+$("undoTheme").onclick = async function () {
+  var t = QD.setTheme(S.radioYml, S.themeWas || "EdgeTX Default");
+  if (!t) { $("undoMsg").innerHTML = '<div class="note err">This radio.yml is not one this page can change. Pick a theme on the radio: SYS, Themes.</div>'; return; }
+  try { await writeRadioYml(t); stage(true); $("undoMsg").innerHTML = '<div class="note ok">The radio uses <b>' + esc(S.theme) + "</b> again. QuadDeck's theme stays in THEMES, to pick on the radio any time.</div>"; $("undoTheme").hidden = true; }
+  catch (e) { stage(false); $("undoMsg").innerHTML = '<div class="note err">' + esc(e.message) + "</div>"; }
+};
+// a backup made here holds MODELS, RADIO, WIDGETS, SCRIPTS, IMAGES (or the whole card). Put back: the card's
+// files it would replace or remove are copied first into "before-restore-<time>" in that backup folder.
+var ADDED = ["WIDGETS/QuadDeck", "THEMES/QuadDeck", "SCRIPTS/TOOLS/QD_Find.lua", "IMAGES/quaddeck.png"];
+$("undoAll").onclick = async function () {
+  var bak;
+  try { bak = await showDirectoryPicker({ id: "quaddeck-backup", mode: "readwrite" }); } catch (e) { return; }
+  var top = []; for await (var [n, h] of bak.entries()) if (h.kind === "directory") top.push(n);
+  if (top.indexOf("RADIO") < 0 || top.indexOf("MODELS") < 0) { $("undoMsg").innerHTML = '<div class="note err">That folder is not a backup of the card: pick the "QuadDeck-backup-sd-..." folder itself.</div>'; return; }
+  var files = (await listAll(bak, "", [])).filter(function (f) { return !/^before-restore-/.test(f.path); });
+  var gone = [];                                       // what QuadDeck added that the backup doesn't have
+  for (var a of ADDED) {
+    var inBak = files.some(function (f) { return f.path === a || f.path.indexOf(a + "/") === 0; });
+    var parts = a.split("/"), last = parts.pop(), d = S.sd, here = true;
+    try { for (var p of parts) d = await dirOf(d, p); here = await exists(d, last, a.indexOf(".") > 0 ? "file" : "dir"); } catch (e) { here = false; }
+    if (here && !inBak) gone.push(a);
+  }
+  var md = await dirOf(S.sd, "MODELS");
+  for (var m of S.models) if (m.quaddeck && !files.some(function (f) { return f.path === "MODELS/" + m.file; })) gone.push("MODELS/" + m.file);
+  $("undoMsg").innerHTML = '<div class="note"><b>Put this backup back?</b><br>' + files.length + " files go back on the card as they were" +
+    (gone.length ? ", and " + gone.map(function (g) { return "<code>" + esc(g) + "</code>"; }).join(", ") + " " + (gone.length > 1 ? "are" : "is") + " removed" : "") +
+    ". Changes made on the radio since then (models, settings) are lost; the card's current files are copied into the backup folder first.</div>" +
+    '<div class="row"><button class="btn primary" id="undoGo">Put back ' + files.length + ' files</button><button class="btn" id="undoNo">Cancel</button></div>';
+  $("undoNo").onclick = function () { $("undoMsg").innerHTML = ""; };
+  $("undoGo").onclick = async function () {
+    $("undoGo").disabled = true; lastSix = -1;
+    var say = function (t) { $("undoMsg").innerHTML = '<div class="note">' + esc(t) + "</div>"; };
+    try {
+      var keep = await dirOf(bak, "before-restore-" + stamp(), true), n = 0;
+      var save = async function (path) {
+        var ps = path.split("/"), fn = ps.pop(), d = S.sd;
+        try { for (var q of ps) d = await dirOf(d, q); var fh = await d.getFileHandle(fn); }
+        catch (e) { return; }                            // not on the card: nothing to keep
+        await writeFile(await ensureDir(keep, ps.join("/")), fn, await fh.getFile());
+      };
+      for (var f of files) { await save(f.path); bar(++n / files.length * 0.3); }
+      for (var g of gone) {
+        if (/\.\w+$/.test(g)) await save(g);
+        else { var gd = S.sd; for (var q2 of g.split("/")) gd = await dirOf(gd, q2); for (var e2 of await listAll(gd, g + "/", [])) await save(e2.path); }
+      }
+      stage(true); say("Putting back " + files.length + " files...");
+      n = 0;
+      for (var f2 of files) {
+        var ps2 = f2.path.split("/"), fn2 = ps2.pop();
+        await writeFile(await ensureDir(S.sd, ps2.join("/")), fn2, await f2.h.getFile());
+        bar(0.3 + ++n / files.length * 0.65);
+      }
+      for (var g2 of gone) { var gp = g2.split("/"), gl = gp.pop(); await (await ensureDir(S.sd, gp.join("/"))).removeEntry(gl, { recursive: true }); }
+      bar(1); stage(true); if (RIG.leds) RIG.leds.act("loading", false);
+      $("undoMsg").innerHTML = '<div class="note ok"><b>Done.</b> The card is as it was in that backup. What it had before this is in <code>' + esc(keep.name) + "</code> inside the backup folder. Eject the drive, then unplug the radio.</div>";
+    } catch (err) {
+      stage(false); if (RIG.leds) RIG.leds.act("loading", false);
+      $("undoMsg").innerHTML = '<div class="note err">Stopped: ' + esc(err.message) + " The backup folder is untouched; the card's files from before are in before-restore.</div>";
+    }
+  };
+};
 function checkRadio() {
   var r = S.radio, sp = boardSpec(), msg = "", ok = true;
   $("touchQ").hidden = !(sp ? sp.touch === null : true);
@@ -160,8 +236,28 @@ $("next2").onclick = function () {
 };
 
 // 4. lights: rings, the six buttons, the model's own LED script
+// the accent (settings Accent; THEMES/QuadDeck takes the same colour): the drawn screen shows it while it is picked
+function accentScreen(i) {
+  var c = "#" + QDS.ACCENTS[i][1], t = function (x, y, s, f, w) { return '<text x="' + x + '" y="' + y + '" fill="' + f + '" font-size="15" font-family="Roboto,sans-serif"' + (w ? ' font-weight="700"' : "") + ">" + s + "</text>"; };
+  var g = '<rect width="480" height="320" fill="#1c1c1c"/><rect x="4" y="4" width="84" height="36" rx="6" fill="#2e2e2e"/>' + t(18, 27, "&lt; Back", "#ebebeb") + t(100, 28, "Settings", "#ebebeb", 1);
+  ["Screen", "Alerts", "About"].forEach(function (n, k) {
+    g += '<rect x="' + (4 + k * 159) + '" y="50" width="154" height="96" rx="8" fill="#2e2e2e"' + (k ? "" : ' stroke="' + c + '" stroke-width="3"') + "/>" + t(16 + k * 159, 76, n, "#ebebeb", 1);
+  });
+  g += '<rect x="20" y="170" width="440" height="6" rx="3" fill="#424242"/><rect x="20" y="170" width="290" height="6" rx="3" fill="' + c + '"/><circle cx="310" cy="173" r="11" fill="#ebebeb"/>';
+  ["AIR75", "TUNE", "LINK", "SWITCH", "CRAFT"].forEach(function (n, k) {
+    g += '<rect x="' + (4 + k * 82) + '" y="278" width="78" height="38" rx="6" fill="' + (k === 4 ? c : "#2e2e2e") + '"/><text x="' + (43 + k * 82) + '" y="302" text-anchor="middle" font-size="14" font-family="Roboto,sans-serif" fill="' + (k === 4 ? "#1c1c1c" : "#ebebeb") + '">' + n + "</text>";
+  });
+  return { src: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320">' + g + "</svg>") };
+}
+function showAccent() { if (RIG.r && RIG.awake && !(RIG.spec || {}).screen.mono) RIG.r.screen(accentScreen(S.accent)); }
+function screenBack() { if (RIG.r && RIG.awake && !(RIG.spec || {}).screen.mono) RIG.r.screen($("screenPic")); }
 function showLights() {
   var sp = boardSpec() || {}, t = S.text[S.src], h = "";
+  $("looks").innerHTML = QDS.ACCENTS.map(function (a, i) {
+    return '<label class="swatch" title="' + a[0] + '"><input type="radio" name="accent" value="' + i + '"' + (i === S.accent ? " checked" : "") + ' aria-label="' + a[0] + '"><i style="background:#' + a[1] + '"></i><span>' + a[0] + "</span></label>";
+  }).join("");
+  $("looks").onchange = function (e) { S.accent = +e.target.value; showAccent(); };
+  showAccent();
   if (sp.rings === "ask") {
     h += "<p><b>Are LED rings fitted on your gimbals?</b><br><small>The TX15 Max has them; some radios don't.</small></p>" +
       pick("rings", "1", "Yes, rings are fitted", false) + pick("rings", "0", "No rings", false);
@@ -211,7 +307,7 @@ function ringShow(on) {
   if (!on) for (var i = 0; i < 20; i++) RIG.r.led(i, 0, 0, 0);
   RIG.leds.act("theme", on ? "birthday" : "");
 }
-$("back3").onclick = function () { if (RIG.leds) RIG.leds.act("theme", ""); step(2); };
+$("back3").onclick = function () { if (RIG.leds) RIG.leds.act("theme", ""); screenBack(); step(2); };
 $("next3").onclick = function () {
   var r = document.querySelector('input[name="rings"]:checked'), hs = document.querySelector('input[name="hasSix"]:checked');
   var lo = document.querySelector('input[name="ledOff"]:checked');
@@ -219,7 +315,7 @@ $("next3").onclick = function () {
   S.free = hs && hs.value === "0" ? [] : [].map.call(document.querySelectorAll('input[name="free"]:checked'), function (i) { return i.value; });
   S.ledOff = lo ? lo.value === "1" : false;
   if (RIG.leds) RIG.leds.act("theme", "");
-  showPlan(); step(4);
+  screenBack(); showPlan(); step(4);
 };
 
 // what the install reads or writes: backing up these covers every change, in seconds rather than minutes
@@ -232,6 +328,12 @@ function bakLine() {
 document.querySelectorAll('input[name="bak"]').forEach(function (i) { i.onchange = bakLine; });
 
 // 5. the plan
+function showPlanLines() {
+  var li = $("themeLine");
+  if (li) li.innerHTML = S.theme === "QuadDeck" ? "Update the QuadDeck theme (in use already)."
+    : S.useTheme ? "Use the <b>QuadDeck theme</b>, so EdgeTX's menus and the wheel's frame match QuadDeck: one line in <code>RADIO/radio.yml</code> (was " + esc(S.theme || "?") + "). The first page here puts yours back any time."
+    : "Add the QuadDeck theme to <code>THEMES</code> (this radio's settings file has no theme line: pick it in SYS, Themes).";
+}
 function modelName(f) { var m = S.models.filter(function (x) { return x.file === f; })[0]; return m ? m.name : f; }
 function showPlan() {
   var p = [], target = S.update || QD.nextModelFile(S.models.map(function (m) { return m.file; }));
@@ -243,9 +345,15 @@ function showPlan() {
   else p.push("Make a <b>new</b> model \"QuadDeck\" (<code>MODELS/" + target + "</code>) from <b>" + esc(modelName(S.src)) + "</b>, with QuadDeck as its first screen" + (S.radio.appMode ? " (App mode: it opens full screen)" : "") + ".");
   if (S.free.length) p.push("In the QuadDeck model only: free " + S.free.join(", ") + " for QuadDeck's lights.");
   if (S.ledOff && !S.update) p.push("In the QuadDeck model only: turn off the model's own LED script.");
+  p.push("Accent: " + QDS.ACCENTS[S.accent][0].toLowerCase() + ", in QuadDeck and its theme.");
   if (S.rings !== null) p.push("Tell QuadDeck the gimbal rings are " + (S.rings ? "fitted" : "not fitted") + ".");
+  p.push('<span id="themeLine"></span>');
   p.push("Nothing else on the card changes. Your other models are only read.");
   $("plan").innerHTML = p.map(function (x) { return "<li>" + x + "</li>"; }).join("");
+  // the radio's own look is part of QuadDeck: without the theme every control gets EdgeTX's blue outline (a theme, set once;
+  // the first page puts the old one back)
+  S.useTheme = QD.setTheme(S.radioYml, "QuadDeck") !== null;
+  showPlanLines();
   bakLine();
   $("agree").checked = false; $("go").disabled = true;
 }
@@ -277,6 +385,18 @@ function bar(v) {
   if (RIG.leds && n !== lastSix) { lastSix = n; RIG.leds.act("loading", v); }
 }
 function stage(ok) { if (RIG.leds) RIG.leds.act("flash", ok); }
+// the card's files copied to a new dated folder in bakRoot, then counted; throws before anything on the card changes
+async function backupTo(bakRoot, all, prog) {
+  var name = "QuadDeck-backup-sd-" + stamp(), bak = await dirOf(bakRoot, name, true);
+  for (var i = 0; i < all.length; i++) {
+    var f = await all[i].h.getFile(), parts = all[i].path.split("/"), fn = parts.pop();
+    await writeFile(await ensureDir(bak, parts.join("/")), fn, f);
+    prog(i + 1, all.length);
+  }
+  var got = await listAll(bak, "", []);
+  if (got.length < all.length) throw new Error("The backup has " + got.length + " of " + all.length + " files. Stopped; the card is untouched.");
+  return name;
+}
 function bytes(b64) { var s = atob(b64), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
 
 $("go").onclick = async function () {
@@ -290,16 +410,8 @@ $("go").onclick = async function () {
     var all = [];
     if (bakWhole()) await listAll(S.sd, "", all);
     else for (var bd of BAK_DIRS) if (await exists(S.sd, bd, "dir")) await listAll(await dirOf(S.sd, bd), bd + "/", all);
-    var name = "QuadDeck-backup-sd-" + stamp(), bak = await dirOf(bakRoot, name, true);
-    log("Backup: " + all.length + " files to " + name);
-    for (var i = 0; i < all.length; i++) {
-      var f = await all[i].h.getFile(), parts = all[i].path.split("/"), fn = parts.pop();
-      await writeFile(await ensureDir(bak, parts.join("/")), fn, f);
-      bar((i + 1) / all.length * 0.8); stat("Backing up " + (i + 1) + " / " + all.length);
-    }
-    var got = await listAll(bak, "", []);
-    if (got.length < all.length) throw new Error("The backup has " + got.length + " of " + all.length + " files. Install stopped; the card is untouched.");
-    log("Backup checked: " + got.length + " files."); stage(true);
+    var name = await backupTo(bakRoot, all, function (i, n) { bar(i / n * 0.8); stat("Backing up " + i + " / " + n); });
+    log("Backup checked: " + all.length + " files in " + name + "."); stage(true);
 
     // widget files (the card's own crafts/ data is kept)
     stat("Installing QuadDeck...");
@@ -324,10 +436,19 @@ $("go").onclick = async function () {
       bar(0.8 + (k + 1) / paths.length * 0.15);
     }
     log("Installed " + paths.length + " files."); stage(true);
+    // the accent in settings.txt, and in the theme just copied (FOCUS and ACTIVE only); each read back
+    (await QDS.writeLooks(S.sd, S.accent, S.rings)).forEach(log);
     if (S.rings !== null) {
-      var cd = await dirOf(qd, "crafts", true), cur = (await exists(cd, "settings.txt")) ? await readText(cd, "settings.txt") : "";
-      await writeFile(cd, "settings.txt", QD.mergeSettings(cur, { rings: S.rings }));
       log("Gimbal rings: " + (S.rings ? "fitted" : "not fitted") + ".");
+    }
+
+    // the theme: remember the one in use, then choose QuadDeck's (radio.yml: that line and its checksum only)
+    if (S.useTheme && S.theme !== "QuadDeck") {
+      var ty = QD.setTheme(S.radioYml, "QuadDeck");
+      if (ty) {
+        await writeFile(await ensureDir(S.sd, "THEMES/QuadDeck"), "was.txt", (S.theme || "EdgeTX Default") + "\n");
+        var was = S.theme; await writeRadioYml(ty); S.themeWas = was; log("Theme: QuadDeck (was " + was + ").");
+      }
     }
 
     // the model
@@ -350,4 +471,154 @@ $("go").onclick = async function () {
     $("log").insertAdjacentHTML("afterend", '<div class="note err">' + esc(err.message) + " Your backup folder has everything that was on the card.</div>");
   }
 };
+// 7. versions and updates: a side page off the radio's step. Only reads, until "Back up and copy" is pressed;
+// it never flashes. Tested versions come from tools/tested.txt when the page is built.
+var TESTED = /*TESTED*/{};
+var VT = QDV.parseTested(TESTED.text), VS = { rel: null, fw: null };
+var DOCS = {
+  h7: "https://manual.edgetx.org/installing-and-updating-edgetx/updating-your-stm32h7-radio",
+  sd: "https://manual.edgetx.org/installing-and-updating-edgetx/update-from-an-earlier-version-of-edgetx-using-the-bootloader",
+  boot: "https://manual.edgetx.org/edgetx-how-to/access-dfu-and-bootloader-mode",
+  flasher: "https://expresslrs.github.io/web-flasher/",
+  elrsTx: "https://www.expresslrs.org/quick-start/transmitters/updating/",
+  elrsRx: "https://www.expresslrs.org/quick-start/receivers/updating/"
+};
+function ext(href, text) { return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(text) + "</a>"; }
+function note(html, kind) { return '<div class="note' + (kind ? " " + kind : "") + '">' + html + "</div>"; }
+function pageVersion() { try { return /VERSION = "([^"]+)"/.exec(atob(FILES["WIDGETS/QuadDeck/main.lua"]))[1]; } catch (e) { return null; } }
+async function widgetFiles() {                     // module.txt and the craft files only; nothing else on the card is read
+  var out = {};
+  try {
+    var d = await dirOf(await dirOf(await dirOf(S.sd, "WIDGETS"), "QuadDeck"), "crafts");
+    for await (var [n, h] of d.entries()) if (h.kind === "file" && (n === "module.txt" || /^[0-9A-F]{8,}\.txt$/.test(n))) out[n] = await (await h.getFile()).text();
+  } catch (e) { }
+  return out;
+}
+async function ghReleases(repo) {
+  var r = await fetch("https://api.github.com/repos/" + repo + "/releases?per_page=30");
+  if (!r.ok) throw new Error("GitHub answered " + r.status);
+  return QDV.releases(await r.json());
+}
+$("vers").onclick = function () { step(6); showVersions(); };
+$("back6").onclick = function () { step(1); };
+
+async function showVersions() {
+  var cv = QDV.cardVersions(await widgetFiles()), rv = S.radio.version;
+  var mine = rv ? QDV.ver(rv.text.split(".").length < 3 ? rv.text + ".0" : rv.text) : null;
+  if (!VS.rel) {
+    $("verTab").innerHTML = '<p class="muted">Asking GitHub for the newest releases...</p>';
+    try { VS.rel = { etx: await ghReleases("EdgeTX/edgetx"), elrs: await ghReleases("ExpressLRS/ExpressLRS") }; }
+    catch (e) { VS.rel = null; }
+  }
+  var R = VS.rel, E = R && QDV.advise(R.etx, VT.edgetx, mine), L = R && QDV.advise(R.elrs, VT.elrs, null);
+  var tag = function (t) { return t ? ' <span class="tag">' + esc(t) + "</span>" : ""; };
+  var rows = [
+    ["EdgeTX", mine ? mine.text + tag(QDV.mark(mine, VT.edgetx)) : "?", E && E.stable ? E.stable.v.text : "?", VT.edgetx || "?"],
+    ["ExpressLRS, radio module", cv.elrsMajor ? cv.elrsMajor + ".x" + tag(cv.elrsMajor > +String(VT.elrs).split(".")[0] ? "newer than tested" : "") : '<span class="muted">not saved yet</span>',
+      L && L.stable ? L.stable.v.text : "?", VT.elrs || "?"]
+  ];
+  cv.crafts.forEach(function (c) {
+    rows.push(["Betaflight on " + esc(c.name), "MSP API " + c.api.toFixed(2) + tag(c.api <= TESTED.api ? "tested" : "newer than tested"), "", "Betaflight " + (VT.betaflight || "?")]);
+  });
+  var pv = pageVersion();
+  rows.push(["QuadDeck", S.qd ? esc(S.qd.version) : '<span class="muted">not installed</span>', pv ? esc(pv) + (!S.qd || pv !== S.qd.version ? '<br><small class="muted">setup installs it</small>' : "") : "", ""]);
+  $("verTab").innerHTML = '<table class="vtab"><thead><tr><th>Software</th><th>Yours</th><th>Newest</th><th>Tested with QuadDeck</th></tr></thead><tbody>' +
+    rows.map(function (r) { return "<tr><th>" + r[0] + "</th><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + "</td></tr>"; }).join("") + "</tbody></table>" +
+    (R ? "" : note("GitHub couldn't be reached, so the newest versions are unknown. " + ext("https://github.com/EdgeTX/edgetx/releases", "EdgeTX releases") + ", " + ext("https://github.com/ExpressLRS/ExpressLRS/releases", "ExpressLRS releases") + ".", "err")) +
+    (cv.elrsMajor ? "" : '<p class="muted">QuadDeck saves the radio module\'s ELRS version, and each quad\'s Betaflight, when it sees them: open LINK, and connect each quad once.</p>');
+
+  // EdgeTX: the advice, then the firmware file for this radio
+  var say = [];
+  if (E) {
+    if (E.state === "update") say.push("<b>EdgeTX " + esc(E.rec.v.text) + "</b> is the newest version QuadDeck is tested with. Your radio has " + esc(mine.text) + ". Update when it suits you.");
+    if (E.state === "current") say.push("Your EdgeTX is up to date for QuadDeck.");
+    if (E.state === "ahead") say.push("Your EdgeTX (" + esc(mine.text) + ") is newer than QuadDeck is tested with (" + esc(VT.edgetx) + "). It should work; tell us if something looks wrong.");
+    if (E.newer) say.push("EdgeTX " + esc(E.newer.v.text) + " is out, and QuadDeck isn't tested with it yet. " + (E.rec ? esc(E.rec.v.text) + " is the safe pick for now." : ""));
+    if (E.pre) say.push(esc(E.pre.v.text) + " is a pre-release, a test version: not for everyday flying.");
+  }
+  $("etxSay").innerHTML = say.map(function (x) { return "<p>" + x + "</p>"; }).join("");
+  showFirmware(E && E.rec);
+
+  // ExpressLRS: no flashing here; the official tools, the version to pick, and the major rule
+  var h = "";
+  if (L && L.rec) h += "<p>Pick <b>" + esc(L.rec.v.text) + "</b>, the newest version QuadDeck is tested with" + (L.newer ? " (" + esc(L.newer.v.text) + " is out, not tested yet)" : "") + "." +
+    (L.pre ? " " + esc(L.pre.v.text) + " is a pre-release." : "") + "</p>";
+  h += note("<b>Radio and receivers on the same major version.</b> ExpressLRS 4.x doesn't link with 3.x: update the radio module and every receiver you fly with together." +
+    (cv.elrsMajor && L && L.rec && cv.elrsMajor !== L.rec.v.major ? " Your module is on " + cv.elrsMajor + ".x." : ""));
+  h += "<p>Update with the official " + ext(DOCS.flasher, "ExpressLRS Web Flasher") + " (or the ExpressLRS Configurator), from Official Releases. " +
+    "For a radio's built-in module, ExpressLRS's docs describe EdgeTX Passthrough (over USB) and WiFi: " + ext(DOCS.elrsTx, "updating radio modules") + ". " +
+    "Receivers: " + ext(DOCS.elrsRx, "updating receivers") + ".</p>";
+  $("elrsSay").innerHTML = h;
+}
+
+// the official release zip, dropped here, opened in the browser; this radio's file found and checked
+function showFirmware(rec) {
+  var board = S.radio.board, uf2 = QDV.route(board) === "uf2";
+  if (!rec || !rec.asset) { $("etxFw").innerHTML = '<p class="muted">Firmware: see ' + ext("https://github.com/EdgeTX/edgetx/releases", "EdgeTX's releases") + ".</p>"; return; }
+  $("etxFw").innerHTML = "<p><b>Get EdgeTX " + esc(rec.v.text) + " for this radio</b></p><ol>" +
+    "<li>Download the official " + ext(rec.asset.url, rec.asset.name) + " (" + Math.round(rec.asset.size / 1048576) + " MB, from EdgeTX's GitHub).</li>" +
+    '<li>Drop it here. This page opens it and finds your radio\'s file.<label class="drop" id="drop"><input type="file" id="fwZip" accept=".zip"><span>Drop the zip here, or <u>choose it</u></span></label></li></ol>' +
+    '<div id="fwMsg" aria-live="polite"></div>';
+  var drop = $("drop");
+  drop.ondragover = function (e) { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = function () { drop.classList.remove("over"); };
+  drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) readZip(e.dataTransfer.files[0], uf2); };
+  $("fwZip").onchange = function () { if (this.files[0]) readZip(this.files[0], uf2); };
+}
+async function readZip(file, uf2) {
+  var board = S.radio.board, name = S.radio.spec ? S.radio.spec.name : board, say = function (h) { $("fwMsg").innerHTML = h; };
+  VS.fw = null; say('<p class="muted">Opening ' + esc(file.name) + "...</p>");
+  try {
+    var z = new Uint8Array(await file.arrayBuffer()), en = QDV.zipEntries(z), e = QDV.pickFirmware(en, board);
+    if (!en.some(function (x) { return x.name === "fw.json"; })) throw new Error("This is not an EdgeTX firmware zip (no fw.json inside).");
+    if (!e) throw new Error("This zip has no firmware for your radio (" + board + ").");
+    var fw = await QDV.unzip(z, e), id = QDV.fwIdentity(fw), zv = /v(\d+\.\d+\.\d+)/.exec(file.name);
+    if (!id || id.board !== board) throw new Error(e.name + " is built for " + (id ? id.board : "an unknown radio") + ", not your radio (" + board + "). Nothing copied.");
+    if (zv && id.version !== zv[1]) throw new Error(e.name + " says EdgeTX " + id.version + ", the zip's name " + zv[1] + ". Download it again.");
+    VS.fw = { name: e.name, bytes: fw, version: id.version };
+  } catch (err) { say(note(esc(err.message), "err")); return; }
+  var ok = note("<b>" + esc(VS.fw.name) + "</b>: EdgeTX " + esc(VS.fw.version) + " for " + esc(name) + ", unpacked and checked.", "ok");
+  var keys = QDV.BOOT[board] ? "Radio off: " + esc(QDV.BOOT[board]) + "." : "Start it in its bootloader: " + ext(DOCS.boot, "how, for your radio") + ".";
+  if (uf2) {
+    say(ok + "<p>This radio has an STM32H7 chip. EdgeTX's manual updates it from the bootloader's own USB drive, not from the SD card, so this page copies nothing to the card.</p>" +
+      '<div class="row"><a class="btn primary" id="fwSave" download="' + esc(VS.fw.name) + '" href="' + URL.createObjectURL(new Blob([VS.fw.bytes])) + '">Save ' + esc(VS.fw.name) + "</a></div>" +
+      "<p><b>Then, as EdgeTX's manual describes</b> (" + ext(DOCS.h7, "Updating your STM32H7 radio") + "):</p><ol>" +
+      "<li>Back up the SD card first: copy it to this computer.</li>" +
+      "<li>Eject the drive here and unplug the radio.</li><li>" + keys + " That's bootloader mode.</li>" +
+      "<li>Connect it with a USB-A to USB-C cable (not USB-C to USB-C).</li>" +
+      "<li>A drive called <code>EDGETX_UF2</code> appears: copy <code>" + esc(VS.fw.name) + "</code> onto it.</li>" +
+      "<li>The radio shows the progress. When it's done, eject the drive: the radio restarts with the new firmware and bootloader.</li></ol>" +
+      '<p class="muted">Or use EdgeTX Companion 2.12 or newer: Radio, Write Firmware to Radio.</p>');
+    return;
+  }
+  say(ok + "<p>This page can copy it into the card's <code>FIRMWARE</code> folder, after a checked backup of <code>FIRMWARE</code>, <code>MODELS</code> and <code>RADIO</code>. It doesn't flash: you do that on the radio.</p>" +
+    '<div class="row"><button class="btn primary" id="fwCopy">Back up and copy to FIRMWARE</button></div><div id="fwDone" aria-live="polite"></div>' +
+    "<p><b>Then, on the radio, as EdgeTX's guide describes</b> (" + ext(DOCS.sd, "update using the bootloader") + "):</p><ol>" +
+    "<li>Eject the drive here and unplug the radio.</li>" +
+    "<li>SD card browser, <code>FIRMWARE</code>, <code>" + esc(VS.fw.name) + "</code>: <b>Flash bootloader</b>. Then back to the main screen and power off.</li>" +
+    "<li>" + keys + "</li>" +
+    "<li><b>Write Firmware</b>, pick <code>" + esc(VS.fw.name) + "</code>, long press to flash.</li>" +
+    "<li>When it's done, <b>Exit</b>: the radio restarts.</li></ol>" +
+    '<p class="muted">EdgeTX\'s guide also updates the SD card\'s contents for the new version: read it before you start.</p>');
+  $("fwCopy").onclick = copyFirmware;
+}
+async function copyFirmware() {
+  var bakRoot, done = function (h) { $("fwDone").innerHTML = h; };
+  try { bakRoot = await showDirectoryPicker({ id: "quaddeck-backup", mode: "readwrite" }); } catch (e) { return; }
+  $("fwCopy").disabled = true;
+  try {
+    var all = [];
+    for (var d of ["FIRMWARE", "MODELS", "RADIO"]) if (await exists(S.sd, d, "dir")) await listAll(await dirOf(S.sd, d), d + "/", all);
+    var name = await backupTo(bakRoot, all, function (i, n) { done('<p class="muted">Backing up ' + i + " / " + n + "</p>"); });
+    var fd = await dirOf(S.sd, "FIRMWARE", true);
+    await writeFile(fd, VS.fw.name, VS.fw.bytes);
+    var back = new Uint8Array(await (await (await fd.getFileHandle(VS.fw.name)).getFile()).arrayBuffer());
+    if (back.length !== VS.fw.bytes.length || QDV.crc32(back) !== QDV.crc32(VS.fw.bytes)) throw new Error("The copy on the card doesn't match. Delete FIRMWARE/" + VS.fw.name + " and try again.");
+    stage(true);
+    done(note("<b>Copied.</b> <code>FIRMWARE/" + esc(VS.fw.name) + "</code> is on the card and reads back the same. Backup in \"" + esc(name) + "\".", "ok"));
+  } catch (err) {
+    stage(false); $("fwCopy").disabled = false;
+    done(note("Stopped: " + esc(err.message), "err"));
+  }
+}
 step(0);

@@ -69,14 +69,15 @@ do
   wgt.set.TabLock = 1
   armedTap(4 + 39, 278 + 19)
   ok(wgt.page == "CRAFT", "locked: armed tab tap stays: " .. wgt.page)
-  wgt.set.TabLock = nil
+  wgt.set.TabLock = 0
   armedTap(4 + 39, 278 + 19)
   ok(wgt.page == "FLY", "lock off: armed tab tap works: " .. wgt.page)
+  wgt.set.TabLock = nil
   wgt.st.armed = false; run(3)
 end
 -- the wheel: every button on the page, never a tab (PAGE changes the page); Enter on a value, then the wheel edits it
 do
-  wgt.goPage("CRAFT"); wgt.goSub("CRAFT", "LIGHTS"); run(3)
+  wgt.goPage("CRAFT"); wgt.goSub("CRAFT", "LIGHTS"); wgt.ltView = "settings"; run(3)
   local seen, tabHit = 0, false
   for _ = 1, 60 do
     run(1, EVT_ROT_RIGHT)
@@ -88,16 +89,16 @@ do
   local before = cfg.maxBright
   for _ = 1, 60 do
     local h = wgt.focusForTest()
-    if h and h[7] == "Bright" then break end
+    if h and h[7] == "Brightness" then break end
     run(1, EVT_ROT_RIGHT)
   end
-  ok(wgt.focusForTest() and wgt.focusForTest()[7] == "Bright", "wheel reaches Bright")
+  ok(wgt.focusForTest() and wgt.focusForTest()[7] == "Brightness", "wheel reaches Bright")
   run(1, EVT_VIRTUAL_ENTER)
   ok(not wgt.pick, "Enter on a value: no picker, edit")
   run(1, EVT_ROT_RIGHT); run(2)
   ok(wgt.ltCfg.maxBright ~= before, "wheel changes Bright: " .. tostring(before) .. " > " .. tostring(wgt.ltCfg.maxBright))
   run(1, EVT_VIRTUAL_ENTER); run(1, EVT_ROT_RIGHT)
-  ok(wgt.focusForTest() and wgt.focusForTest()[7] ~= "Bright", "Enter again: the wheel moves on")
+  ok(wgt.focusForTest() and wgt.focusForTest()[7] ~= "Brightness", "Enter again: the wheel moves on")
 end
 -- not full screen yet: the hold-to-open cover builds, disarmed and armed
 do

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <b>Public beta 0.13.0</b> · <a href="https://edenbn.github.io/QuadDeck/"><b>Website, install and guide</b></a> · <a href="../../releases">Download</a> · <a href="../../issues">Report a problem</a>
+  <b>Public beta 0.14.0</b> · <a href="https://edenbn.github.io/QuadDeck/"><b>Website, install and guide</b></a> · <a href="../../releases">Download</a> · <a href="../../issues">Report a problem</a>
 </p>
 
 ## What it does

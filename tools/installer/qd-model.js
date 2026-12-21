@@ -85,9 +85,9 @@
   function screenBlock(appMode) {
     var s = ["   0:", "      LayoutId: " + (appMode ? "Layout1x1AM" : "Layout1x1"), "      layoutData: ", "         zones: ",
       "            0:", "               widgetName: QuadDeck", "               widgetData: ", "                  options: "];
-    for (var k = 0; k <= 4; k++) {                 // Demo off, Summary on, TimerTip off, SagComp off, ArmedPic off
+    for (var k = 0; k <= 4; k++) {                 // Demo off, Summary on, TimerTip off, SagComp on, ArmedPic off
       s.push("                     " + k + ":", "                        type: Bool", "                        value: ",
-        "                           boolValue: " + (k === 1 ? 1 : 0));
+        "                           boolValue: " + (k === 1 || k === 3 ? 1 : 0));
     }
     s.push("                     5:", "                        type: Signed", "                        value: ",   // DemoCraft 1 (a VALUE option)
       "                           signedValue: 1");
@@ -237,7 +237,39 @@
     return { mode: mode, hours: secs === null ? null : Math.round(secs / 360) / 10, link: link, switches: sw };
   }
 
-  var api = { radioInfo: radioInfo, modelInfo: modelInfo, makeModel: makeModel, updateModel: updateModel,
+  // the radio's theme (SYS > Themes), and setting it: EdgeTX checks radio.yml with a CRC-16 (CCITT, from 0xFFFF)
+  // of everything after the "checksum: N" line, so that line is written new; nothing else in the file changes
+  function crc16(bytes) {
+    var c = 0xFFFF;
+    for (var i = 0; i < bytes.length; i++) {
+      c ^= bytes[i] << 8;
+      for (var k = 0; k < 8; k++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF;
+    }
+    return c;
+  }
+  function themeOf(radioYml) { var m = /^selectedTheme: *"?([^"\r\n]*)"?\r?$/m.exec(radioYml || ""); return m ? m[1] : null; }
+  function setTheme(radioYml, name) {
+    if (!/^selectedTheme: /m.test(radioYml) || /["\r\n]/.test(name)) return null;     // not a file we know: leave it
+    var t = radioYml.replace(/^selectedTheme: .*?(\r?)$/m, function (_, cr) { return 'selectedTheme: "' + name + '"' + cr; });
+    var m = /^checksum: \d+(\r?\n)+/.exec(t);
+    if (!m) return t;                                    // no checksum line: EdgeTX doesn't check one
+    var body = t.slice(m[0].length);
+    return "checksum: " + crc16(new TextEncoder().encode(body)) + m[0].slice(m[0].search(/\r?\n/)) + body;
+  }
+
+  // mono radios: QuadDeck as the model's only telemetry screen, so PAGE moves only QuadDeck (EdgeTX also uses PAGE to
+  // step through telemetry screens). The whole top-level "screens:" block becomes screen 0 = SCRIPT <file>
+  // (storage/yaml/yaml_datastructs_128x64.cpp: screens / type / u.script.file, file at most 6 characters)
+  function onlyTelemetryScript(text, file) {
+    if (!/^[A-Za-z0-9_]{1,6}$/.test(file) || !/^semver: /m.test(text || "")) return null;
+    var eol = /\r\n/.test(text) ? "\r\n" : "\n";
+    var block = ["screens: ", "   0:", "      type: SCRIPT", "      u:", "         script:", '            file: "' + file + '"'].join(eol) + eol;
+    var re = /^screens: *\r?\n(?:[ \t]+.*\r?\n?)*/m;
+    if (re.test(text)) return text.replace(re, block);
+    return text + (/\n$/.test(text) ? "" : eol) + block;
+  }
+
+  var api = { onlyTelemetryScript: onlyTelemetryScript, radioInfo: radioInfo, crc16: crc16, themeOf: themeOf, setTheme: setTheme, modelInfo: modelInfo, makeModel: makeModel, updateModel: updateModel,
     nextModelFile: nextModelFile, suggestSource: suggestSource, semver: semver, SPECS: SPECS, sixPos: sixPos,
     freeSixPos: freeSixPos, ledFunctions: ledFunctions, ledFunctionsOff: ledFunctionsOff, mergeSettings: mergeSettings, radioFacts: radioFacts };
   if (typeof module === "object" && module.exports) module.exports = api; else root.QD = api;

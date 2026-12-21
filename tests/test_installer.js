@@ -27,6 +27,95 @@ if (fs.existsSync(dir + "model5.yml")) {
 // what the card says about the radio itself
 const rf = Q.radioFacts("semver: 2.12.2\r\nboard: tx15\r\nstickMode: 1\r\nglobalTimer: 162052\r\ninternalModule: TYPE_CROSSFIRE\r\nswitchConfig: \r\n   SA:\r\n      name: \"\"\r\n      type: 3POS\r\n   SF:\r\n      name: \"Arm\"\r\n      type: TOGGLE\r\n   SW1:\r\n      type: 2POS\r\ncurrModelFilename: \"model5.yml\"\r\n");
 ok(rf.mode === 2 && rf.hours === 45 && rf.link === "ELRS" && rf.switches.SA.type === "3POS" && rf.switches.SF.name === "Arm" && rf.switches.SF.type === "TOGGLE" && rf.switches.SW1.type === "2POS", "radioFacts: " + JSON.stringify(rf));
+// the theme: radio.yml's checksum written new (CRC-16/CCITT-FALSE: "123456789" = 0x29B1), the rest unchanged
+ok(Q.crc16(new TextEncoder().encode("123456789")) === 0x29B1, "crc16 check value");
+const ry = "checksum: 1\r\nmanuallyEdited: 0\r\nselectedTheme: \"EdgeTX Default\"\r\nboard: tx15\r\n";
+const ny = Q.setTheme(ry, "QuadDeck"), nb = ny.slice(ny.indexOf("\n") + 1);
+ok(Q.themeOf(ry) === "EdgeTX Default" && Q.themeOf(ny) === "QuadDeck", "theme read and set");
+ok(ny.startsWith("checksum: " + Q.crc16(new TextEncoder().encode(nb)) + "\r\n") && nb === ry.slice(ry.indexOf("\n") + 1).replace("EdgeTX Default", "QuadDeck"), "only the theme and the checksum change");
+ok(Q.setTheme("board: tx15\n", "QuadDeck") === null && Q.setTheme(ry, 'a"b') === null, "unknown file or a bad name: left alone");
+for (const f of ["backup/sd-2026-12-20-1807/RADIO/radio.yml", "sim/sd/RADIO/radio.yml"]) if (fs.existsSync(f)) {
+  const t = fs.readFileSync(f, "utf8"), back = Q.setTheme(Q.setTheme(t, "QuadDeck"), Q.themeOf(t));
+  ok(back === t, "real radio.yml: set and put back = the same file, checksum too (" + f + ")");
+}
 ok(Q.radioFacts("").mode === null && Q.radioFacts("").link === null, "radioFacts on an empty file");
+
+// settings page (tools/installer/qd-settings.js): the widget's own files, edited line by line
+{
+  const S = require("../tools/installer/qd-settings.js");
+  // lights.txt as lights.lua writes it (Lt.serialize of the defaults, then of the changed config)
+  const A = "v=1\non=0\nsim=0\nmaxBright=0.5\nbuttons=auto\nfb=1\nground=look\nair=heat\nstLeft=pack\nsag=pack\nsix=follow\nidle=1\nseasons=off\n" +
+    "d.effect=solid\nd.color=200,200,200\nd.color2=0,0,0\nd.bright=0.15\na.effect=solid\na.color=0,220,60\na.color2=0,0,0\na.bright=0.3\n";
+  const B = A.replace("maxBright=0.5", "maxBright=0.75").replace("buttons=auto", "buttons=all").replace("fb=1", "fb=0")
+    .replace("six=follow", "six=pack").replace("idle=1", "idle=0").replace("seasons=off", "seasons=xmas");
+  ok(S.editLights(A, { maxBright: 0.75, buttons: "all", fb: false, six: "pack", idle: false, seasons: "xmas" }) === B, "lights: edit = Lua serialize");
+  const l = S.lightsOf(B);
+  ok(l.maxBright === 0.75 && l.buttons === "all" && l.fb === false && l.six === "pack" && l.idle === false && l.seasons === "xmas" && l.known, "lights read back");
+  const d = S.lightsOf("");
+  ok(d.maxBright === 0.5 && d.six === "follow" && d.idle === true && d.seasons === "off" && d.fb === true, "lights: no file = the widget's defaults");
+  ok(!S.lightsOf("v=2\nmaxBright=1\n").known, "lights: unknown version is read only");
+  ok(S.lightsOf("v=1\nbuttons=pos\nmaxBright=9\nsix=x\n").buttons === "all" && S.lightsOf("v=1\nmaxBright=9\n").maxBright === 0.5, "lights: old names and bad values as clean()");
+  ok(S.editLights(null, { six: "radio" }) === "v=1\nsix=radio\n", "lights: a new file starts with v=1");
+  // settings.txt as store.save writes it (any key order); unknown keys kept
+  const T = "v=1\nsimArm=-\nSummary=0\nssnOff=hanukkah2026\n";
+  const st = S.settingsOf(T);
+  ok(st.Summary === 0 && st.TabName === 1 && st.HeatChip === 1 && st.TimerTip === 0, "settings read with defaults");
+  ok(S.editSettings(T, { Summary: 1, TabLock: 1 }) === "v=1\nsimArm=-\nSummary=1\nssnOff=hanukkah2026\nTabLock=1\n", "settings: one line changed, one added");
+  ok(S.editSettings(null, { TimerTip: 1 }) === "v=1\nTimerTip=1\n", "settings: a new file");
+  ok(S.writable(T) && !S.writable("v=2\nSummary=1\n"), "settings: a newer format is never written");
+  const back = S.parseKV(S.editSettings(T, { Summary: 1 }));
+  ok(back.Summary === 1 && back.simArm === "-" && back.v === 1 && back.ssnOff === "hanukkah2026", "settings: store.lua parse of the result");
+  // a quad's file: nav on / off, the rest kept; CRLF lines keep their CR
+  const q = "v=1\r\nname=AIR75\r\nltOwn=1\r\n";
+  ok(S.editCraft(q, true) === "v=1\r\nname=AIR75\r\nltOwn=1\r\nnav=1\n" && S.craftOf(S.editCraft(q, true)).nav, "craft: Nav on");
+  ok(S.editCraft("v=1\nnav=1\nname=A\n", false) === "v=1\nname=A\n", "craft: Nav off removes the line");
+  ok(S.isCraftFile("0264646464ab.txt") && !S.isCraftFile("settings.txt") && !S.isCraftFile("0264646464ab-lt.txt"), "craft file names");
+  ok(S.parseKV("fp=0264646464\n").fp === "0264646464", "parseKV keeps a fingerprint as text");
+  ok(S.settingsOf("v=1\nAccent=3\n").Accent === 3 && S.settingsOf("").Accent === 0 && S.settingsOf("v=1\nAccent=9\n").Accent === 0, "accent 0-4, yellow by default");
+  ok(S.editSettings("v=1\nAccent=1\n", { Accent: 4 }) === "v=1\nAccent=4\n", "accent written as its number");
+  const th = fs.readFileSync("src/THEMES/QuadDeck/theme.yml", "utf8"), thP = S.themeAccent(th, 2);
+  ok(thP && thP.split("\n").filter((l, i) => l !== th.split("\n")[i]).join("|") === "  FOCUS: 0xFF6EAA|  ACTIVE: 0xFF6EAA", "theme.yml: only FOCUS and ACTIVE change");
+  ok(S.themeAccent(thP, 0) === th && S.accentOfTheme(thP) === 2 && S.accentOfTheme(th) === 0, "theme.yml: back to yellow = the shipped file");
+  ok(S.themeAccent(th.replace(/\n/g, "\r\n"), 1).indexOf("  FOCUS: 0x5EC8E5\r\n") > 0, "theme.yml: CRLF kept");
+  ok(S.themeAccent("colors:\n  FOCUS: 0x112233\n", 1) === null && S.themeAccent(th, 7) === null, "theme.yml: an unknown file or accent is left alone");
+  ok(S.lightsOf(A).look.join() === "200,200,200" && S.lightsOf("").look.join() === "200,200,200", "lights: the ground look's colour");
+
+  // setup's accent block, dry run on a pretend card (File System Access handles in memory)
+  const card = (files) => {
+    const dirH = (path) => ({
+      getDirectoryHandle: async (n, o) => { const p = path + n + "/"; if (!Object.keys(files).some((k) => k.startsWith(p)) && !(o && o.create)) throw new Error("NotFound " + p); if (o && o.create) files[p] = files[p] || null; return dirH(p); },
+      getFileHandle: async (n, o) => {
+        const p = path + n;
+        if (typeof files[p] !== "string" && !(o && o.create)) throw new Error("NotFound " + p);
+        return { getFile: async () => ({ text: async () => files[p] }), createWritable: async () => { let b = ""; return { write: async (d) => { b += d; }, close: async () => { files[p] = b; } }; } };
+      },
+    });
+    return dirH("");
+  };
+  (async () => {
+    const f1 = { "THEMES/QuadDeck/theme.yml": th, "WIDGETS/QuadDeck/main.lua": "" };
+    const l1 = await S.writeLooks(card(f1), 3, 1);
+    ok(f1["WIDGETS/QuadDeck/crafts/settings.txt"] === "v=1\nAccent=3\nrings=1\n" && S.accentOfTheme(f1["THEMES/QuadDeck/theme.yml"]) === 3 && /Violet, the QuadDeck theme too/.test(l1.join()), "setup looks: a new card " + JSON.stringify(l1));
+    const f2 = { "THEMES/QuadDeck/theme.yml": th, "WIDGETS/QuadDeck/crafts/settings.txt": "v=1\r\nSummary=0\r\nAccent=2\r\n" };
+    await S.writeLooks(card(f2), 0, null);
+    ok(f2["WIDGETS/QuadDeck/crafts/settings.txt"] === "v=1\r\nSummary=0\r\nAccent=0\r\n" && f2["THEMES/QuadDeck/theme.yml"] === th, "setup looks: an update keeps the other settings; yellow = the shipped theme");
+    const f3 = { "WIDGETS/QuadDeck/crafts/settings.txt": "v=2\nAccent=1\n", "THEMES/QuadDeck/theme.yml": "colors:\n  FOCUS: 0x112233\n" };
+    const l3 = await S.writeLooks(card(f3), 4, null);
+    ok(f3["WIDGETS/QuadDeck/crafts/settings.txt"] === "v=2\nAccent=1\n" && f3["THEMES/QuadDeck/theme.yml"] === "colors:\n  FOCUS: 0x112233\n" && /newer QuadDeck/.test(l3[0]) && /not QuadDeck's own/.test(l3[1]), "setup looks: a newer settings file and a foreign theme are left alone");
+    const f4 = { "WIDGETS/QuadDeck/main.lua": "" };
+    const l4 = await S.writeLooks(card(f4), 9, 0);
+    ok(f4["WIDGETS/QuadDeck/crafts/settings.txt"] === "v=1\nAccent=0\nrings=0\n" && l4.join() === "Accent: Yellow.", "setup looks: no theme on the card, an unknown accent = yellow");
+    // mono: QuadDeck as the only telemetry screen; the rest of the model kept
+{
+  const mono = ["semver: 2.12.2", "header: ", '   name: "Boxer"', "screens: ", "   0:", "      type: VALUES", "      u:", "         lines: ",
+    "            0:", "               sources: ", "   1:", "      type: SCRIPT", "      u:", "         script:", '            file: "other"', "view: 0", ""].join("\n");
+  const t = Q.onlyTelemetryScript(mono, "qd");
+  ok(t === ["semver: 2.12.2", "header: ", '   name: "Boxer"', "screens: ", "   0:", "      type: SCRIPT", "      u:", "         script:",
+    '            file: "qd"', "view: 0", ""].join("\n"), "mono: screens replaced, rest kept: " + JSON.stringify(t));
+  ok(Q.onlyTelemetryScript("semver: 2.12.2\r\nview: 0\r\n", "qd") === 'semver: 2.12.2\r\nview: 0\r\nscreens: \r\n   0:\r\n      type: SCRIPT\r\n      u:\r\n         script:\r\n            file: "qd"\r\n', "mono: block added, CRLF kept");
+  ok(Q.onlyTelemetryScript("semver: 2.12.2\n", "toolongname") === null && Q.onlyTelemetryScript("hello", "qd") === null, "mono: bad input refused");
+}
 console.log(fails ? fails + " failed" : "all installer tests passed");
-process.exit(fails ? 1 : 0);
+    process.exit(fails ? 1 : 0);
+  })();
+}
