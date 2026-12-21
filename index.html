@@ -29,7 +29,7 @@
       <h1>Your quad, on your radio</h1>
       <p class="lead">A free EdgeTX widget for Betaflight quads on ExpressLRS.</p>
       <div class="actions"><a class="btn primary" href="setup.html">Install in your browser</a><a class="btn" href="guide/">Read the guide</a></div>
-      <p class="meta">Public beta 0.14.1, for colour touch radios. Real screens, from the EdgeTX simulator.</p>
+      <p class="meta">Public beta 0.14.2, for colour touch radios. Real screens, from the EdgeTX simulator.</p>
     </div>
     <div class="pin">
       <div class="cam"><div class="radio">
@@ -91,9 +91,12 @@
   <div class="mono">
     <figure><img src="media/mono/fly-128.png" alt="FLY on a 128x64 screen: LQ 86, 3.56 V a cell, ARMED in ANGLE, 0:30" width="512" height="256" loading="lazy"><figcaption>FLY, armed · Boxer, 128x64</figcaption></figure>
     <figure><img src="media/mono/pack-128.png" alt="Pack summary on a 128x64 screen: landed, 1:00, 819 mAh, 3.38 V a cell at the lowest, 36 A, worst LQ 77" width="512" height="256" loading="lazy"><figcaption>Pack summary after landing · Boxer, 128x64</figcaption></figure>
+    <figure><img src="media/mono/rates-128.png" alt="TUNE rates on a 128x64 screen: type ACTUAL, roll center sensitivity 70, max rate 670, expo 0.54, rate profile 1" width="512" height="256" loading="lazy"><figcaption>TUNE, rates · Boxer, 128x64</figcaption></figure>
+    <figure><img src="media/mono/find-128.png" alt="Find my quad on a 128x64 screen: -58 dBm with a signal bar and a hint to turn slowly" width="512" height="256" loading="lazy"><figcaption>LINK, Find my quad · Boxer, 128x64</figcaption></figure>
     <figure class="wide"><img src="media/mono/fly-212.png" alt="FLY on a 212x64 screen: LQ 86, 3.71 V a cell, ARMED in ANGLE, 0:31" width="848" height="256" loading="lazy"><figcaption>FLY, armed · X9D+, 212x64</figcaption></figure>
+    <figure class="wide"><img src="media/mono/craft-212.png" alt="CRAFT on a 212x64 screen: AIR75 connected, Betaflight 4.5.2, SPEEDYBEEF405V4, 4S 450 mAh pack, warn 3.5 V" width="848" height="256" loading="lazy"><figcaption>CRAFT, the quad it read · X9D+, 212x64</figcaption></figure>
   </div>
-  <p class="meta">Untested: not yet tried on a real black-and-white radio, so it is not in the installer. Have one? <a href="https://github.com/EdenBn/QuadDeck/releases/latest/download/QuadDeck-mono-untested.zip">Download it</a> and tell us how it runs. Screens from the EdgeTX simulator, with sample telemetry.</p>
+  <p class="meta">Untested: it runs in the EdgeTX simulator but has not been tried on a real black-and-white radio yet. It is in the <a href="setup.html">installer</a>, marked untested, or <a href="https://github.com/EdenBn/QuadDeck/releases/latest/download/QuadDeck-mono-untested.zip">download it</a>. Have one? Tell us how it runs. Screens from the EdgeTX simulator, with sample telemetry.</p>
 </div></section>
 
 <section id="install" class="block close" aria-labelledby="h-install"><div class="container close-in">
@@ -106,6 +109,7 @@
     </ol>
     <div class="actions"><a class="btn primary" href="setup.html">Open the installer</a> <a class="btn" href="settings.html">Settings</a></div>
     <p class="alt" id="zipAlt" hidden>This browser can't open the radio's card. Use Chrome or Edge on a computer, or <a href="https://github.com/EdenBn/QuadDeck/releases/latest">download the zip</a> and copy it by hand.</p>
+    <p class="alt">New versions: on <a href="https://github.com/EdenBn/QuadDeck">GitHub</a>, <i>Watch</i>, then <i>Custom</i>, then <i>Releases</i> (a free account; GitHub emails you). Or follow the <a href="https://github.com/EdenBn/QuadDeck/releases.atom">releases feed</a> in any RSS reader. The installer also says when a newer one is out.</p>
     <script>if (!("showDirectoryPicker" in window)) document.getElementById("zipAlt").hidden = false;</script>
   </div>
   <table class="needs">
@@ -119,7 +123,7 @@
 
 <footer class="foot"><div class="container foot-in">
   <a class="mark" href="./"><img src="media/logo.png" alt="" width="28" height="28"><span class="name">Quad<span>Deck</span></span></a>
-  <nav aria-label="More"><a href="guide/">Guide</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a><a href="https://github.com/EdenBn/QuadDeck/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/EdenBn/QuadDeck/issues">Report a problem</a></nav>
+  <nav aria-label="More"><a href="guide/">Guide</a><a href="https://github.com/EdenBn/QuadDeck">GitHub</a><a href="https://github.com/EdenBn/QuadDeck/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/EdenBn/QuadDeck/releases.atom">Releases feed</a><a href="https://github.com/EdenBn/QuadDeck/issues">Report a problem</a></nav>
   <p>Made by Eden Banim. MIT licence. Not affiliated with Betaflight, ExpressLRS or EdgeTX.</p>
   <p>Provided as is, without warranty. You use it at your own risk; the author is not responsible for any damage or loss.</p>
 </div></footer>
