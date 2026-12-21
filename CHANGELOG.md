@@ -6,13 +6,12 @@
   back), with the same in words.
 - **Which one is current, at a glance, on every page:** PIT's picked USER mode, a TUNE rate changed from the FC's
   and the switch just moved in SWITCHES are marked in accent.
+- **Black-and-white radios in the installer** (untested), with a note; Find there shows CLOSER / FARTHER.
 - **Fixes:** a Rates Type picked after the FC was read again no longer stays on "Working out the same feel"; a
   TXled pick keeps the looks of a quad that connects while the picker is open; FLY no longer shows a leftover chip
   for a moment after a page change.
-- **New versions:** the installer says when a newer QuadDeck is out, or when your radio has an older one. On
-  GitHub, Watch > Custom > Releases emails you; the releases feed works in any RSS reader.
-- **Black-and-white radios (untested)** in the web installer, with a note; Find there shows CLOSER / FARTHER.
 - New pictures on the QuadDeck page and in the guide, black-and-white screens included.
+- **New versions:** on GitHub, Watch > Custom > Releases emails you; or follow the releases feed.
 
 ## 0.14.1
 - **Flights are saved when you disarm.** A pack flown 10 s or more is kept as soon as it is disarmed, so turning the

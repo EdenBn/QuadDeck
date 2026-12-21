@@ -116,16 +116,6 @@ function showRadio() {
   wake(r.board);
   checkRadio();
   showUndo();
-  qdNews();
-}
-// one line when QuadDeck itself has news: a newer release than this page, or the card's version against it.
-// GitHub unreachable = the card line only.
-async function qdNews() {
-  var latest = null;
-  try { var r = await fetch("https://api.github.com/repos/EdenBn/QuadDeck/releases/latest"); if (r.ok) latest = (await r.json()).tag_name; } catch (e) { }
-  var u = QDV.qdUpdate(pageVersion(), S.qd && S.qd.version, latest), el = $("qdNew");
-  el.hidden = !u;
-  if (u) { el.className = "note" + (u.kind === "card" ? "" : " err"); el.innerHTML = esc(u.text).replace("the QuadDeck page", ext("https://edenbn.github.io/QuadDeck/setup.html", "the QuadDeck page")); }
 }
 
 // back to how it was: the theme you had, or a whole backup this page made put back on the card

@@ -143,17 +143,7 @@
     return { elrsMajor: /^\d+$/.test(mod.ver || "") ? +mod.ver : null, crafts: crafts };
   }
 
-  // QuadDeck itself: this page's version, the card's and the newest release -> one line, or null when all agree.
-  // A saved copy of this page goes stale, so a newer release comes first.
-  function qdUpdate(page, card, latest) {
-    var p = ver(page), c = ver(card), l = ver(latest);
-    if (p && l && cmp(l, p) > 0) return { kind: "new", text: "QuadDeck " + l.text + " is out. This installer has " + p.text + ": open the installer on the QuadDeck page for the newest." };
-    if (p && c && cmp(c, p) < 0) return { kind: "card", text: "Your radio has QuadDeck " + c.text + ". Setup updates it to " + p.text + "." };
-    if (p && c && cmp(c, p) > 0) return { kind: "ahead", text: "Your radio has QuadDeck " + c.text + ", newer than this installer's " + p.text + ". Setup would put the older one back." };
-    return null;
-  }
-
   var api = { ver: ver, cmp: cmp, releases: releases, parseTested: parseTested, advise: advise, mark: mark, H7: H7, route: route,
-    BOOT: BOOT, zipEntries: zipEntries, crc32: crc32, unzip: unzip, pickFirmware: pickFirmware, fwIdentity: fwIdentity, cardVersions: cardVersions, qdUpdate: qdUpdate };
+    BOOT: BOOT, zipEntries: zipEntries, crc32: crc32, unzip: unzip, pickFirmware: pickFirmware, fwIdentity: fwIdentity, cardVersions: cardVersions };
   if (typeof module === "object" && module.exports) module.exports = api; else root.QDV = api;
 })(this);
