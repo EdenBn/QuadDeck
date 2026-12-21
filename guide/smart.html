@@ -8,7 +8,7 @@
 <link rel="icon" href="../media/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
-<link rel="stylesheet" href="../site.css?v=b7745a75">
+<link rel="stylesheet" href="../site.css?v=a5752570">
 </head>
 <body>
 <a class="skip" href="#doc">Skip to content</a>
@@ -47,8 +47,8 @@
 <h3>Changing packet rate or power</h3>
 <p><b>How it works:</b> the same module messages the ELRS Lua uses. Settings are found by name and their choices read from the module each time, so a new ELRS version keeps working; if a name changes, LINK says so and points to the ELRS Lua. Only while disarmed; the short link drop after a rate change is expected and is not taken as a landing.</p>
 <h3>Sensor calibration with your charger and a multimeter</h3>
-<p><b>You see:</b> CRAFT → Sensors: "FC counted 455 mAh", you enter what the charger put back (480), and it shows "Scale 400 to 379" before anything is written. Same for voltage with a multimeter on the pack.<br><b>How:</b> Betaflight's current reading scales with 1 / scale, voltage with scale, so the new scale is the old one times the ratio. Over 30 % (current) or 15 % (voltage) off is refused: that is a wrong number, not a calibration. Only the battery meter, only with a real current sensor, disarmed, backed up first and read back after.</p>
-<figure><img src="../media/sim/craft-sensors.png" alt="CRAFT: Sensors" width="480" height="320" loading="lazy"><figcaption>CRAFT: Sensors</figcaption></figure>
+<p><b>You see:</b> CRAFT → the quad → <b>Calibrate</b>: "FC counted 455 mAh", you enter what the charger put back (480), and it shows "Scale 400 to 379" before anything is written. Same for voltage with a multimeter on the pack.<br><b>How:</b> Betaflight's current reading scales with 1 / scale, voltage with scale, so the new scale is the old one times the ratio. Over 30 % (current) or 15 % (voltage) off is refused: that is a wrong number, not a calibration. Only the battery meter, only with a real current sensor, disarmed, backed up first and read back after.</p>
+<figure><img src="../media/sim/craft-sensors.png" alt="CRAFT: Calibrate" width="480" height="320" loading="lazy"><figcaption>CRAFT: Calibrate</figcaption></figure>
 <h3>Trends</h3>
 <p><b>You see:</b> CRAFT → Trends: dots per pack and the median for air time, hover throttle and measured pack capacity.<br><b>How:</b> from the craft log (last 20 packs). Hover creeping up over weeks usually means props or motors wearing; capacity creeping down means the packs are ageing.</p>
 <h3>Pack health after landing</h3>

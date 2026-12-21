@@ -110,6 +110,13 @@ h2 { font-size: var(--text-section); line-height: 1.02; }
 .pkt { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 0 5px var(--color-pkt-halo), 0 0 18px var(--color-accent); opacity: 0; pointer-events: none; transition: opacity var(--dur-short) var(--ease-out); }
 .pkt.back { background: var(--color-ink); box-shadow: 0 0 0 5px var(--color-pkt-halo-ink), 0 0 18px var(--color-ink); }
 
+#mono .lead { margin-top: var(--space-md); }
+.mono { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); margin-top: var(--space-xl); }
+.mono figure { margin: 0; }
+.mono .wide { grid-column: 1 / -1; max-width: calc(50% * 212 / 128); }
+.mono img { display: block; box-sizing: border-box; width: 100%; height: auto; padding: var(--space-xs); background: #C8D0C4; image-rendering: pixelated; border-radius: var(--radius-control); }   .mono figcaption { font-size: var(--text-sm); color: var(--color-muted); margin-top: var(--space-xs); }
+#mono .meta { font-size: var(--text-sm); color: var(--color-muted); margin-top: var(--space-lg); }
+
 .rules { list-style: none; counter-reset: r; margin: var(--space-2xl) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-2xl); }
 .rules li { counter-increment: r; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--space-md); padding-block: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
 .rules li::before { content: counter(r); grid-row: span 2; font-family: var(--font-display); font-size: var(--text-xl); color: var(--color-muted); }
@@ -181,6 +188,7 @@ h2 { font-size: var(--text-section); line-height: 1.02; }
   .ch p { font-size: var(--text-md); margin-top: var(--space-xs); }
   .close-in, .doc-in { grid-template-columns: minmax(0, 1fr); }
   .rules { grid-template-columns: minmax(0, 1fr); }
+  .mono { grid-template-columns: minmax(0, 1fr); } .mono .wide { max-width: none; }
   .wire { margin-top: var(--space-xl); grid-template-columns: minmax(0, 1fr) minmax(0, 0.5fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 0.5fr) minmax(0, 1fr); }
   .st svg { width: 52px; height: 52px; padding: var(--space-sm); }
   .st b { font-size: var(--text-xs); font-family: var(--font-body); }

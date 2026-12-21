@@ -12,7 +12,7 @@
 <link rel="icon" href="media/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
-<link rel="stylesheet" href="site.css?v=b7745a75">
+<link rel="stylesheet" href="site.css?v=a5752570">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,7 +29,7 @@
       <h1>Your quad, on your radio</h1>
       <p class="lead">A free EdgeTX widget for Betaflight quads on ExpressLRS.</p>
       <div class="actions"><a class="btn primary" href="setup.html">Install in your browser</a><a class="btn" href="guide/">Read the guide</a></div>
-      <p class="meta">Public beta 0.14.0, for colour touch radios. Real screens, from the EdgeTX simulator.</p>
+      <p class="meta">Public beta 0.14.1, for colour touch radios. Real screens, from the EdgeTX simulator.</p>
     </div>
     <div class="pin">
       <div class="cam"><div class="radio">
@@ -85,6 +85,17 @@
   </ol>
 </div></section>
 
+<section id="mono" class="block" aria-labelledby="h-mono"><div class="container">
+  <h2 id="h-mono">Black-and-white radios</h2>
+  <p class="lead">A mono version for 128x64 and 212x64 screens, run by the keys and the wheel.</p>
+  <div class="mono">
+    <figure><img src="media/mono/fly-128.png" alt="FLY on a 128x64 screen: LQ 86, 3.56 V a cell, ARMED in ANGLE, 0:30" width="512" height="256" loading="lazy"><figcaption>FLY, armed · Boxer, 128x64</figcaption></figure>
+    <figure><img src="media/mono/pack-128.png" alt="Pack summary on a 128x64 screen: landed, 1:00, 819 mAh, 3.38 V a cell at the lowest, 36 A, worst LQ 77" width="512" height="256" loading="lazy"><figcaption>Pack summary after landing · Boxer, 128x64</figcaption></figure>
+    <figure class="wide"><img src="media/mono/fly-212.png" alt="FLY on a 212x64 screen: LQ 86, 3.71 V a cell, ARMED in ANGLE, 0:31" width="848" height="256" loading="lazy"><figcaption>FLY, armed · X9D+, 212x64</figcaption></figure>
+  </div>
+  <p class="meta">Untested: not yet tried on a real black-and-white radio, so it is not in the installer. Have one? <a href="https://github.com/EdenBn/QuadDeck/releases/latest/download/QuadDeck-mono-untested.zip">Download it</a> and tell us how it runs. Screens from the EdgeTX simulator, with sample telemetry.</p>
+</div></section>
+
 <section id="install" class="block close" aria-labelledby="h-install"><div class="container close-in">
   <div>
     <h2 id="h-install">Install from your browser</h2>
@@ -114,7 +125,7 @@
 </div></footer>
 
 <a class="totop" href="#main" aria-label="Back to the top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></a>
-<script src="leds.js?v=59d74d70"></script>
+<script src="leds.js?v=a5d7e36e"></script>
 <script type="module" src="site.js?v=db2ca9d2"></script>
 </body>
 </html>

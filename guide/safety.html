@@ -8,7 +8,7 @@
 <link rel="icon" href="../media/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;700&display=swap">
-<link rel="stylesheet" href="../site.css?v=b7745a75">
+<link rel="stylesheet" href="../site.css?v=a5752570">
 </head>
 <body>
 <a class="skip" href="#doc">Skip to content</a>
@@ -23,7 +23,7 @@
 <h1>Safety rules</h1><ul>
 <li>Nothing is ever written to the flight controller while it reports armed, during a failsafe, or with your ARM switch on; this is checked before every frame of every write.</li>
 <li>A change made for one quad is never sent to another, and nothing waits in a queue for the next link.</li>
-<li>With no flight-mode telemetry (Telem Ratio Race or Off, no FM sensor), the ARM switch counts as armed.</li>
+<li>With no flight-mode telemetry (Telem Ratio Race or Off, no FM sensor), the ARM switch counts as armed; with Off, switching it off counts as disarmed.</li>
 <li>Every write is confirmed, backed up, saved, read back and verified. Rates and PIDs can be restored (TUNE › History), a PIT Mode setup undone.</li>
 <li>An unknown Betaflight version is shown read-only.</li>
 <li>Recognising a quad never writes anything to it.</li>
